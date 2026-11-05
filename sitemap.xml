@@ -37,16 +37,22 @@
         <loc>https://tytrusty.github.io/trusty-docs/license/</loc>
       </url>
       <url>
+        <loc>https://tytrusty.github.io/trusty-docs/modules/actuators/</loc>
+      </url>
+      <url>
         <loc>https://tytrusty.github.io/trusty-docs/modules/affine/</loc>
       </url>
       <url>
-        <loc>https://tytrusty.github.io/trusty-docs/modules/boundary_conditions/</loc>
+        <loc>https://tytrusty.github.io/trusty-docs/modules/constraints/</loc>
       </url>
       <url>
         <loc>https://tytrusty.github.io/trusty-docs/modules/contact/</loc>
       </url>
       <url>
         <loc>https://tytrusty.github.io/trusty-docs/modules/embedded/</loc>
+      </url>
+      <url>
+        <loc>https://tytrusty.github.io/trusty-docs/modules/loads/</loc>
       </url>
       <url>
         <loc>https://tytrusty.github.io/trusty-docs/modules/mpm/</loc>
@@ -67,10 +73,13 @@
         <loc>https://tytrusty.github.io/trusty-docs/reference/</loc>
       </url>
       <url>
+        <loc>https://tytrusty.github.io/trusty-docs/reference/actuators/</loc>
+      </url>
+      <url>
         <loc>https://tytrusty.github.io/trusty-docs/reference/affine/</loc>
       </url>
       <url>
-        <loc>https://tytrusty.github.io/trusty-docs/reference/boundary_conditions/</loc>
+        <loc>https://tytrusty.github.io/trusty-docs/reference/constraints/</loc>
       </url>
       <url>
         <loc>https://tytrusty.github.io/trusty-docs/reference/contact/</loc>
@@ -83,6 +92,9 @@
       </url>
       <url>
         <loc>https://tytrusty.github.io/trusty-docs/reference/fem/</loc>
+      </url>
+      <url>
+        <loc>https://tytrusty.github.io/trusty-docs/reference/loads/</loc>
       </url>
       <url>
         <loc>https://tytrusty.github.io/trusty-docs/reference/mpm/</loc>

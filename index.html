@@ -22,7 +22,7 @@
       
       
       <link rel="icon" href="./assets/images/favicon.png">
-      <meta name="generator" content="zensical-0.0.73">
+      <meta name="generator" content="zensical-0.1.0">
     
     
       
@@ -311,6 +311,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -337,6 +341,10 @@
       
         
           
+        
+      
+        
+      
         
       
         
@@ -1042,6 +1050,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1309,14 +1321,68 @@
   
   
     <li class="md-nav__item">
-      <a href="./modules/boundary_conditions/" class="md-nav__link">
+      <a href="./modules/constraints/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  Boundary conditions
+  Constraints
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./modules/loads/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Loads
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./modules/actuators/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Actuators
 
     
   </span>
@@ -1348,6 +1414,10 @@
       
         
           
+        
+      
+        
+      
         
       
         
@@ -1646,14 +1716,14 @@
   
   
     <li class="md-nav__item">
-      <a href="./reference/control/" class="md-nav__link">
+      <a href="./reference/constraints/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  trusty.control
+  trusty.constraints
 
     
   </span>
@@ -1673,14 +1743,68 @@
   
   
     <li class="md-nav__item">
-      <a href="./reference/boundary_conditions/" class="md-nav__link">
+      <a href="./reference/loads/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  trusty.boundary_conditions
+  trusty.loads
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./reference/actuators/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  trusty.actuators
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./reference/control/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  trusty.control
 
     
   </span>
@@ -1829,9 +1953,6 @@
                 
                   
 
-  
-  
-
 
 <h1 id="trustysim">TrustySim<a class="headerlink" href="#trustysim" title="Permanent link">&para;</a></h1>
 <p><strong>TrustySim is a simulator you can trust!</strong> Solids, cloth, rods, rigid bodies,
@@ -1863,24 +1984,27 @@ sagging under gravity:</p>
 </code></pre></div>
 <p>This is a pre-release. For uv, the GPU build, supported platforms and checking
 your build, see <a href="getting_started/install/">Install</a>.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">polyscope</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ps</span>
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="kn">import</span><span class="w"> </span><span class="nn">trusty</span>
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>
-<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="n">mesh</span> <span class="o">=</span> <span class="n">trusty</span><span class="o">.</span><span class="n">make_beam_hex_mesh</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">),</span> <span class="n">res</span><span class="o">=</span><span class="p">(</span><span class="mi">20</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">2</span><span class="p">))</span>
-<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="n">material</span> <span class="o">=</span> <span class="n">trusty</span><span class="o">.</span><span class="n">StableNeoHookean</span><span class="p">(</span><span class="n">youngs_modulus</span><span class="o">=</span><span class="mf">1e6</span><span class="p">,</span> <span class="n">poisson_ratio</span><span class="o">=</span><span class="mf">0.3</span><span class="p">)</span>
-<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>
-<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="n">world</span> <span class="o">=</span> <span class="n">trusty</span><span class="o">.</span><span class="n">World</span><span class="p">(</span><span class="n">timestep</span><span class="o">=</span><span class="mf">1.0</span> <span class="o">/</span> <span class="mf">60.0</span><span class="p">)</span>
-<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="n">beam</span> <span class="o">=</span> <span class="n">trusty</span><span class="o">.</span><span class="n">fem</span><span class="o">.</span><span class="n">add_hex_solid</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">mesh</span><span class="p">,</span> <span class="n">material</span><span class="p">,</span> <span class="n">density</span><span class="o">=</span><span class="mf">1000.0</span><span class="p">)</span>
-<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="n">trusty</span><span class="o">.</span><span class="n">fem</span><span class="o">.</span><span class="n">pin_face</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">beam</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">coord</span><span class="o">=</span><span class="mf">0.0</span><span class="p">)</span>  <span class="c1"># clamp the x = 0 end</span>
-<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>
-<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">60</span><span class="p">):</span>  <span class="c1"># one second</span>
-<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>    <span class="n">world</span><span class="o">.</span><span class="n">step</span><span class="p">()</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="kn">import</span><span class="w"> </span><span class="nn">polyscope</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ps</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="kn">import</span><span class="w"> </span><span class="nn">trusty</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="n">mesh</span> <span class="o">=</span> <span class="n">trusty</span><span class="o">.</span><span class="n">make_beam_hex_mesh</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">),</span> <span class="n">res</span><span class="o">=</span><span class="p">(</span><span class="mi">20</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">2</span><span class="p">))</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="n">material</span> <span class="o">=</span> <span class="n">trusty</span><span class="o">.</span><span class="n">StableNeoHookean</span><span class="p">(</span><span class="n">youngs_modulus</span><span class="o">=</span><span class="mf">1e6</span><span class="p">,</span> <span class="n">poisson_ratio</span><span class="o">=</span><span class="mf">0.3</span><span class="p">)</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="n">world</span> <span class="o">=</span> <span class="n">trusty</span><span class="o">.</span><span class="n">World</span><span class="p">(</span><span class="n">timestep</span><span class="o">=</span><span class="mf">1.0</span> <span class="o">/</span> <span class="mf">60.0</span><span class="p">)</span>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="n">beam</span> <span class="o">=</span> <span class="n">trusty</span><span class="o">.</span><span class="n">fem</span><span class="o">.</span><span class="n">add_hex_solid</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">mesh</span><span class="p">,</span> <span class="n">material</span><span class="p">,</span> <span class="n">density</span><span class="o">=</span><span class="mf">1000.0</span><span class="p">)</span>
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="n">X</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">mesh</span><span class="o">.</span><span class="n">vertices</span><span class="p">)</span>
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="n">clamp</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">X</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">])</span> <span class="o">&lt;</span> <span class="mf">1e-6</span><span class="p">)</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span>  <span class="c1"># the x = 0 end</span>
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="n">trusty</span><span class="o">.</span><span class="n">constraints</span><span class="o">.</span><span class="n">add_pin</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">beam</span><span class="p">,</span> <span class="n">clamp</span><span class="p">)</span>
 <a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>
-<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="n">ps</span><span class="o">.</span><span class="n">init</span><span class="p">()</span>
-<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a><span class="n">ps</span><span class="o">.</span><span class="n">set_up_dir</span><span class="p">(</span><span class="s2">"z_up"</span><span class="p">)</span>
-<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="n">sagged</span> <span class="o">=</span> <span class="n">trusty</span><span class="o">.</span><span class="n">fem</span><span class="o">.</span><span class="n">read_mesh</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">beam</span><span class="p">)</span>
-<a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a><span class="n">ps</span><span class="o">.</span><span class="n">register_volume_mesh</span><span class="p">(</span><span class="s2">"beam"</span><span class="p">,</span> <span class="n">sagged</span><span class="o">.</span><span class="n">vertices</span><span class="p">,</span> <span class="n">hexes</span><span class="o">=</span><span class="n">sagged</span><span class="o">.</span><span class="n">hexes</span><span class="p">)</span>
-<a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a><span class="n">ps</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">60</span><span class="p">):</span>  <span class="c1"># one second</span>
+<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>    <span class="n">world</span><span class="o">.</span><span class="n">step</span><span class="p">()</span>
+<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a>
+<a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a><span class="n">ps</span><span class="o">.</span><span class="n">init</span><span class="p">()</span>
+<a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a><span class="n">ps</span><span class="o">.</span><span class="n">set_up_dir</span><span class="p">(</span><span class="s2">"z_up"</span><span class="p">)</span>
+<a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a><span class="n">sagged</span> <span class="o">=</span> <span class="n">trusty</span><span class="o">.</span><span class="n">fem</span><span class="o">.</span><span class="n">read_mesh</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">beam</span><span class="p">)</span>
+<a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a><span class="n">ps</span><span class="o">.</span><span class="n">register_volume_mesh</span><span class="p">(</span><span class="s2">"beam"</span><span class="p">,</span> <span class="n">sagged</span><span class="o">.</span><span class="n">vertices</span><span class="p">,</span> <span class="n">hexes</span><span class="o">=</span><span class="n">sagged</span><span class="o">.</span><span class="n">hexes</span><span class="p">)</span>
+<a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a><span class="n">ps</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
 </code></pre></div>
 <p>This example is <a href="https://github.com/tytrusty/trusty-docs/blob/main/examples/quickstart.py"><code>examples/quickstart.py</code></a>.
 To run it, clone the examples and run it from the repository root:</p>
@@ -1933,7 +2057,7 @@ To run it, clone the examples and run it from the repository root:</p>
       <source src="assets/video/affine_pendulum.mp4" type="video/mp4">
     </video></p>
 <p><strong><a href="modules/affine/">Affine bodies</a></strong></p>
-<p>Near-rigid bodies, joints, actuators and line muscles.</p>
+<p>Near-rigid bodies, joints, joint drives and muscles.</p>
 </li>
 <li>
 <p><video class="shot" muted loop playsinline preload="metadata"
@@ -1960,7 +2084,7 @@ To run it, clone the examples and run it from the repository root:</p>
       <source src="assets/video/rods_muscle_arm.mp4" type="video/mp4">
     </video></p>
 <p><strong><a href="modules/rods/">Rods</a></strong></p>
-<p>Elastic rods with twist, and rod muscles.</p>
+<p>Elastic rods with twist, and muscles along them.</p>
 </li>
 <li>
 <p><video class="shot" muted loop playsinline preload="metadata"
@@ -1991,12 +2115,13 @@ To run it, clone the examples and run it from the repository root:</p>
 </li>
 <li>
 <p><video class="shot" muted loop playsinline preload="metadata"
-           poster="assets/video/boundary_conditions_moving_pin.jpg" aria-label="A bar clamped to a wall, its free end driven up and down by moving pin targets and pressed onto the floor on the way down">
-      <source src="assets/video/boundary_conditions_moving_pin.webm" type="video/webm">
-      <source src="assets/video/boundary_conditions_moving_pin.mp4" type="video/mp4">
+           poster="assets/video/constraints_moving_pin.jpg" aria-label="A bar clamped to a wall, its free end driven up and down by moving pin targets and pressed onto the floor on the way down">
+      <source src="assets/video/constraints_moving_pin.webm" type="video/webm">
+      <source src="assets/video/constraints_moving_pin.mp4" type="video/mp4">
     </video></p>
-<p><strong><a href="modules/boundary_conditions/">Boundary conditions</a></strong></p>
-<p>Pins, moving targets, attachments and surface loads.</p>
+<p><strong><a href="modules/constraints/">Constraints</a></strong></p>
+<p>Exact and compliant pins and moving targets, with <a href="modules/loads/">loads</a> and
+<a href="modules/actuators/">actuators</a>.</p>
 </li>
 </ul>
 </div>
@@ -2005,7 +2130,7 @@ To run it, clone the examples and run it from the repository root:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nc">@software</span><span class="p">{</span><span class="nl">trusty_sim</span><span class="p">,</span>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span><span class="na">author</span><span class="w">  </span><span class="p">=</span><span class="w"> </span><span class="s">{Trusty, Ty}</span><span class="p">,</span>
 <a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">  </span><span class="na">title</span><span class="w">   </span><span class="p">=</span><span class="w"> </span><span class="s">{trusty-sim}</span><span class="p">,</span>
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">  </span><span class="na">version</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s">{0.1.0a9}</span><span class="p">,</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">  </span><span class="na">version</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s">{0.1.0a10}</span><span class="p">,</span>
 <a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">  </span><span class="na">year</span><span class="w">    </span><span class="p">=</span><span class="w"> </span><span class="s">{2026}</span><span class="p">,</span>
 <a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">  </span><span class="na">url</span><span class="w">     </span><span class="p">=</span><span class="w"> </span><span class="s">{https://tytrusty.github.io/trusty-docs/}</span>
 <a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="p">}</span>
@@ -2080,10 +2205,10 @@ To run it, clone the examples and run it from the repository root:</p>
       
         
         
-      <script id="__config" type="application/json">{"annotate":null,"base":".","features":["navigation.tabs","navigation.sections","navigation.top","navigation.indexes","content.code.copy","content.tabs.link","search.highlight"],"redirect":null,"search":"./assets/javascripts/workers/search.c47bb847.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
+      <script id="__config" type="application/json">{"annotate":null,"base":".","features":["navigation.tabs","navigation.sections","navigation.top","navigation.indexes","content.code.copy","content.tabs.link","search.highlight"],"redirect":null,"search":"./assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
     
     
-      <script src="./assets/javascripts/bundle.77dd0ce9.min.js"></script>
+      <script src="./assets/javascripts/bundle.d31f0ffa.min.js"></script>
       
         <script src="./javascripts/videos.js"></script>
       

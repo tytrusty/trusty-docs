@@ -14,17 +14,17 @@
       
       
       
-        <link rel="prev" href="../contact/">
+        <link rel="prev" href="../actuators/">
       
       
-        <link rel="next" href="../boundary_conditions/">
+        <link rel="next" href="../../license/">
       
       
         
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="zensical-0.0.73">
+      <meta name="generator" content="zensical-0.1.0">
     
     
       
@@ -311,6 +311,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -339,6 +343,10 @@
       
         
           
+        
+      
+        
+      
         
       
         
@@ -951,6 +959,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1218,14 +1230,68 @@
   
   
     <li class="md-nav__item">
-      <a href="../../modules/boundary_conditions/" class="md-nav__link">
+      <a href="../../modules/constraints/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  Boundary conditions
+  Constraints
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../modules/loads/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Loads
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../modules/actuators/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Actuators
 
     
   </span>
@@ -1259,6 +1325,10 @@
       
         
           
+        
+      
+        
+      
         
       
         
@@ -1557,6 +1627,87 @@
                   
   
   
+  
+  
+    <li class="md-nav__item">
+      <a href="../constraints/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  trusty.constraints
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../loads/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  trusty.loads
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../actuators/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  trusty.actuators
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
     
   
   
@@ -1677,33 +1828,6 @@
   
 </nav>
       
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../boundary_conditions/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  trusty.boundary_conditions
-
-    
-  </span>
-  
-  
-
-      </a>
     </li>
   
 
@@ -1854,9 +1978,6 @@
                 
                   
 
-  
-  
-
 
 <h1 id="trustycontrol">trusty.control<a class="headerlink" href="#trustycontrol" title="Permanent link">&para;</a></h1>
 
@@ -1908,7 +2029,7 @@
 
     <div class="doc doc-contents ">
 
-        <p>Track (k, 3) rest-configuration points (m, world frame) on <code>body</code>; each step publishes where they went and, when <code>inputs</code> (e.g. affine actuators) are given, how they move per unit change in each. Replaces earlier tracked points. Structural: call before the first step.</p>
+        <p>Track (k, 3) rest-configuration points (m, world frame) on <code>body</code>; each step publishes where they went and, when <code>inputs</code> are given, how they move per unit change in each. An input is an affine revolute or prismatic joint drive (per unit target) or a line muscle (per unit activation). Replaces earlier tracked points. Structural: call before the first step.</p>
 
 
     </div>
@@ -2050,10 +2171,10 @@
       
         
         
-      <script id="__config" type="application/json">{"annotate":null,"base":"../..","features":["navigation.tabs","navigation.sections","navigation.top","navigation.indexes","content.code.copy","content.tabs.link","search.highlight"],"redirect":null,"search":"../../assets/javascripts/workers/search.c47bb847.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
+      <script id="__config" type="application/json">{"annotate":null,"base":"../..","features":["navigation.tabs","navigation.sections","navigation.top","navigation.indexes","content.code.copy","content.tabs.link","search.highlight"],"redirect":null,"search":"../../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
     
     
-      <script src="../../assets/javascripts/bundle.77dd0ce9.min.js"></script>
+      <script src="../../assets/javascripts/bundle.d31f0ffa.min.js"></script>
       
         <script src="../../javascripts/videos.js"></script>
       
