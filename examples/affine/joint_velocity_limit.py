@@ -57,7 +57,7 @@ def add_hinged_bar(world, center, omega_max, with_limit, mode):
     hinge = trusty.affine.add_revolute_joint(
         world, body, (cx - L / 2, cy - r, cz), (cx - L / 2, cy + r, cz),
         stiffness=1e8)
-    act = trusty.affine.add_actuator(world, hinge, stiffness=1e5)
+    act = trusty.actuators.add_joint_drive(world, hinge, stiffness=1e5)
     if with_limit:
         trusty.affine.add_joint_velocity_limit(world, hinge, omega_max,
                                                stiffness=5e6, mode=mode)
@@ -89,18 +89,18 @@ def target(t: float) -> float:
 
 def run_headless(world, act_free, act_limited, omega_max, steps, dt):
     print(f"Running {steps} steps headless (omega_max = {omega_max:.2f} rad/s)...")
-    free_prev = trusty.affine.actuator_value(world, act_free)
-    lim_prev  = trusty.affine.actuator_value(world, act_limited)
+    free_prev = trusty.actuators.joint_position(world, act_free)
+    lim_prev  = trusty.actuators.joint_position(world, act_limited)
     free_peak = 0.0
     lim_peak  = 0.0
     for i in range(steps):
         t = i * dt
         cmd = target(t)
-        trusty.affine.set_actuator_target(world, act_free, cmd)
-        trusty.affine.set_actuator_target(world, act_limited, cmd)
+        trusty.actuators.set_joint_target(world, act_free, cmd)
+        trusty.actuators.set_joint_target(world, act_limited, cmd)
         world.step()
-        free = trusty.affine.actuator_value(world, act_free)
-        lim  = trusty.affine.actuator_value(world, act_limited)
+        free = trusty.actuators.joint_position(world, act_free)
+        lim  = trusty.actuators.joint_position(world, act_limited)
         free_rate = abs(free - free_prev) / dt
         lim_rate  = abs(lim - lim_prev) / dt
         free_peak = max(free_peak, free_rate)
@@ -141,19 +141,19 @@ def run_polyscope(world, free_bar, act_free, limited_bar, act_limited,
         meshes.append((body, m))
 
     state = {"i": 0, "playing": False,
-             "free_prev": trusty.affine.actuator_value(world, act_free),
-             "lim_prev": trusty.affine.actuator_value(world, act_limited),
+             "free_prev": trusty.actuators.joint_position(world, act_free),
+             "lim_prev": trusty.actuators.joint_position(world, act_limited),
              "free_rate": 0.0, "lim_rate": 0.0}
 
     def advance():
         if state["i"] < steps:
             cmd = target(state["i"] * dt)
-            trusty.affine.set_actuator_target(world, act_free, cmd)
-            trusty.affine.set_actuator_target(world, act_limited, cmd)
+            trusty.actuators.set_joint_target(world, act_free, cmd)
+            trusty.actuators.set_joint_target(world, act_limited, cmd)
             world.step()
             state["i"] += 1
-            free = trusty.affine.actuator_value(world, act_free)
-            lim  = trusty.affine.actuator_value(world, act_limited)
+            free = trusty.actuators.joint_position(world, act_free)
+            lim  = trusty.actuators.joint_position(world, act_limited)
             state["free_rate"] = abs(free - state["free_prev"]) / dt
             state["lim_rate"]  = abs(lim - state["lim_prev"]) / dt
             state["free_prev"], state["lim_prev"] = free, lim

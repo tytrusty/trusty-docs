@@ -71,7 +71,7 @@ def build_world(backend: str = "auto"):
     bar_ids = []
     for X in bars:
         rod = trusty.rods.add_rod(world, X, bar)
-        trusty.rods.pin_vertices(world, rod, list(range(N_BAR)))
+        trusty.constraints.add_pin(world, rod, list(range(N_BAR)))
         bar_ids.append(rod)
 
     rod_ids = []

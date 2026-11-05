@@ -37,7 +37,9 @@ def build_world(backend: str = "auto", order=ORDER.Linear):
 
     world = trusty.World(backend=backend, timestep=1.0 / 60.0)
     beam = trusty.fem.add_hex_solid(world, mesh, material, density=1000.0, order=order)
-    trusty.fem.pin_face(world, beam, axis=0, coord=0.0)  # clamp the x = 0 end
+    X = np.asarray(trusty.fem.read_positions(world, beam))
+    clamp = np.flatnonzero(np.abs(X[:, 0]) < 1e-6).tolist()  # the x = 0 end
+    trusty.constraints.add_pin(world, beam, clamp)
 
     return world, beam
 

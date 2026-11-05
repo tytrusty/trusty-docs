@@ -3,7 +3,7 @@
 An upper-arm bar is held fixed at the shoulder, and a forearm bar is hinged to
 it at the elbow, starting horizontal. A Hill-type rod muscle runs from the
 front of the upper arm to the top of the forearm: its end vertices are
-stitched to the two bones, and its tension acts along the rod. At activation 0
+pinned to the two bones, and its tension acts along the rod. At activation 0
 the forearm droops under gravity, held up a little by the stretched muscle;
 raising the activation contracts the muscle and curls the forearm up.
 
@@ -99,17 +99,16 @@ def build_world(backend: str = "auto"):
     rod = trusty.rods.add_rod(world, X, mat)
 
     # Its first vertex rides on the upper arm, its last on the forearm.
-    trusty.boundary_conditions.stitch(world, rod, [0], upper)
-    trusty.boundary_conditions.stitch(world, rod, [N_MUSCLE - 1], fore)
+    trusty.constraints.add_pin(world, rod, [0], to=upper)
+    trusty.constraints.add_pin(world, rod, [N_MUSCLE - 1], to=fore)
 
     rest_len = float(np.linalg.norm(insertion - origin))
-    # A Hill-type muscle along the whole rod, vertex 0 to the last.
-    muscle = trusty.rods.add_rod_muscle(
-        world, rod, list(range(N_MUSCLE)),
+    # A Hill-type muscle along the whole rod, through every vertex.
+    muscle = trusty.actuators.add_muscle(
+        world, rod, X,
         f_max=F_MAX,              # peak isometric force (N)
         l_opt=rest_len,           # optimal fiber length (m)
-        l_tendon_slack=0.1,       # tendon slack length (m)
-        pennation=0.0, activation=0.0)
+        l_tendon_slack=0.1)       # tendon slack length (m)
 
     return world, upper, fore, rod, muscle
 
@@ -122,16 +121,16 @@ def forearm_angle(world, fore) -> float:
 
 def run_phase(world, muscle, activation: float, steps: int):
     """Hold `activation` for `steps` steps; return the muscle's length and force."""
-    trusty.rods.set_muscle_activation(world, muscle, activation)  # in [0, 1]
+    trusty.actuators.set_muscle_activation(world, muscle, activation)  # in [0, 1]
     for _ in range(steps):
         world.step()
-    length = trusty.rods.muscle_length(world, muscle)   # path length (m)
-    force = trusty.rods.muscle_force(world, muscle)     # tension (N)
+    length = trusty.actuators.muscle_length(world, muscle)   # path length (m)
+    force = trusty.actuators.muscle_tension(world, muscle)     # tension (N)
     return length, force
 
 
 def run_headless(world, upper, fore, rod, muscle, steps: int):
-    print(f"muscle rest length {trusty.rods.muscle_length(world, muscle):.3f} m")
+    print(f"muscle rest length {trusty.actuators.muscle_length(world, muscle):.3f} m")
     for activation in ACTIVATIONS:
         length, force = run_phase(world, muscle, activation, steps)
         print(f"activation {activation:.1f}: forearm {forearm_angle(world, fore):+.1f} deg, "
@@ -158,7 +157,7 @@ def run_polyscope(world, upper, fore, rod, muscle):
     state = {"i": 0, "playing": True, "act": 0.0}
 
     def advance():
-        trusty.rods.set_muscle_activation(world, muscle, state["act"])
+        trusty.actuators.set_muscle_activation(world, muscle, state["act"])
         world.step()
         state["i"] += 1
         ps_up.update_vertex_positions(
@@ -175,8 +174,8 @@ def run_polyscope(world, upper, fore, rod, muscle):
         if state["playing"] or changed:
             advance()
         psim.Text(f"step {state['i']}   forearm {forearm_angle(world, fore):+.1f} deg")
-        psim.Text(f"muscle: L={trusty.rods.muscle_length(world, muscle):.3f} m  "
-                  f"F={trusty.rods.muscle_force(world, muscle):.1f} N")
+        psim.Text(f"muscle: L={trusty.actuators.muscle_length(world, muscle):.3f} m  "
+                  f"F={trusty.actuators.muscle_tension(world, muscle):.1f} N")
 
     ps.set_user_callback(callback)
     ps.show()

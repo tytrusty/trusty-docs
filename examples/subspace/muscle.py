@@ -1,11 +1,11 @@
-"""Directional muscle actuation on a subspace body.
+"""A fiber muscle on a subspace body.
 
-A free hex beam carries one muscle whose fibers all point one way. Raising
-its actuation contracts the body along the fibers; the strength of the pull is
-the muscle's stiffness times its actuation.
+A free hex beam carries one fiber muscle whose fibers all point one way.
+Raising its activation contracts the body along the fibers; the strength of the
+pull is the muscle's stiffness times its activation.
 
 Pick the fiber direction with ``--direction`` to see the beam shorten along
-x / y / z; the actuation pulses smoothly from 0 to ``--amp`` and back.
+x / y / z; the activation pulses smoothly from 0 to 1 and back.
 
 Usage:
     python examples/subspace/muscle.py --direction x
@@ -51,16 +51,16 @@ def build_world(modes: int, direction, stiffness: float, backend: str = "auto"):
                           gravity=(0.0, 0.0, 0.0))  # isolate the muscle from gravity
     beam   = trusty.subspace.add_hex_body(
         world, mesh, material, density=1000.0, basis=basis)
-    muscle = trusty.subspace.add_muscle(
+    muscle = trusty.actuators.add_fiber_muscle(
         world, beam,
         directions=np.asarray(direction, dtype=float).reshape(1, 3),
         stiffness=stiffness)
     return world, beam, muscle, mesh, rest_verts
 
 
-def actuation_at(step: int, period: int, amp: float) -> float:
-    """Smooth 0 -> amp -> 0 pulse."""
-    return amp * 0.5 * (1.0 - math.cos(2.0 * math.pi * step / period))
+def activation_at(step: int, period: int) -> float:
+    """Smooth 0 -> 1 -> 0 pulse."""
+    return 0.5 * (1.0 - math.cos(2.0 * math.pi * step / period))
 
 
 def extent_along(positions: np.ndarray, axis) -> float:
@@ -68,11 +68,11 @@ def extent_along(positions: np.ndarray, axis) -> float:
     return float(proj.max() - proj.min())
 
 
-def run_headless(world, beam, muscle, rest_verts, axis, steps, period, amp):
+def run_headless(world, beam, muscle, rest_verts, axis, steps, period):
     rest_extent = extent_along(rest_verts, axis)
     min_extent  = rest_extent
     for i in range(1, steps + 1):
-        trusty.subspace.set_actuation(world, muscle, actuation_at(i, period, amp))
+        trusty.actuators.set_muscle_activation(world, muscle, activation_at(i, period))
         world.step()
         pos = trusty.subspace.deformed_positions(world, beam)
         min_extent = min(min_extent, extent_along(pos, axis))
@@ -82,7 +82,7 @@ def run_headless(world, beam, muscle, rest_verts, axis, steps, period, amp):
     print(f"min  extent along fiber = {min_extent:.4f}  ({shrink * 100:.1f}% contraction)")
 
 
-def run_polyscope(world, beam, muscle, mesh, axis, steps, period, amp):
+def run_polyscope(world, beam, muscle, mesh, axis, steps, period):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
     from utils import init_polyscope
 
@@ -98,12 +98,12 @@ def run_polyscope(world, beam, muscle, mesh, axis, steps, period, amp):
         _, state["simulate"] = psim.Checkbox("simulate", state["simulate"])
         if state["simulate"] and state["i"] < steps:
             state["i"] += 1
-            a = actuation_at(state["i"], period, amp)
-            trusty.subspace.set_actuation(world, muscle, a)
+            a = activation_at(state["i"], period)
+            trusty.actuators.set_muscle_activation(world, muscle, a)
             world.step()
             ps_mesh.update_vertex_positions(
                 np.asarray(trusty.subspace.deformed_positions(world, body=beam)))
-            psim.Text(f"step {state['i']} / {steps}   actuation = {a:.2f}")
+            psim.Text(f"step {state['i']} / {steps}   activation = {a:.2f}")
 
     ps.set_user_callback(callback)
     ps.show()
@@ -123,8 +123,6 @@ def main():
                    help="skinning-eigenmode handles (default: 6)")
     p.add_argument("--stiffness", type=float, default=4e5,
                    help="muscle stiffness, Pa (default: 4e5)")
-    p.add_argument("--amp", type=float, default=1.0,
-                   help="peak actuation (default: 1.0)")
     p.add_argument("--period", type=int, default=120,
                    help="pulse period in steps (default: 120)")
     p.add_argument("--steps", type=int, default=240,
@@ -141,10 +139,10 @@ def main():
 
     if args.no_viewer:
         run_headless(world, beam, muscle, rest_verts, axis,
-                     args.steps, args.period, args.amp)
+                     args.steps, args.period)
     else:
         run_polyscope(world, beam, muscle, mesh, axis,
-                      args.steps, args.period, args.amp)
+                      args.steps, args.period)
 
 
 if __name__ == "__main__":

@@ -33,6 +33,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import numpy as np
+from scipy.spatial.transform import Rotation
 
 import trusty
 
@@ -60,17 +61,6 @@ BALL_STIFFNESS  = 1.0e7
 
 
 # -- small transform helpers (R is 3x3, t is 3) ------------------------------
-
-def rpy_to_R(rpy):
-    """URDF fixed-axis roll-pitch-yaw: R = Rz(yaw) Ry(pitch) Rx(roll)."""
-    cr, sr = math.cos(rpy[0]), math.sin(rpy[0])
-    cp, sp = math.cos(rpy[1]), math.sin(rpy[1])
-    cy, sy = math.cos(rpy[2]), math.sin(rpy[2])
-    Rx = np.array([[1, 0, 0], [0, cr, -sr], [0, sr, cr]])
-    Ry = np.array([[cp, 0, sp], [0, 1, 0], [-sp, 0, cp]])
-    Rz = np.array([[cy, -sy, 0], [sy, cy, 0], [0, 0, 1]])
-    return Rz @ Ry @ Rx
-
 
 def compose(A, B):
     """(R,t) of A applied after B: A o B."""
@@ -182,7 +172,7 @@ def _origin(elem):
     rpy_s = (o.get("rpy") if o is not None else None) or "0 0 0"
     xyz = [float(x) for x in xyz_s.split()]
     rpy = [float(x) for x in rpy_s.split()]
-    return rpy_to_R(rpy), np.array(xyz)
+    return Rotation.from_euler("xyz", rpy).as_matrix(), np.array(xyz)
 
 
 def parse_urdf(path):
@@ -331,7 +321,7 @@ def build(urdf_path, gravity, backend, actuate, contact, grid, broadphase):
                                           stiffness=JOINT_LIMIT_K)
             if actuate:
                 amp = 0.5 * min(abs(lo), abs(hi))   # oscillate within the stops
-                actuators.append((trusty.affine.add_actuator(world, jid,
+                actuators.append((trusty.actuators.add_joint_drive(world, jid,
                                                              stiffness=ACTUATOR_KP),
                                   amp, 0.5 * k))
 
@@ -386,7 +376,7 @@ def drive(world, actuators, t):
     s = min(1.0, t / 0.5)
     ramp = s * s * (3.0 - 2.0 * s)
     for act, amp, phase in actuators:
-        trusty.affine.set_actuator_target(world, act, ramp * amp * math.sin(2.5 * t + phase))
+        trusty.actuators.set_joint_target(world, act, ramp * amp * math.sin(2.5 * t + phase))
 
 
 # -- run ---------------------------------------------------------------------

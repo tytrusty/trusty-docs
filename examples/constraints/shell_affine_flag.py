@@ -1,16 +1,16 @@
-"""Shell flag stitched to a swinging affine pole.
+"""Shell flag pinned to a swinging affine pole.
 
 A near-rigid affine bar (the pole) spans x in [0, 1] and is hinged to the world
 at its left end by a grounded revolute joint. A thin triangle-mesh *shell* flag
 extends from the pole's tip (x = 1) outward; its root edge (the x = 1 verts) is
-*stitched* onto the pole. The root vertices move exactly with the pole, while
+pinned to the pole. The root vertices move exactly with the pole, while
 the rest of the flag flutters and droops under gravity. Released horizontal, the
-pole swings down and the bonded flag whips behind it.
+pole swings down and the flag whips behind it.
 
 Usage:
-    python examples/boundary_conditions/shell_affine_flag.py                # polyscope
-    python examples/boundary_conditions/shell_affine_flag.py --no-viewer    # headless
-    python examples/boundary_conditions/shell_affine_flag.py --steps 400
+    python examples/constraints/shell_affine_flag.py                # polyscope
+    python examples/constraints/shell_affine_flag.py --no-viewer    # headless
+    python examples/constraints/shell_affine_flag.py --steps 400
 """
 
 from __future__ import annotations
@@ -94,11 +94,11 @@ def build_world(backend: str = "auto"):
     sh_cfg.density        = 400.0
     flag = trusty.shells.add_shell(world, V, F, sh_cfg)
 
-    # Root edge = flag verts on the x = 1 line; bond them to the pole.
-    root = np.where(np.abs(V[:, 0] - BAR_LEN) < 1e-9)[0].tolist()
-    trusty.boundary_conditions.stitch(world, flag, root, pole)
+    # Root edge = flag verts on the x = 1 line; pin them to the pole.
+    root = np.flatnonzero(np.abs(V[:, 0] - BAR_LEN) < 1e-6).tolist()
+    trusty.constraints.add_pin(world, flag, root, to=pole)
 
-    print(f"Affine pole + shell flag, {len(root)} root-edge verts stitched.")
+    print("Affine pole + shell flag, root edge pinned to the pole.")
     return world, pole, flag
 
 
@@ -158,7 +158,7 @@ def _edge_lengths(V, root):
 def run_headless(world, pole, flag, steps: int):
     print(f"Running {steps} steps headless...")
     V0    = np.asarray(trusty.shells.read_positions(world, flag)).copy()
-    root  = np.where(np.abs(V0[:, 0] - BAR_LEN) < 1e-9)[0]      # bonded verts
+    root  = np.where(np.abs(V0[:, 0] - BAR_LEN) < 1e-9)[0]      # pinned verts
     rest0 = _edge_lengths(V0, root)
     for i in range(steps):
         world.step()
@@ -170,7 +170,7 @@ def run_headless(world, pole, flag, steps: int):
     z_tip  = V1[:, 2].min()
     strain = np.abs(_edge_lengths(V1, root) - rest0).max() / rest0.max()
     print(f"Done. flag tip z dropped to {z_tip:.3f} (start ~{Z0:.3f}); "
-          f"bonded root edge strain {strain:.1e}.")
+          f"pinned root edge strain {strain:.1e}.")
 
 
 def main():

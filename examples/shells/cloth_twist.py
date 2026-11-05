@@ -20,6 +20,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+from scipy.spatial.transform import Rotation
 
 import trusty
 
@@ -70,11 +71,12 @@ def build_world(backend: str = "auto", res: int = 64):
     config.density = 300.0             # kg/m^3
     body = trusty.shells.add_shell(world, V, F, config)
 
-    # Both edges are clamped by stiff springs to targets; the right edge's
-    # targets turn and slide each step.
-    trusty.boundary_conditions.pin_to_target(world, body, left, V[left], stiffness=1.0e8)
-    twisted = trusty.boundary_conditions.pin_to_target(
-        world, body, right, V[right], stiffness=1.0e8)
+    # The left edge is clamped; the right edge is pulled toward targets that
+    # turn and slide each step, stiffly against the cloth's own stiffness.
+    trusty.constraints.add_pin(world, body, left)
+    twisted = trusty.constraints.add_pin(
+        world, body, right, targets=V[right],
+        stiffness=1.0e4)
     return world, body, twisted, V[right].copy()
 
 
@@ -82,16 +84,14 @@ def twisted_edge(rest: np.ndarray, fraction: float, turns: float) -> np.ndarray:
     """The right edge's targets after `fraction` of the motion: turned about
     the x axis and moved toward the fixed edge."""
     angle = 2.0 * np.pi * turns * fraction
-    targets = rest.copy()
+    targets = Rotation.from_euler("x", angle).apply(rest)
     targets[:, 0] = SIDE * (1.0 - SHORTEN * fraction)
-    targets[:, 1] = rest[:, 1] * np.cos(angle)
-    targets[:, 2] = rest[:, 1] * np.sin(angle)
     return targets
 
 
 def step(world, twisted, rest, i: int, steps: int, turns: float):
     targets = twisted_edge(rest, i / steps, turns)
-    trusty.boundary_conditions.set_pin_targets(world, twisted, targets)
+    trusty.constraints.set_pin_targets(world, twisted, targets)
     world.step()
 
 

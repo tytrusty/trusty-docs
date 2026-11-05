@@ -1,19 +1,18 @@
-"""Shell flag stitched into a flexible FEM pole.
+"""Shell flag pinned into a flexible FEM pole.
 
 A soft quadratic (Q2) hex pole stands on a clamped base. A thin shell flag hangs
 off its upper half; the flag's root edge runs up the pole's axis, inside the
-pole, where there are no mesh nodes. Those root vertices are *stitched* onto the
+pole, where there are no mesh nodes. Those root vertices are pinned to the
 pole: they carry no degrees of freedom of their own and follow the pole's
-motion. Under
-gravity the flag droops and its weight sways the pole.
+motion. Under gravity the flag droops and its weight sways the pole.
 
-Any FEM body can anchor a stitch (tet or hex, linear or quadratic), as can an
+Any FEM body can anchor a pin (tet or hex, linear or quadratic), as can an
 embedded, affine or shell body; see fem_embedded_flag.py and
 shell_affine_flag.py for the other anchors.
 
 Usage:
-    python examples/boundary_conditions/shell_fem_flag.py               # polyscope
-    python examples/boundary_conditions/shell_fem_flag.py --no-viewer   # headless PNGs
+    python examples/constraints/shell_fem_flag.py               # polyscope
+    python examples/constraints/shell_fem_flag.py --no-viewer   # headless PNGs
 """
 
 from __future__ import annotations
@@ -65,7 +64,8 @@ def build_world(backend: str = "auto"):
     material = trusty.StableNeoHookean(youngs_modulus=2e7, poisson_ratio=0.4)
     pole = trusty.fem.add_hex_solid(world, mesh, material, density=500.0,
                                     order=trusty.fem.ElementOrder.Quadratic)
-    trusty.fem.pin_face(world, pole, axis=2, coord=0.0)
+    X = np.asarray(trusty.fem.read_positions(world, pole))
+    trusty.constraints.add_pin(world, pole, np.flatnonzero(np.abs(X[:, 2]) < 1e-6).tolist())
 
     # -- Follower: a shell flag whose x = 0 edge lies on the pole's axis. --
     V, F = make_sheet(0.0, FLAG_LEN, POLE_HEIGHT - FLAG_HEIGHT, POLE_HEIGHT, *FLAG_RES)
@@ -76,9 +76,9 @@ def build_world(backend: str = "auto"):
     cfg.density = 400.0
     flag = trusty.shells.add_shell(world, V, F, cfg)
 
-    root = np.flatnonzero(np.abs(V[:, 0]) < 1e-9).tolist()
-    trusty.boundary_conditions.stitch(world, flag, root, pole)
-    print(f"Q2 hex pole + shell flag, {len(root)} root verts stitched along the pole's axis.")
+    root = np.flatnonzero(np.abs(V[:, 0]) < 1e-6).tolist()
+    trusty.constraints.add_pin(world, flag, root, to=pole)
+    print("Q2 hex pole + shell flag, root pinned along the pole's axis.")
     return world, pole, flag
 
 

@@ -55,7 +55,8 @@ def build_world(size, res, backend="auto"):
         # Shift in +y only, so the x=0 pin still lands on the fixed face.
         mesh = trusty.transform_mesh(mesh, t=(0.0, k * spacing, 0.0))
         body = add_body(world, kind, order, mesh, material, 1000.0)
-        trusty.fem.pin_face(world, body, axis=0, coord=0.0)
+        X = np.asarray(trusty.fem.read_positions(world, body))
+        trusty.constraints.add_pin(world, body, np.flatnonzero(np.abs(X[:, 0]) < 1e-6).tolist())
         bodies[family] = body
 
     return world, bodies

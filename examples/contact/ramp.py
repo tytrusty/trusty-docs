@@ -21,6 +21,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+from scipy.spatial.transform import Rotation
 
 import trusty
 
@@ -41,20 +42,16 @@ COLORS = {"slippery": (0.35, 0.75, 0.70), "default": (0.98, 0.70, 0.30),
 def slope_frame():
     """Rotation taking ramp coordinates (x down the slope, z out of it) to the
     world. The foot of the ramp is at the world origin."""
-    a = np.radians(SLOPE_DEG)
-    return np.array([[np.cos(a), 0.0, np.sin(a)],
-                     [0.0, 1.0, 0.0],
-                     [-np.sin(a), 0.0, np.cos(a)]])
+    return Rotation.from_euler("y", SLOPE_DEG, degrees=True)
 
 
 def ramp_mesh():
     """The ramp's top face: one quad, from the top edge to just below the
     floor. The ramp must not touch the floor exactly, so its foot goes through."""
-    R = slope_frame()
     w, foot = RAMP_WIDTH / 2, 0.03
     corners = np.array([[-RAMP_LENGTH, -w, 0.0], [foot, -w, 0.0],
                         [foot, w, 0.0], [-RAMP_LENGTH, w, 0.0]])
-    return corners @ R.T, np.array([[0, 1, 2], [0, 2, 3]], dtype=np.int32)
+    return slope_frame().apply(corners), np.array([[0, 1, 2], [0, 2, 3]], dtype=np.int32)
 
 
 def block_mesh(y):
@@ -62,7 +59,7 @@ def block_mesh(y):
     m = trusty.make_beam_hex_mesh(size=(BLOCK,) * 3, res=(2, 2, 2))
     V = np.asarray(m.vertices, dtype=np.float64)
     V = V - V.mean(axis=0) + np.array([-RAMP_LENGTH + 0.12, y, BLOCK / 2 + 2e-3])
-    return trusty.make_hex_mesh(V @ slope_frame().T, np.asarray(m.hexes))
+    return trusty.make_hex_mesh(slope_frame().apply(V), np.asarray(m.hexes))
 
 
 def build_world(backend: str = "auto", mu: float = 0.4):

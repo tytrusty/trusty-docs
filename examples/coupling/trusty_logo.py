@@ -234,16 +234,16 @@ def build_world(backend: str = "auto", dt: float = 0.02):
 
 
     # Two rod loops, low and high, each pulled tight by a muscle running
-    # all the way round it (back to vertex 0, closing the loop).
+    # all the way round it (vertex 0 repeated at the end closes the loop).
     rmat = trusty.rods.RodMaterial()
     rmat.youngs_modulus, rmat.radius, rmat.density = ROD_E, ROD_R, 1000.0
     b["muscles"] = []
     for name, z in zip(RODS, LOOP_Z):
         X = rod_loop(letters, z)
         b[name] = trusty.rods.add_rod(world, X, rmat, friction_mu=ROD_MU)
-        b["muscles"].append(trusty.rods.add_rod_muscle(
-            world, b[name], list(range(len(X))) + [0], f_max=PULL,
-            l_opt=loop_length(X), l_tendon_slack=0.0, activation=0.0))
+        b["muscles"].append(trusty.actuators.add_muscle(
+            world, b[name], np.vstack([X, X[:1]]), f_max=PULL, l_opt=loop_length(X),
+            l_tendon_slack=0.0))
     census.start = read_state(world, b, letters)
     return world, b, letters, census
 
@@ -362,7 +362,7 @@ def loop_length(X):
 
 def set_activation(world, b, t):
     for m in b["muscles"]:
-        trusty.rods.set_muscle_activation(world, m, min(1.0, t / RAMP))
+        trusty.actuators.set_muscle_activation(world, m, min(1.0, t / RAMP))
 
 
 # ----------------------------------------------------------------------
@@ -421,7 +421,7 @@ def run_headless(world, b, letters, census, steps, dt, export: Path | None):
     print(f"Done: {steps} steps in {wall:.0f} s, {iters} Newton iterations.")
     for k, l0, m in zip(RODS, len0, b["muscles"]):
         print(f"  {k}: loop {l0:.3f} m -> {loop_length(s[k]):.3f} m, "
-              f"pull {trusty.rods.muscle_force(world, m):.2f} N")
+              f"pull {trusty.actuators.muscle_tension(world, m):.2f} N")
     print(f"  r's arm turned {hinge_angle(s, letters):+.1f} deg on its hinge")
     print("  closest approach of neighbours, start -> end (mm): "
           + "  ".join(f"{a}{c} {1e3 * g0:.1f}->{1e3 * g:.1f}" for (a, c), g0, g in

@@ -135,7 +135,7 @@ def add_clip(world, center_xy, heading, index):
         hinge = trusty.affine.add_revolute_joint(
             world, body, tuple(R @ [-CLIP_HALF_L, hy, hz] + c), tuple(R @ [CLIP_HALF_L, hy, hz] + c),
             stiffness=fr.JOINT_STIFFNESS)
-        trusty.affine.add_actuator(world, hinge, stiffness=JAW_K)
+        trusty.actuators.add_joint_drive(world, hinge, stiffness=JAW_K)
         jaws.append(body)
     return Clip(center=c, heading=heading, jaws=jaws, base=(Vb, Fb))
 
@@ -239,7 +239,7 @@ def main():
     material.radius, material.density = CABLE_R, CABLE_RHO
     X0 = cable_rest()
     cable = trusty.rods.add_rod(world, X0, material, friction_mu=CABLE_MU)
-    trusty.rods.pin_vertices(world, cable, [0])
+    trusty.constraints.add_pin(world, cable, [0])
     trusty.rods.pin_twist(world, cable, [0])
 
     reach = np.cumsum([np.linalg.norm(route[i + 1] - route[i]) for i in range(3)])

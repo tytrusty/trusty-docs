@@ -2,10 +2,10 @@
 
 A grounded affine "upper-arm" base and a hinged affine "forearm" share a
 revolute joint. A subspace muscle beam (a "bicep") spans above the hinge, its
-two ends pinned to the two bones via `boundary_conditions.attach`. Contracting the
+two ends pinned to the two bones with compliant pins. Contracting the
 muscle pulls the forearm's attachment toward the base -- and because that point
 sits off the hinge axis, the forearm flexes about the joint. The muscle replaces
-an affine actuator, and the affine bones and the reduced muscle are solved
+a joint drive, and the affine bones and the reduced muscle are solved
 together in one implicit step.
 
 Usage:
@@ -50,13 +50,13 @@ def build_world(modes: int, muscle_stiffness: float, backend: str = "cpu"):
     Vb, Fb = make_box(base_c, (0.2, 0.2, 0.2))
     Vf, Ff = make_box(fore_c, (0.3, 0.2, 0.2))
 
-    # The muscle's two ends bond to the two bones.
+    # The muscle's two ends are pinned to the two bones.
     bverts   = np.asarray(beam.vertices)
     base_end = [int(i) for i in np.where(bverts[:, 0] < 0.1)[0]]
     fore_end = [int(i) for i in np.where(bverts[:, 0] > 0.7)[0]]
 
     def add_arm_bodies(world, *, basis=None):
-        """The bodies + muscle + bonds shared by the precompute and runtime
+        """The bodies + muscle + pins shared by the precompute and runtime
         worlds. `basis` picks which: None builds the plain FEM precompute body,
         a loaded basis builds the reduced runtime one."""
         if basis is None:
@@ -64,19 +64,20 @@ def build_world(modes: int, muscle_stiffness: float, backend: str = "cpu"):
         else:
             body = trusty.subspace.add_hex_body(
                 world, beam, material, density=1000.0, basis=basis)
-        muscle_id = trusty.subspace.add_muscle(
+        muscle_id = trusty.actuators.add_fiber_muscle(
             world, body, np.array([[1.0, 0.0, 0.0]]), muscle_stiffness)
         bone_base = trusty.affine.add_affine_body(
             world, Vb, Fb, density=400.0, stiffness=1e8)
         bone_fore = trusty.affine.add_affine_body(
             world, Vf, Ff, density=400.0, stiffness=1e8)
-        trusty.boundary_conditions.attach(world, body, base_end, bone_base)
-        trusty.boundary_conditions.attach(world, body, fore_end, bone_fore)
+        pin_stiffness = 1e6
+        trusty.constraints.add_pin(world, body, base_end, to=bone_base, stiffness=pin_stiffness)
+        trusty.constraints.add_pin(world, body, fore_end, to=bone_fore, stiffness=pin_stiffness)
         return body, muscle_id, bone_base, bone_fore
 
-    # Offline precompute world: the same bodies, muscle and attachments the
-    # runtime world declares. The muscle shapes the basis; the attachments do
-    # not (the basis leaves the attached ends free to follow their bones).
+    # Offline precompute world: the same bodies, muscle and pins the
+    # runtime world declares. The muscle shapes the basis; the pins do
+    # not (the basis leaves the pinned ends free to follow their bones).
     pc = trusty.World()
     add_arm_bodies(pc)
     basis = build_basis.build_skinning_eigenmodes(
@@ -98,17 +99,17 @@ def build_world(modes: int, muscle_stiffness: float, backend: str = "cpu"):
     return world, muscle, mus, base, forearm
 
 
-def actuation_at(step: int, ramp: int, amp: float) -> float:
-    return amp * min(1.0, step / ramp)
+def activation_at(step: int, ramp: int) -> float:
+    return min(1.0, step / ramp)
 
 
-def run_headless(world, muscle, mus, bone_fore, steps, ramp, amp):
+def run_headless(world, muscle, mus, bone_fore, steps, ramp):
     for _ in range(5):
         world.step()
     rest_fore = np.asarray(trusty.affine.surface(world, bone_fore)[0]).copy()
 
     for s in range(1, steps + 1):
-        trusty.subspace.set_actuation(world, mus, actuation_at(s, ramp, amp))
+        trusty.actuators.set_muscle_activation(world, mus, activation_at(s, ramp))
         world.step()
 
     fore = np.asarray(trusty.affine.surface(world, bone_fore)[0])
@@ -118,7 +119,7 @@ def run_headless(world, muscle, mus, bone_fore, steps, ramp, amp):
     print(f"forearm mean z change     = {tip_dz:+.4f}  (flexion lifts it)")
 
 
-def run_polyscope(world, muscle, mus, bone_base, bone_fore, steps, ramp, amp):
+def run_polyscope(world, muscle, mus, bone_base, bone_fore, steps, ramp):
     import polyscope as ps
 
     ps.init()
@@ -140,15 +141,15 @@ def run_polyscope(world, muscle, mus, bone_base, bone_fore, steps, ramp, amp):
         _, state["go"] = psim.Checkbox("simulate", state["go"])
         if state["go"] and state["i"] < steps:
             state["i"] += 1
-            a = actuation_at(state["i"], ramp, amp)
-            trusty.subspace.set_actuation(world, mus, a)
+            a = activation_at(state["i"], ramp)
+            trusty.actuators.set_muscle_activation(world, mus, a)
             world.step()
             for bone, m in meshes:
                 m.update_vertex_positions(
                     np.asarray(trusty.affine.surface(world, bone)[0]))
             mverts.update_vertex_positions(
                 np.asarray(trusty.subspace.deformed_positions(world, body=muscle)))
-            psim.Text(f"step {state['i']}/{steps}   actuation = {a:.2f}")
+            psim.Text(f"step {state['i']}/{steps}   activation = {a:.2f}")
 
     ps.set_user_callback(callback)
     ps.show()
@@ -158,15 +159,12 @@ def main():
     trusty.check_capabilities("subspace", "affine")
 
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    # Defaults to cpu: the stitch is not yet supported on the accelerate
-    # backend, so 'auto' on a Mac raises.
     p.add_argument("--backend", choices=["auto", "cpu", "cuda", "accelerate"],
                    default="cpu",
                    help="solver backend (default: cpu); 'accelerate' uses "
                         "Apple's sparse solver")
     p.add_argument("--modes", type=int, default=6)
-    p.add_argument("--muscle-stiffness", type=float, default=2e5)
-    p.add_argument("--amp", type=float, default=3.0, help="peak actuation")
+    p.add_argument("--muscle-stiffness", type=float, default=6e5)
     p.add_argument("--ramp", type=int, default=60)
     p.add_argument("--steps", type=int, default=120)
     p.add_argument("--no-viewer", action="store_true")
@@ -178,10 +176,10 @@ def main():
         args.modes, args.muscle_stiffness, args.backend)
 
     if args.no_viewer:
-        run_headless(world, muscle, mus, bone_fore, args.steps, args.ramp, args.amp)
+        run_headless(world, muscle, mus, bone_fore, args.steps, args.ramp)
     else:
         run_polyscope(world, muscle, mus, bone_base, bone_fore,
-                      args.steps, args.ramp, args.amp)
+                      args.steps, args.ramp)
 
 
 if __name__ == "__main__":

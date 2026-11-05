@@ -11,10 +11,9 @@ unchanged rest, gripping the core through contact and friction.
 That inflate-then-relax trick is the general way to set up an interference fit
 without ever authoring a penetrating state.
 
-The core's top cap is held by a weak pin that acts on the smooth input
-surface rather than on the hex nodes. `--release-at` detaches it
-mid-run via `embedded.detach_weak_pin`, leaving a free boundary from that step
-on, so you can watch the assembly settle unconstrained.
+The core's top cap is held by a pin that acts on the smooth input surface
+rather than on the hex nodes. The pin is compliant, like a thin layer of glue
+between the cap and where it started.
 
 Readouts come back on the *input* surface, not the hex grid: strain energy
 density is computed per node and mapped onto the input surface with
@@ -24,7 +23,6 @@ Usage:
     python examples/embedded/interference_fit.py
     python examples/embedded/interference_fit.py --no-viewer --steps 120
     python examples/embedded/interference_fit.py --interference 0.15
-    python examples/embedded/interference_fit.py --release-at 60
     python examples/embedded/interference_fit.py --backend accelerate
 """
 
@@ -64,8 +62,9 @@ SLEEVE_E, SLEEVE_NU, SLEEVE_RHO = 8.0e7, 0.30, 9.0e2
 # compared station by station (see `fit_radii`).
 N_THETA = 28
 
-PIN_TOP_FRAC = 0.15    # fraction of the core's height held by the weak pin
-PIN_GAMMA    = 40.0
+PIN_TOP_FRAC = 0.15    # fraction of the core's height held by the pin
+# Thickness of the glue layer the pin acts like; stiffness per area is E over it.
+GLUE_THICKNESS = 0.01 * CORE_HEIGHT
 
 DHAT  = 2.0e-4
 KAPPA = 1.0e6
@@ -170,9 +169,8 @@ def build_world(args):
     z_hi = V_core[:, 2].max() - PIN_TOP_FRAC * CORE_HEIGHT
     pin_faces = [int(f) for f in range(len(F_core))
                  if V_core[F_core[f]][:, 2].min() >= z_hi]
-    trusty.embedded.attach_weak_pin(
-        world, core, pin_faces=pin_faces, initial_targets=V_core.copy(),
-        gamma=PIN_GAMMA)
+    trusty.constraints.add_pin(world, core, faces=pin_faces,
+                               stiffness=CORE_E / GLUE_THICKNESS)
 
     print(f"[setup] core {len(V_core)} verts / sleeve {len(V_slv)} verts  "
           f"interference={args.interference:.0%}  inflate={clearance:.3f}x  "
@@ -229,12 +227,8 @@ def fit_radii(world, core, sleeve):
     return tightest
 
 
-def step_once(world, core, sleeve, state, args):
-    """Advance one step, detaching the pin on the scheduled step."""
-    if state["i"] == args.release_at and not trusty.embedded.pin_detached(world, core):
-        trusty.embedded.detach_weak_pin(world, core)  # free from the next step
-        print(f"[step {state['i']:4d}] weak pin detached -- free boundary")
-
+def step_once(world, core, sleeve, state):
+    """Advance one step, printing the fit every tenth."""
     world.step()
     rep = world.last_report()
     if state["i"] % 10 == 0:
@@ -281,7 +275,7 @@ def run_polyscope(world, core, sleeve, args):
 
     def advance_one():
         if state["i"] < args.steps:
-            step_once(world, core, sleeve, state, args)
+            step_once(world, core, sleeve, state)
             refresh()
             if state["i"] == args.steps:
                 report_grip(world, core, sleeve)
@@ -298,8 +292,6 @@ def run_polyscope(world, core, sleeve, args):
         r_core, r_bore = fit_radii(world, core, sleeve)
         psim.Text(f"core radius {r_core * 1e3:6.2f} mm   "
                   f"gap {(r_bore - r_core) * 1e3:+5.2f} mm")
-        detached = trusty.embedded.pin_detached(world, core)
-        psim.Text("pin: " + ("detached" if detached else "attached"))
         rep = world.last_report()
         psim.Text(f"iters={rep.iterations}  res={rep.final_residual:.2e}")
 
@@ -315,9 +307,6 @@ def parse_args(argv=None):
                     help="bore undersize as a fraction of core radius")
     ap.add_argument("--clearance-margin", type=float, default=1.5e-3,
                     help="extra radial gap (m) the inflated start leaves")
-    ap.add_argument("--release-at", type=int, default=-1,
-                    help="step at which to detach the core's weak pin "
-                         "(-1 = never)")
     ap.add_argument("--backend", default="auto",
                     choices=["auto", "cpu", "accelerate", "cuda"])
     ap.add_argument("--no-viewer", action="store_true")
@@ -331,7 +320,7 @@ def main():
     if args.no_viewer:
         state = {"i": 0}
         for _ in range(args.steps):
-            step_once(world, core, sleeve, state, args)
+            step_once(world, core, sleeve, state)
         report_grip(world, core, sleeve)
         return
 

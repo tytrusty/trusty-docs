@@ -13,6 +13,7 @@ Usage, with the environment active; the viewer opens on the sagged beam:
 With uv, from the repository root, this makes the environment for you:
     uv run examples/quickstart.py
 """
+import numpy as np
 import polyscope as ps
 import trusty
 
@@ -21,7 +22,9 @@ material = trusty.StableNeoHookean(youngs_modulus=1e6, poisson_ratio=0.3)
 
 world = trusty.World(timestep=1.0 / 60.0)
 beam = trusty.fem.add_hex_solid(world, mesh, material, density=1000.0)
-trusty.fem.pin_face(world, beam, axis=0, coord=0.0)  # clamp the x = 0 end
+X = np.asarray(mesh.vertices)
+clamp = np.flatnonzero(np.abs(X[:, 0]) < 1e-6).tolist()  # the x = 0 end
+trusty.constraints.add_pin(world, beam, clamp)
 
 for _ in range(60):  # one second
     world.step()

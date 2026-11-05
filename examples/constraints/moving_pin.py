@@ -1,15 +1,16 @@
-"""Spring pins with moving targets, and a floor in the way.
+"""Compliant pins with moving targets, and a floor in the way.
 
 A soft cantilever bar:
-  - its left face is pinned at its rest position with a high stiffness, so it
-    acts as a clamp;
-  - its right face is pinned to targets that move up and down on a sine wave;
-  - a floor below stops the bar. The targets dip below the floor, but a spring
-    pin gives, so the bar rests on the floor instead of passing through it.
+  - its left face is clamped by an exact pin;
+  - its right face is pinned to targets that move up and down on a sine wave,
+    with a compliant pin;
+  - a floor below stops the bar. The targets dip below the floor, but a
+    compliant pin gives, so the bar rests on the floor instead of passing
+    through it.
 
 Usage:
-    python examples/boundary_conditions/moving_pin.py              # polyscope
-    python examples/boundary_conditions/moving_pin.py --no-viewer  # print the drive
+    python examples/constraints/moving_pin.py              # polyscope
+    python examples/constraints/moving_pin.py --no-viewer  # print the drive
 """
 
 from __future__ import annotations
@@ -45,16 +46,14 @@ def build_world(backend: str):
     trusty.contact.enable(world, trusty.contact.Config(dhat=5e-3, kappa=1e4))
     body = trusty.fem.add_hex_solid(world, mesh, material, density=1000.0)
 
-    V = np.asarray(mesh.vertices)
-    left_nodes = np.where(V[:, 0] < 1e-9)[0].tolist()
-    right_nodes = np.where(V[:, 0] > BAR_SIZE[0] - 1e-9)[0].tolist()
-    left_targets = V[left_nodes].copy()
-    right_targets_init = V[right_nodes].copy()
-
-    trusty.boundary_conditions.pin_to_target(
-        world, body, left_nodes, left_targets, stiffness=1e8)
-    right_pin = trusty.boundary_conditions.pin_to_target(
-        world, body, right_nodes, right_targets_init, stiffness=5e6)
+    X = np.asarray(mesh.vertices)
+    trusty.constraints.add_pin(world, body, np.flatnonzero(np.abs(X[:, 0]) < 1e-6).tolist())
+    triangles = np.asarray(trusty.fem.read_surface_triangles(world, body))
+    right_faces = np.flatnonzero(X[triangles][:, :, 0].min(axis=1) > BAR_SIZE[0] - 1e-9).tolist()
+    right_nodes = np.unique(triangles[right_faces])
+    right_targets_init = X[right_nodes].copy()
+    right_pin = trusty.constraints.add_pin(
+        world, body, faces=right_faces, targets=right_targets_init, stiffness=2.5e5)
 
     trusty.add_floor_plane(world, z=FLOOR_Z)
 
@@ -72,7 +71,7 @@ def prescribed_targets(step: int, right_targets_init: np.ndarray):
 def drive(world, right_pin, right_targets_init, step: int):
     """Move the right face's targets for this step, then advance."""
     targets, dz = prescribed_targets(step, right_targets_init)
-    trusty.boundary_conditions.set_pin_targets(world, right_pin, targets)
+    trusty.constraints.set_pin_targets(world, right_pin, targets)
     world.step()
     return dz
 
@@ -131,7 +130,7 @@ def run_headless(backend: str, n_steps: int):
         lowest = min(lowest, x[:, 2].min())
         if i % 10 == 0:
             face_dz = x[right_nodes, 2].mean() - right_targets_init[:, 2].mean()
-            fz = trusty.boundary_conditions.pin_total_force(world, right_pin)[2]
+            fz = trusty.constraints.reaction_forces(world, right_pin).sum(axis=0)[2]
             print(f"{i:4d}  {dz:+9.3f}  {face_dz:+8.3f}  {x[:, 2].min():+8.3f}  {fz:+.1f}")
     print(f"Lowest point reached: z = {lowest:.3f} (floor at z = {FLOOR_Z})")
 

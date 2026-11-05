@@ -51,7 +51,7 @@ def build_world(backend: str = "auto"):
         X[:, 0] = np.linspace(0.0, LENGTH, N)
         X[:, 1] = SPACING * k            # side by side, in one world
         rod = trusty.rods.add_rod(world, X, mat)
-        trusty.rods.pin_vertices(world, rod, [0, 1])
+        trusty.constraints.add_pin(world, rod, [0, 1])
         rods[E] = rod
     return world, rods
 

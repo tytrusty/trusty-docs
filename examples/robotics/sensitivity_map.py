@@ -57,7 +57,7 @@ class MappedArm:
              -0.3 + 0.4 * math.sin(0.8 * math.pi * t),
              0.5 + 0.5 * math.sin(1.1 * math.pi * t)]
         for a, v in zip(self.acts, u):
-            trusty.affine.set_actuator_target(self.world, a, v)
+            trusty.actuators.set_joint_target(self.world, a, v)
 
     def step(self):
         self.drive()

@@ -73,7 +73,8 @@ def build_fem_world(backend: str = "auto"):
     mesh, material = make_beam()
     world = trusty.World(backend=backend)
     beam = trusty.fem.add_tet_solid(world, mesh, material, density=1000.0)
-    trusty.fem.pin_face(world, beam, axis=0, coord=0.0)
+    X = np.asarray(mesh.vertices)
+    trusty.constraints.add_pin(world, beam, np.flatnonzero(np.abs(X[:, 0]) < 1e-6).tolist())
     return world, beam
 
 

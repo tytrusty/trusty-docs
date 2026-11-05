@@ -23,6 +23,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+from scipy.spatial.transform import Rotation
 
 import trusty
 
@@ -65,11 +66,8 @@ def make_square_sheet(side: float, res: int, top_z: float, tilt_deg: float = 0.0
     # Lean about the horizontal top-edge axis (y at z = top_z). The pinned top
     # corners lie on this axis, so they stay at x = 0, z = top_z.
     if tilt_deg:
-        t = np.radians(tilt_deg)
-        x0 = V[:, 0].copy()
-        z0 = V[:, 2] - top_z
-        V[:, 0] = x0 * np.cos(t) + z0 * np.sin(t)
-        V[:, 2] = -x0 * np.sin(t) + z0 * np.cos(t) + top_z
+        pivot = np.array([0.0, 0.0, top_z])
+        V = Rotation.from_euler("y", tilt_deg, degrees=True).apply(V - pivot) + pivot
 
     tris = []
     for j in range(res):
@@ -117,7 +115,7 @@ def build_world(backend: str = "auto", bending: str = "qb",
 
     # V (n, 3) and F (m, 3): the sheet's vertices and triangles.
     body = trusty.shells.add_shell(world, V, F, config)
-    trusty.shells.pin_vertices(world, body, held_corners(RES))  # top corners
+    trusty.constraints.add_pin(world, body, held_corners(RES))  # top corners
     return world, body, V, F
 
 

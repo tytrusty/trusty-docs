@@ -32,7 +32,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from utils import init_polyscope  # noqa: E402
 from pneunet_finger import cavity_faces, finger_voxels, voxel_hex_mesh  # noqa: E402
 
-bc = trusty.boundary_conditions
+loads = trusty.loads
 subspace = trusty.subspace
 
 MATERIAL = dict(youngs_modulus=6e5, poisson_ratio=0.45)
@@ -47,8 +47,9 @@ def make_world(backend: str):
 def full_finger(world, mesh):
     body = trusty.fem.add_hex_solid(world, mesh, trusty.StableNeoHookean(**MATERIAL),
                                     density=DENSITY)
-    trusty.fem.pin_face(world, body, axis=0, coord=0.0)
-    return body, bc.add_pressure_cavity(world, body, cavity_faces(world, body))
+    X = np.asarray(mesh.vertices)
+    trusty.constraints.add_pin(world, body, np.flatnonzero(np.abs(X[:, 0]) < 1e-6).tolist())
+    return body, loads.add_pressure_cavity(world, body, cavity_faces(world, body))
 
 
 def pod_modes(mesh, backend: str, p_max: float, snapshots: int, modes: int) -> np.ndarray:
@@ -58,7 +59,7 @@ def pod_modes(mesh, backend: str, p_max: float, snapshots: int, modes: int) -> n
     rest = np.asarray(trusty.fem.read_positions(world, body)).copy()
     u = []
     for i in range(snapshots):
-        bc.set_cavity_pressure(world, cavity, p_max * (i + 1) / snapshots)
+        loads.set_cavity_pressure(world, cavity, p_max * (i + 1) / snapshots)
         world.step()
         u.append((np.asarray(trusty.fem.read_positions(world, body)) - rest).reshape(-1))
     U, s, _ = np.linalg.svd(np.array(u).T, full_matrices=False)
@@ -73,7 +74,7 @@ def reduced_finger(world, mesh, modes: np.ndarray, cubature: bool):
         rule = subspace.fit_cubature(world, body)
         subspace.set_cubature(world, body, rule)
         print(f"cubature: {len(rule.elements)} of {len(np.asarray(mesh.hexes))} elements")
-    return body, bc.add_pressure_cavity(world, body, cavity_faces(world, body))
+    return body, loads.add_pressure_cavity(world, body, cavity_faces(world, body))
 
 
 class Comparison:
@@ -96,11 +97,11 @@ class Comparison:
     def step(self):
         p = self.p_max * (self.i + 1) / self.steps
         if self.full is not None:
-            bc.set_cavity_pressure(self.full_world, self.full_cavity, p)
+            loads.set_cavity_pressure(self.full_world, self.full_cavity, p)
             t = time.perf_counter()
             self.full_world.step()
             self.t_full += time.perf_counter() - t
-        bc.set_cavity_pressure(self.world, self.cavity, p)
+        loads.set_cavity_pressure(self.world, self.cavity, p)
         t = time.perf_counter()
         self.world.step()
         self.t_reduced += time.perf_counter() - t

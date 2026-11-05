@@ -17,6 +17,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+from scipy.spatial.transform import Rotation
 
 import trusty
 
@@ -91,20 +92,6 @@ DUMP_EVERY = 4
 # -- Geometry helpers -------------------------------------------------
 
 
-def rotate_mesh(V: np.ndarray, axis: str, angle_deg: float) -> np.ndarray:
-    """Rotate vertices around a principal axis by ``angle_deg`` degrees."""
-    c, s = np.cos(np.deg2rad(angle_deg)), np.sin(np.deg2rad(angle_deg))
-    if axis == "x":
-        R = np.array([[1, 0, 0], [0, c, -s], [0, s, c]])
-    elif axis == "y":
-        R = np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]])
-    elif axis == "z":
-        R = np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]])
-    else:
-        raise ValueError(f"axis must be 'x', 'y', or 'z' (got {axis!r})")
-    return V @ R.T
-
-
 # -- Build ------------------------------------------------------------
 
 def build_world(mesh_path: Path | None, backend: str = "auto",
@@ -141,7 +128,7 @@ def build_world(mesh_path: Path | None, backend: str = "auto",
         V, F = load_mesh(mesh_path)
         if MESH_ROTATION is not None:
             axis, angle_deg = MESH_ROTATION
-            V = rotate_mesh(V, axis, angle_deg)
+            V = Rotation.from_euler(axis, angle_deg, degrees=True).apply(V)
         if RESCALE_TO is not None:
             V = rescale_mesh(V, RESCALE_TO)
         else:

@@ -58,7 +58,8 @@ def build_world(backend: str = "auto"):
 
     mesh = trusty.make_beam_hex_mesh(size=(LENGTH, 0.1, 0.1), res=(40, 4, 4))
     beam = trusty.fem.add_hex_solid(world, mesh, graded_material(), density=1000.0)
-    trusty.fem.pin_face(world, beam, axis=0, coord=0.0)
+    X = np.asarray(mesh.vertices)
+    trusty.constraints.add_pin(world, beam, np.flatnonzero(np.abs(X[:, 0]) < 1e-6).tolist())
     return world, beam, mesh
 
 

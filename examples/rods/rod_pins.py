@@ -54,13 +54,13 @@ def build_world(backend: str = "auto"):
     bridge = add_straight_rod(world, 2 * SPACING)
 
     # One vertex: a hinge. The rod turns freely about it.
-    trusty.rods.pin_vertices(world, hinge, [0])
+    trusty.constraints.add_pin(world, hinge, [0])
 
     # The first two vertices: a clamp. The first edge cannot move or turn.
-    trusty.rods.pin_vertices(world, clamp, [0, 1])
+    trusty.constraints.add_pin(world, clamp, [0, 1])
 
     # Both ends clamped, with the twist of the two end edges held too.
-    trusty.rods.pin_vertices(world, bridge, [0, 1, N - 2, N - 1])
+    trusty.constraints.add_pin(world, bridge, [0, 1, N - 2, N - 1])
     trusty.rods.pin_twist(world, bridge, [0, N - 2])
 
     return world, {"hinge": hinge, "clamp": clamp, "bridge": bridge}

@@ -12,8 +12,8 @@ stops a pleat from folding shut, and once the drawstring outpulls the curtain's
 bending the run stops.
 
 Usage:
-    python examples/boundary_conditions/cable_curtain.py               # polyscope
-    python examples/boundary_conditions/cable_curtain.py --no-viewer   # headless PNGs
+    python examples/actuators/cable_curtain.py               # polyscope
+    python examples/actuators/cable_curtain.py --no-viewer   # headless PNGs
 """
 
 from __future__ import annotations
@@ -29,7 +29,7 @@ import trusty
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from utils import init_polyscope  # noqa: E402
 
-bc = trusty.boundary_conditions
+actuators = trusty.actuators
 
 WIDTH = 0.6                 # curtain width along x (m)
 HEIGHT = 0.5                # curtain drop along z (m)
@@ -68,19 +68,19 @@ def build_world(backend: str = "auto"):
     cfg.thickness = 1e-3
     cfg.density = 300.0
     curtain = trusty.shells.add_shell(world, V, F, cfg)
-    trusty.shells.pin_vertices(world, curtain, np.flatnonzero(V[:, 2] > HEIGHT - 1e-9).tolist())
+    trusty.constraints.add_pin(world, curtain, np.flatnonzero(V[:, 2] > HEIGHT - 1e-9).tolist())
 
     # The drawstring: the bottom-hem vertices, corner to corner. Any points on
     # the midsurface would do; these happen to be vertices.
     hem = np.flatnonzero(V[:, 2] < 1e-9)
     hem = hem[np.argsort(V[hem, 0])]
-    cable = bc.add_cable(world, curtain, V[hem])
+    cable = actuators.add_cable(world, curtain, V[hem])
     return world, curtain, cable
 
 
 def _command(world, cable, step: int, steps: int) -> str:
     T = TENSION_MAX * min(1.0, (step + 1) / (0.6 * steps))  # ramp, then hold
-    bc.set_cable_tension(world, cable, T)
+    actuators.set_cable_tension(world, cable, T)
     return f"T = {T:.2f} N"
 
 
@@ -89,7 +89,7 @@ def _register(ps, world, curtain, cable):
         "curtain", np.asarray(trusty.shells.read_positions(world, curtain)).copy(),
         np.asarray(trusty.shells.read_triangles(world, curtain)), color=(0.35, 0.45, 0.75))
     ps_curtain.set_edge_width(0.5)
-    pts = np.asarray(bc.cable_points(world, cable))
+    pts = np.asarray(actuators.cable_points(world, cable))
     edges = np.stack([np.arange(len(pts) - 1), np.arange(1, len(pts))], axis=1)
     ps_cable = ps.register_curve_network("drawstring", pts, edges)
     ps_cable.set_radius(0.004, relative=True)
@@ -100,7 +100,7 @@ def _register(ps, world, curtain, cable):
 
 def _update(world, curtain, cable, ps_curtain, ps_cable):
     ps_curtain.update_vertex_positions(np.asarray(trusty.shells.read_positions(world, curtain)))
-    ps_cable.update_node_positions(np.asarray(bc.cable_points(world, cable)))
+    ps_cable.update_node_positions(np.asarray(actuators.cable_points(world, cable)))
 
 
 def run_polyscope(world, curtain, cable, steps: int):
@@ -118,7 +118,7 @@ def run_polyscope(world, curtain, cable, steps: int):
             state["i"] += 1
             _update(world, curtain, cable, ps_curtain, ps_cable)
         psim.Text(f"step {state['i']} / {steps}   {state['label']}   "
-                  f"hem length = {bc.cable_length(world, cable):.3f} m")
+                  f"hem length = {actuators.cable_length(world, cable):.3f} m")
 
     ps.set_user_callback(callback)
     ps.show()
@@ -135,7 +135,8 @@ def run_screenshots(world, curtain, cable, steps: int, out_dir: Path):
         _update(world, curtain, cable, ps_curtain, ps_cable)
         ps.screenshot(str(out_dir / f"curtain_{i + 1:04d}.png"), transparent_bg=False)
         if (i + 1) % 25 == 0:
-            print(f"step {i + 1:4d}  {label}: hem length {bc.cable_length(world, cable):.3f} m")
+            length = actuators.cable_length(world, cable)
+            print(f"step {i + 1:4d}  {label}: hem length {length:.3f} m")
     print(f"Wrote {steps + 1} screenshots to {out_dir}/")
 
 

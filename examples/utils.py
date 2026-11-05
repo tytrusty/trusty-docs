@@ -322,6 +322,23 @@ def hex_surface_triangles(hexes: np.ndarray) -> np.ndarray:
 
 
 # ----------------------------------------------------------------------
+# Result tables
+# ----------------------------------------------------------------------
+
+def print_table(header: Sequence[str], rows: Sequence[Sequence]) -> None:
+    """Print rows as a fixed-width text table; floats in 4 significant
+    digits."""
+    def fmt(v):
+        return f"{v:.4g}" if isinstance(v, float) else str(v)
+    cells = [[fmt(v) for v in r] for r in rows]
+    widths = [max(len(h), *(len(r[i]) for r in cells)) for i, h in enumerate(header)]
+    print("  ".join(h.ljust(w) for h, w in zip(header, widths)))
+    print("  ".join("-" * w for w in widths))
+    for r in cells:
+        print("  ".join(v.ljust(w) for v, w in zip(r, widths)))
+
+
+# ----------------------------------------------------------------------
 # Visualization export (colored PLY)
 # ----------------------------------------------------------------------
 

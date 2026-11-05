@@ -27,6 +27,7 @@ import argparse
 import math
 
 import numpy as np
+from scipy.spatial.transform import Rotation
 
 import trusty
 
@@ -76,9 +77,9 @@ def build_arm(backend: str):
         world, link1, (1.30, 0.0, z0), body_j=link2, stiffness=k_joint)
 
     # One position-target actuator per joint.
-    act_prismatic = trusty.affine.add_actuator(world, rail,  stiffness=8e5)
-    act_revolute  = trusty.affine.add_actuator(world, hinge, stiffness=2e5)
-    act_spherical = trusty.affine.add_actuator(world, ball,  stiffness=8e4)
+    act_prismatic = trusty.actuators.add_joint_drive(world, rail,  stiffness=8e5)
+    act_revolute  = trusty.actuators.add_joint_drive(world, hinge, stiffness=2e5)
+    act_spherical = trusty.actuators.add_joint_drive(world, ball,  stiffness=8e4)
 
     # Joint limits: the commands below sweep wider than these, so the slider
     # and hinge stop at the limit instead of following the command.
@@ -86,7 +87,7 @@ def build_arm(backend: str):
     trusty.affine.add_joint_limit(world, hinge, -0.45, 0.45, margin=0.08, stiffness=1e4)
 
     print(f"Built a 3-link arm: grounded prismatic base + revolute + spherical, "
-          f"with {trusty.affine.num_actuators(world)} actuators.")
+          f"with {trusty.actuators.num_actuators(world)} actuators.")
     return world, (act_prismatic, act_revolute, act_spherical), (base, link1, link2)
 
 
@@ -102,9 +103,9 @@ def commands(t: float):
 def drive(world, acts, t: float):
     a_pri, a_rev, a_sph = acts
     slide, angle, twist = commands(t)
-    trusty.affine.set_actuator_target(world, a_pri, slide)    # metres
-    trusty.affine.set_actuator_target(world, a_rev, angle)    # radians
-    trusty.affine.set_actuator_rotation(world, a_sph, twist)  # rotation vector
+    trusty.actuators.set_joint_target(world, a_pri, slide)    # metres
+    trusty.actuators.set_joint_target(world, a_rev, angle)    # radians
+    trusty.actuators.set_joint_target(world, a_sph, Rotation.from_rotvec(twist).as_matrix())
     return slide, angle
 
 
@@ -116,8 +117,8 @@ def run_headless(world, acts, steps: int):
         slide_cmd, angle_cmd = drive(world, acts, t)
         world.step()
         if (i + 1) % 50 == 0:
-            slide_act = trusty.affine.actuator_value(world, acts[0])
-            angle_act = trusty.affine.actuator_value(world, acts[1])
+            slide_act = trusty.actuators.joint_position(world, acts[0])
+            angle_act = trusty.actuators.joint_position(world, acts[1])
             r = world.last_report()
             print(f"  step {i + 1:4d}  "
                   f"slide cmd={slide_cmd:+.3f} act={slide_act:+.3f} | "
@@ -166,8 +167,8 @@ def run_polyscope(world, acts, arm_bodies, steps: int):
         elif state["playing"]:
             advance()
         psim.Text(f"step {state['i']} / {steps}")
-        psim.Text(f"prismatic slide: {trusty.affine.actuator_value(world, acts[0]):+.3f} m")
-        psim.Text(f"revolute angle:  {trusty.affine.actuator_value(world, acts[1]):+.3f} rad")
+        psim.Text(f"prismatic slide: {trusty.actuators.joint_position(world, acts[0]):+.3f} m")
+        psim.Text(f"revolute angle:  {trusty.actuators.joint_position(world, acts[1]):+.3f} rad")
         r = world.last_report()
         psim.Text(f"solve: iters={r.iterations} res={r.final_residual:.2e}")
 

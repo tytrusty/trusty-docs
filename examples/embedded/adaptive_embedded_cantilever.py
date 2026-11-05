@@ -6,8 +6,8 @@ sizing field. `--voxel-factor` sets the *coarsest* cell; the tip stays coarse.
 Refinement introduces T-junction hanging nodes, which the solver constrains
 to follow their coarser neighbours.
 
-The Nitsche weak pin is a surface energy (not a hard hex-node pin), so hanging
-nodes near the root are fine.
+The clamp holds the input surface's end cap, wherever its points fall in the
+refined grid.
 
 Usage:
     python examples/embedded/adaptive_embedded_cantilever.py
@@ -37,6 +37,7 @@ from utils import (  # noqa: E402
 from embedded_cantilever import (  # noqa: E402
     BAR_FACE_RES,
     BAR_SIZE,
+    GLUE_FRAC,
     VOXEL_FACTOR,
     pinned_face_indices,
     run_polyscope,
@@ -53,7 +54,6 @@ def build_world(
     mesh_path: Path | None = None,
     voxel_factor: float = VOXEL_FACTOR,
     max_level: int = 1,
-    gamma: float = 20.0,
     youngs: float = 2e6,
     rescale_to: float | None = None,
 ):
@@ -94,9 +94,9 @@ def build_world(
     print(f"[voxelize] coarse={coarse:.4f}  finest={fine:.4f} "
           f"(max_level={max_level})  {n_nodes} hex nodes")
 
-    trusty.embedded.attach_weak_pin(
-        world, body, pin_faces=pin_faces, initial_targets=V.copy(), gamma=gamma)
-
+    size = float((V.max(axis=0) - V.min(axis=0)).max())
+    trusty.constraints.add_pin(
+        world, body, faces=pin_faces, stiffness=youngs / (GLUE_FRAC * size))
 
     return world, body, V, F
 
@@ -114,7 +114,6 @@ def main():
     parser.add_argument("--max-level", type=int, default=1,
                         help="Refinement depth near the root (finest = "
                              "coarsest / 2^max_level).")
-    parser.add_argument("--gamma", type=float, default=20.0)
     parser.add_argument("--youngs", type=float, default=2e6)
     parser.add_argument("--rescale-to", type=float, default=None)
     parser.add_argument("--out", type=Path, default=Path("out_adaptive_embedded"))
@@ -126,7 +125,6 @@ def main():
         mesh_path=args.mesh,
         voxel_factor=args.voxel_factor,
         max_level=args.max_level,
-        gamma=args.gamma,
         youngs=args.youngs,
         rescale_to=args.rescale_to,
     )

@@ -1,19 +1,19 @@
-"""Soft reduced beam attached to a swinging affine bar by a spring.
+"""Soft reduced beam pinned to a swinging affine bar with a compliant pin.
 
-The `attach` twin of fem_affine_pendulum.py. A near-rigid affine bar spans
+The compliant twin of fem_affine_pendulum.py. A near-rigid affine bar spans
 x in [0, 1] and is hinged to the world at its left end. A soft beam continues
 the arm from x = 1 to x = 2; it is a reduced (subspace) body, so instead of
-being stitched it is *attached*: its root nodes are tied to the bar by stiff
-springs. Released horizontal, the bar swings down and the beam whips behind it.
+an exact pin its root nodes are held to the bar by a stiff compliant pin.
+Released horizontal, the bar swings down and the beam whips behind it.
 
-A spring gives a little under load. The example reports how far the attached
-nodes drift from the points of the bar they are tied to; raise `--stiffness`
-and the gap shrinks in proportion.
+A compliant pin gives a little under load. The example reports how far the
+pinned nodes drift from the points of the bar they are tied to; raise
+`--stiffness` and the gap shrinks in proportion.
 
 Usage:
-    python examples/boundary_conditions/attach_pendulum.py                # polyscope
-    python examples/boundary_conditions/attach_pendulum.py --no-viewer    # headless
-    python examples/boundary_conditions/attach_pendulum.py --no-viewer --stiffness 1e4
+    python examples/constraints/subspace_affine_pendulum.py                # polyscope
+    python examples/constraints/subspace_affine_pendulum.py --no-viewer    # headless
+    python examples/constraints/subspace_affine_pendulum.py --no-viewer --stiffness 1e4
 """
 
 from __future__ import annotations
@@ -70,15 +70,17 @@ def build_world(stiffness: float, backend: str = "cpu"):
 
     # Root = the first slice of beam nodes, which overlaps the bar's tip.
     root = np.flatnonzero(V[:, 0] < BAR_LEN + 1e-9)
-    trusty.boundary_conditions.attach(world, beam, root.tolist(), bar, stiffness=stiffness)
+    trusty.constraints.add_pin(
+        world, beam, root.tolist(), to=bar,
+        stiffness=stiffness)
 
-    print(f"Affine bar + soft reduced beam, {len(root)} root nodes attached "
+    print(f"Affine bar + soft reduced beam, {len(root)} root nodes pinned "
           f"(stiffness {stiffness:.0e}).")
     return world, bar, beam, mesh, root
 
 
-def bond_gap(world, bar, bar_rest, beam_rest, beam, root):
-    """Largest distance between an attached node and the bar point it is tied to."""
+def pin_gap(world, bar, bar_rest, beam_rest, beam, root):
+    """Largest distance between a pinned node and the bar point it is tied to."""
     bar_now = np.asarray(trusty.affine.surface(world, bar)[0])
     # The bar moves affinely: fit x_now = A x_rest + p to its surface vertices.
     X = np.hstack([bar_rest, np.ones((len(bar_rest), 1))])
@@ -125,22 +127,20 @@ def run_headless(world, bar, beam, mesh, root, steps: int):
     for i in range(steps):
         world.step()
         r = world.last_report()
-        worst = max(worst, bond_gap(world, bar, bar_rest, beam_rest, beam, root))
+        worst = max(worst, pin_gap(world, bar, bar_rest, beam_rest, beam, root))
         if (i + 1) % 50 == 0:
             print(f"  step {i + 1:4d}  iters={r.iterations}  res={r.final_residual:.2e}")
     x = np.asarray(trusty.subspace.deformed_positions(world, body=beam))
     print(f"Done. beam tip z dropped to {x[:, 2].min():.3f} (start ~{Z0:.3f}); "
-          f"largest bond gap {worst:.1e} m.")
+          f"largest pin gap {worst:.1e} m.")
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    # Defaults to cpu: the stitch is not yet supported on the accelerate
-    # backend, so 'auto' on a Mac raises.
     p.add_argument("--backend", choices=["auto", "cpu", "accelerate"], default="cpu")
     p.add_argument("--steps", type=int, default=300)
     p.add_argument("--stiffness", type=float, default=1e6,
-                   help="spring stiffness of each attached node (N/m)")
+                   help="stiffness of the pin on each root node (N/m)")
     p.add_argument("--no-viewer", action="store_true")
     args = p.parse_args()
 

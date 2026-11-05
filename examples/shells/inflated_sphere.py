@@ -108,10 +108,10 @@ def build_world(backend: str = "auto", bending: str = "discrete_shell", subdiv: 
     body = trusty.shells.add_shell(world, V, F, config)
 
     ring = equator_ring(V, F)
-    trusty.shells.pin_vertices(world, body, ring)
+    trusty.constraints.add_pin(world, body, ring)
 
     # Every face of the closed shell bounds the pressurized volume.
-    cavity = trusty.boundary_conditions.add_pressure_cavity(world, body, list(range(len(F))))
+    cavity = trusty.loads.add_pressure_cavity(world, body, list(range(len(F))))
     return world, body, cavity, ring
 
 
@@ -126,7 +126,7 @@ def pressure_at(step: int, steps: int, p_max: float = PRESSURE) -> float:
 
 
 def advance(world, cavity, step: int, steps: int):
-    trusty.boundary_conditions.set_cavity_pressure(world, cavity, pressure_at(step, steps))
+    trusty.loads.set_cavity_pressure(world, cavity, pressure_at(step, steps))
     world.step()
 
 
@@ -145,7 +145,7 @@ def run_headless(world, body, cavity, ring, steps: int, bending: str):
         report = world.last_report()
         iters.append(report.iterations)
         if i < HOLD_STEPS or (i + 1) % 5 == 0 or i + 1 == steps:
-            volume = trusty.boundary_conditions.cavity_volume(world, cavity)
+            volume = trusty.loads.cavity_volume(world, cavity)
             print(f"{i:5d}  {pressure_at(i, steps) / 1e3:14.2f}  {report.iterations:6d}  "
                   f"{times[-1] * 1e3:14.1f}  {volume * 1e3:10.4f}")
     x = np.asarray(trusty.shells.read_positions(world, body))
@@ -173,7 +173,7 @@ def run_polyscope(world, body, cavity, steps: int):
             state["i"] += 1
             mesh.update_vertex_positions(np.asarray(trusty.shells.read_positions(world, body)))
         if state["i"]:
-            volume = trusty.boundary_conditions.cavity_volume(world, cavity)
+            volume = trusty.loads.cavity_volume(world, cavity)
             psim.Text(f"step {state['i']} / {steps}   "
                       f"p = {pressure_at(state['i'] - 1, steps) / 1e3:.2f} kPa   "
                       f"V = {volume * 1e3:.3f} L")

@@ -51,7 +51,7 @@ def add_hinged_bar(world, center, lo, hi, with_limit):
     hinge = trusty.affine.add_revolute_joint(
         world, body, (cx - L / 2, cy - r, cz), (cx - L / 2, cy + r, cz),
         stiffness=1e8)
-    act = trusty.affine.add_actuator(world, hinge, stiffness=1e5)
+    act = trusty.actuators.add_joint_drive(world, hinge, stiffness=1e5)
     if with_limit:
         trusty.affine.add_joint_limit(world, hinge, lo, hi, margin=0.08,
                                       stiffness=1e4)
@@ -84,12 +84,12 @@ def run_headless(world, act_free, act_limited, lo, hi, steps, amp):
     print(f"Running {steps} steps headless (command amplitude {amp:.2f} rad)...")
     for i in range(steps):
         cmd = target(i * 0.01, amp)
-        trusty.affine.set_actuator_target(world, act_free, cmd)
-        trusty.affine.set_actuator_target(world, act_limited, cmd)
+        trusty.actuators.set_joint_target(world, act_free, cmd)
+        trusty.actuators.set_joint_target(world, act_limited, cmd)
         world.step()
         if (i + 1) % 50 == 0:
-            free = trusty.affine.actuator_value(world, act_free)
-            lim = trusty.affine.actuator_value(world, act_limited)
+            free = trusty.actuators.joint_position(world, act_free)
+            lim = trusty.actuators.joint_position(world, act_limited)
             clamp = "  <-- CLAMPED" if (cmd > hi + 1e-3 and lim < hi) \
                     or (cmd < lo - 1e-3 and lim > lo) else ""
             print(f"  step {i + 1:4d}  cmd={cmd:+.3f} | free={free:+.3f} "
@@ -124,8 +124,8 @@ def run_polyscope(world, free_bar, act_free, limited_bar, act_limited,
     def advance():
         if state["i"] < steps:
             cmd = target(state["i"] * 0.01, amp)
-            trusty.affine.set_actuator_target(world, act_free, cmd)
-            trusty.affine.set_actuator_target(world, act_limited, cmd)
+            trusty.actuators.set_joint_target(world, act_free, cmd)
+            trusty.actuators.set_joint_target(world, act_limited, cmd)
             world.step()
             state["i"] += 1
             for body, m in meshes:
@@ -141,8 +141,8 @@ def run_polyscope(world, free_bar, act_free, limited_bar, act_limited,
             advance()
         cmd = target(state["i"] * 0.01, amp)
         psim.Text(f"command angle:  {cmd:+.3f} rad")
-        psim.Text(f"free (red):     {trusty.affine.actuator_value(world, act_free):+.3f} rad")
-        psim.Text(f"limited (blue): {trusty.affine.actuator_value(world, act_limited):+.3f} "
+        psim.Text(f"free (red):     {trusty.actuators.joint_position(world, act_free):+.3f} rad")
+        psim.Text(f"limited (blue): {trusty.actuators.joint_position(world, act_limited):+.3f} "
                   f"rad   stops [{lo:+.2f}, {hi:+.2f}]")
 
     ps.set_user_callback(callback)

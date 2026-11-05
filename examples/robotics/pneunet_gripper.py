@@ -8,7 +8,7 @@ a quarter cycle behind the first, so one starts closing before the other.
 Meanwhile an actuator turns the hub a quarter turn about the vertical,
 slowly, carrying the whole gripper around.
 
-The fingers are the voxel PneuNet of `pneunet_finger.py`, their roots bonded
+The fingers are the voxel PneuNet of `pneunet_finger.py`, their roots pinned
 to the hub so they move exactly with it. Quasi-static stepping under
 gravity: each step is the gripper in equilibrium with the current pressures
 and hub angle.
@@ -32,7 +32,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from utils import init_polyscope  # noqa: E402
 from pneunet_finger import cavity_faces, finger_voxels, voxel_hex_mesh  # noqa: E402
 
-bc = trusty.boundary_conditions
+constraints = trusty.constraints
+
+loads = trusty.loads
 
 NUM_CHAMBERS = 6
 HUB = 0.04                 # m, hub cube side
@@ -65,7 +67,7 @@ def build_world(backend: str = "auto"):
     hub = trusty.affine.add_affine_body(world, Vh, Fh, density=1000.0, stiffness=1e8)
     axle = trusty.affine.add_revolute_joint(world, hub, (0.0, 0.0, 0.0), (0.0, 0.0, HUB),
                                             stiffness=1e8)
-    actuator = trusty.affine.add_actuator(world, axle, stiffness=10.0)
+    actuator = trusty.actuators.add_joint_drive(world, axle, stiffness=10.0)
 
     fingers, cavities = [], []
     for side in (1.0, -1.0):
@@ -75,9 +77,9 @@ def build_world(backend: str = "auto"):
                      axis=1)
         body = trusty.fem.add_hex_solid(world, trusty.make_hex_mesh(x, hexes), material,
                                         density=1080.0)
-        bc.stitch(world, body, np.flatnonzero(V[:, 0] == 0.0).tolist(), hub)
+        constraints.add_pin(world, body, np.flatnonzero(V[:, 0] == 0.0).tolist(), to=hub)
         fingers.append(body)
-        cavities.append(bc.add_pressure_cavity(world, body, cavity_faces(world, body)))
+        cavities.append(loads.add_pressure_cavity(world, body, cavity_faces(world, body)))
     return world, hub, actuator, fingers, cavities
 
 
@@ -86,9 +88,9 @@ def drive(world, actuator, cavities, step, steps, p_max):
     phase = 2.0 * np.pi * np.maximum(0.0, step / STEPS_PER_CYCLE - np.array([0.0, LAG]))
     p = p_max * 0.5 * (1.0 - np.cos(phase))
     for cavity, pi in zip(cavities, p):
-        bc.set_cavity_pressure(world, cavity, float(pi))
+        loads.set_cavity_pressure(world, cavity, float(pi))
     angle = 0.5 * np.pi * 0.5 * (1.0 - np.cos(np.pi * min(1.0, step / steps)))
-    trusty.affine.set_actuator_target(world, actuator, angle)
+    trusty.actuators.set_joint_target(world, actuator, angle)
     return p, angle
 
 
@@ -100,7 +102,7 @@ def run_headless(world, actuator, fingers, cavities, steps, p_max):
         world.step()
         print(f"step {i:3d}  newton {world.last_report().iterations:2d}  "
               f"p (kPa) {p[0] / 1e3:5.1f} {p[1] / 1e3:5.1f}  "
-              f"hub {np.degrees(trusty.affine.actuator_value(world, actuator)):5.1f} deg  "
+              f"hub {np.degrees(trusty.actuators.joint_position(world, actuator)):5.1f} deg  "
               "tip drop (mm) " + " ".join(
                   f"{1e3 * (r[t, 2].mean() - np.asarray(trusty.fem.read_positions(world, f))[t, 2].mean()):5.1f}"
                   for f, r, t in zip(fingers, rest, tips)))

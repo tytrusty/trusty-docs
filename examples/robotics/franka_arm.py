@@ -51,7 +51,7 @@ def run_headless(world, franka, steps: int):
         world.step()
         if (i + 1) % 50 == 0:
             measured = franka.q0 + np.array(
-                [trusty.affine.actuator_value(world, a) for a in franka.arm_actuators])
+                [trusty.actuators.joint_position(world, a) for a in franka.arm_actuators])
             r = world.last_report()
             print(f"t = {(i + 1) * DT:5.2f} s  newton {r.iterations:2d}  "
                   f"max joint lag {np.abs(measured - q).max():.4f} rad")

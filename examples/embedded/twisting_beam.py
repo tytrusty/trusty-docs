@@ -1,6 +1,5 @@
 """Twisting beam: an embedded beam pinned at both ends, with one end's
-Nitsche targets rotating about the beam axis. The bulk twists like a
-torsion bar.
+targets rotating about the beam axis. The bulk twists like a torsion bar.
 
 Geometry: a 4 m × 0.4 m × 0.4 m bar centered on the x-axis, voxelized
 into hex elements. Triangles whose centroids sit in the leftmost
@@ -9,8 +8,11 @@ fraction of x are "left-pinned" at rest; the rightmost fraction are
 right face's centroid by `theta(t)`. theta ramps from 0 to `--turns`
 revolutions over `--steps` steps.
 
-Targets are rewritten each step with `embedded.set_pin_targets(world,
-body, ...)`; the pin follows them on the next step.
+Both pins are compliant, like a thin layer of glue between the end cap and
+its targets; `--glue-thickness` sets how thin, and so how closely the ends
+track. The right pin's targets are rewritten each step with
+`constraints.set_pin_targets(world, pin, ...)`; the pin follows them on the
+next step.
 
 Run:
     python examples/embedded/twisting_beam.py
@@ -25,6 +27,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+from scipy.spatial.transform import Rotation
 
 import trusty
 
@@ -67,21 +70,6 @@ def vertices_of(F: np.ndarray, face_ids: list[int]) -> list[int]:
 
 # --- Twist target generator ------------------------------------------
 
-def rotate_about_x(points: np.ndarray, theta: float, axis_yz: np.ndarray) -> np.ndarray:
-    """Rotate `points` about the x-axis through `axis_yz = (y0, z0)`.
-
-    Points rotate in the (y, z) plane: their x is unchanged; y and z
-    rotate around the pivot `axis_yz` by angle `theta`.
-    """
-    c, s = np.cos(theta), np.sin(theta)
-    out = points.copy()
-    dy = points[:, 1] - axis_yz[0]
-    dz = points[:, 2] - axis_yz[1]
-    out[:, 1] = axis_yz[0] + c * dy - s * dz
-    out[:, 2] = axis_yz[1] + s * dy + c * dz
-    return out
-
-
 # --- Main ------------------------------------------------------------
 
 def run(
@@ -90,7 +78,7 @@ def run(
     n_steps: int,
     turns: float,
     timestep: float,
-    gamma: float,
+    glue_thickness: float,
     voxel_factor: float,
     viewer: bool = True,
     screenshot_dir: Path | None = None,
@@ -131,19 +119,16 @@ def run(
               f"(factor={voxel_factor:g}, ~{Ly/voxel_size:.1f} voxels across "
               f"the {Ly:.2f} m cross-section)")
 
-    # Initial Nitsche targets = rest positions for *all* surface verts.
-    # Only the rows referenced by pinned faces actually drive the term;
-    # the others are irrelevant and we leave them at rest.
-    pin_targets = V.copy()
+    # Stiffness per unit area of a glue layer `glue_thickness` thick (N/m^3).
+    stiffness = E_modulus / glue_thickness
+    trusty.constraints.add_pin(world, body, faces=left_faces, stiffness=stiffness)
+    # One target row per pinned vertex, in ascending vertex order: right_verts.
+    right_pin = trusty.constraints.add_pin(
+        world, body, faces=right_faces, targets=V[right_verts], stiffness=stiffness)
 
-    pin_faces = sorted(set(left_faces + right_faces))
-    trusty.embedded.attach_weak_pin(
-        world, body, pin_faces=pin_faces,
-        initial_targets=pin_targets, gamma=gamma)
-
-    # Pivot for the right-end rotation: the rest centroid of the right
-    # pinned vertices, projected onto the (y, z) plane.
-    right_pivot_yz = V[right_verts][:, 1:3].mean(axis=0)
+    # Pivot for the right-end rotation about x: the rest centroid of the
+    # right pinned vertices.
+    right_pivot = V[right_verts].mean(axis=0)
 
     # Two structures: the smooth embedded surface (the user-facing
     # mesh) and the underlying hex volume mesh (the mesh the simulator
@@ -191,13 +176,9 @@ def run(
         i = state["i"]
         theta = ((i + 1) / n_steps) * target_theta
 
-        # Left pinned verts stay at rest (already set); right pinned verts
-        # rotate by theta about the x-axis through `right_pivot_yz`.
-        new_targets = pin_targets.copy()
-        new_targets[right_verts] = rotate_about_x(
-            V[right_verts], theta, right_pivot_yz)
-
-        trusty.embedded.set_pin_targets(world, body, new_targets)
+        new_targets = (Rotation.from_euler("x", theta).apply(V[right_verts] - right_pivot)
+                       + right_pivot)
+        trusty.constraints.set_pin_targets(world, right_pin, new_targets)
         world.step()
         report = world.last_report()
 
@@ -206,8 +187,8 @@ def run(
         # so it keeps accumulating past +-pi.
         x_surf = np.asarray(trusty.embedded.read_embedded_surface(world, body))
         state["x_surf"] = x_surf
-        rest = V[right_verts][:, 1:3] - right_pivot_yz
-        cur  = x_surf[right_verts][:, 1:3] - right_pivot_yz
+        rest = V[right_verts][:, 1:3] - right_pivot[1:3]
+        cur  = x_surf[right_verts][:, 1:3] - right_pivot[1:3]
         rest_ang = np.arctan2(rest[:, 1], rest[:, 0])
         cur_ang  = np.arctan2(cur[:, 1],  cur[:, 0])
         d_ang = np.angle(np.exp(1j * (cur_ang - rest_ang)))
@@ -294,9 +275,9 @@ def main() -> None:
                     help="Total revolutions of the right end about the "
                          "beam axis.")
     ap.add_argument("--timestep", type=float, default=1.0 / 60.0)
-    ap.add_argument("--gamma", type=float, default=80.0,
-                    help="Nitsche stabilization parameter; higher = "
-                         "stiffer pin (less tracking offset).")
+    ap.add_argument("--glue-thickness", type=float, default=0.01 * BAR_SIZE[0],
+                    help="Thickness (m) of the glue layer each pin acts like; "
+                         "thinner holds the ends closer to their targets.")
     ap.add_argument("--voxel-factor", type=float,
                     default=DEFAULT_VOXEL_FACTOR,
                     help="Number of voxels across the bar's smallest "
@@ -318,7 +299,7 @@ def main() -> None:
         n_steps=args.steps,
         turns=args.turns,
         timestep=args.timestep,
-        gamma=args.gamma,
+        glue_thickness=args.glue_thickness,
         voxel_factor=args.voxel_factor,
         viewer=not args.no_viewer,
         screenshot_dir=args.out if args.no_viewer else None,

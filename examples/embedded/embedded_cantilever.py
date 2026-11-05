@@ -1,8 +1,10 @@
 """Voxelized cantilever sagging under gravity.
 
 A triangle-surface mesh (either a procedurally-generated rectangular bar
-or one loaded from disk via --mesh) is voxelized, one end weakly pinned
-via Nitsche to the rest positions, and the free end sags under gravity.
+or one loaded from disk via --mesh) is voxelized, one end clamped to its
+rest positions, and the free end sags under gravity. The clamp is
+compliant: it holds the end cap like a thin layer of glue, so the cap
+gives slightly under load.
 
 Usage:
     python examples/embedded/embedded_cantilever.py                    # built-in bar
@@ -55,6 +57,9 @@ VOXEL_FACTOR = 1.5
 # vertices in a tight band.
 PIN_BAND_FRAC = 5e-2
 
+# Thickness of the glue layer the clamp acts like, as a fraction of the body's size.
+GLUE_FRAC = 0.01
+
 
 def pinned_face_indices(V: np.ndarray, F: np.ndarray) -> list[int]:
     """Triangles whose centroid sits in the first `PIN_BAND_FRAC` of the
@@ -73,7 +78,6 @@ def build_world(
     *,
     mesh_path: Path | None = None,
     voxel_factor: float = VOXEL_FACTOR,
-    gamma: float = 20.0,
     youngs: float = 2e6,
     rescale_to: float | None = None,
     order=ORDER.Linear,
@@ -121,9 +125,10 @@ def build_world(
         world, V, F, voxel_size=voxel_size, material=material, density=1000.0,
         order=order)
 
-    # Clamp the end-cap triangles to their rest positions.
-    trusty.embedded.attach_weak_pin(
-        world, body, pin_faces=pin_faces, initial_targets=V.copy(), gamma=gamma)
+    # Stiffness per unit rest area (N/m^3): Young's modulus over the glue thickness.
+    trusty.constraints.add_pin(
+        world, body, faces=pin_faces,
+        stiffness=youngs / (GLUE_FRAC * bbox.max()))
 
     return world, body, V, F
 
@@ -228,9 +233,6 @@ def main():
                         help=f"Hex edge length as a multiple of the mesh's "
                              f"mean surface-edge length (default "
                              f"{VOXEL_FACTOR}).")
-    parser.add_argument("--gamma", type=float, default=20.0,
-                        help="Nitsche dimensionless stabilization "
-                             "parameter.")
     parser.add_argument("--youngs", type=float, default=2e6,
                         help="Young's modulus (Pa) for StableNeoHookean.")
     parser.add_argument("--rescale-to", type=float, default=None,
@@ -248,7 +250,6 @@ def main():
         backend=args.backend,
         mesh_path=args.mesh,
         voxel_factor=args.voxel_factor,
-        gamma=args.gamma,
         youngs=args.youngs,
         rescale_to=args.rescale_to,
         order=order,

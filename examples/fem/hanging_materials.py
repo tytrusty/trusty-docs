@@ -54,7 +54,9 @@ def build_world(backend: str = "auto"):
         mesh = trusty.make_beam_hex_mesh(size=(0.1, 0.1, LENGTH), res=(4, 4, 32))
         mesh = trusty.transform_mesh(mesh, t=(SPACING * k, 0.0, 0.0))
         body = trusty.fem.add_hex_solid(world, mesh, material, density=1000.0)
-        trusty.fem.pin_face(world, body, axis=2, coord=LENGTH)  # hang from the top
+        z = np.asarray(mesh.vertices)[:, 2]
+        trusty.constraints.add_pin(
+            world, body, np.flatnonzero(np.abs(z - LENGTH) < 1e-6).tolist())  # hang from the top
         columns[name] = body
     return world, columns
 

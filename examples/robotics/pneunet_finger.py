@@ -4,7 +4,7 @@ A voxelized silicone finger (hex FEM) carries a row of chambers on a solid base;
 a channel through the base joins every chamber into one closed void. The void
 is picked as a connected component of the boundary surface
 (`trusty.triangle_components`) and driven by a gauge pressure through
-`boundary_conditions.add_pressure_cavity` -- the conservative potential
+`loads.add_pressure_cavity` -- the conservative potential
 `-p V(x)`, a follower pressure on the chamber walls. The chambers balloon
 against each other above the thicker base, so the finger curls toward it.
 
@@ -93,10 +93,11 @@ def build_world(backend: str = "auto", time_stepping: str = "quasi_static"):
                          newton=trusty.NewtonConfig(max_iters=50))
     # A Dragon-Skin-like silicone.
     material = trusty.StableNeoHookean(youngs_modulus=6e5, poisson_ratio=0.45)
-    body = trusty.fem.add_hex_solid(world, voxel_hex_mesh(finger_voxels()), material,
-                                    density=1080.0)
-    trusty.fem.pin_face(world, body, axis=0, coord=0.0)
-    cavity = trusty.boundary_conditions.add_pressure_cavity(
+    mesh = voxel_hex_mesh(finger_voxels())
+    body = trusty.fem.add_hex_solid(world, mesh, material, density=1080.0)
+    X = np.asarray(mesh.vertices)
+    trusty.constraints.add_pin(world, body, np.flatnonzero(np.abs(X[:, 0]) < 1e-6).tolist())
+    cavity = trusty.loads.add_pressure_cavity(
         world, body, cavity_faces(world, body))
     return world, body, cavity
 
@@ -113,7 +114,7 @@ def tip_deflection(world, body, rest) -> float:
 
 
 def advance(world, cavity, step, steps, p_max):
-    trusty.boundary_conditions.set_cavity_pressure(world, cavity, pressure_at(step, steps, p_max))
+    trusty.loads.set_cavity_pressure(world, cavity, pressure_at(step, steps, p_max))
     world.step()
 
 
@@ -144,7 +145,7 @@ def run_polyscope(world, body, cavity, steps, p_max):
             ps_mesh.update_vertex_positions(np.asarray(trusty.fem.read_positions(world, body)))
         if state["i"]:
             p = pressure_at(state["i"] - 1, steps, p_max)
-            v = trusty.boundary_conditions.cavity_volume(world, cavity)
+            v = trusty.loads.cavity_volume(world, cavity)
             psim.Text(f"step {state['i']} / {steps}   p = {p / 1e3:.1f} kPa   "
                       f"V = {v * 1e6:.2f} cm^3")
 
@@ -163,7 +164,7 @@ def run_screenshots(world, body, cavity, steps, p_max, out_dir: Path):
         report = world.last_report()
         print(f"step {i:3d}  p = {pressure_at(i, steps, p_max) / 1e3:6.2f} kPa  "
               f"newton {report.iterations:2d}  "
-              f"V = {trusty.boundary_conditions.cavity_volume(world, cavity) * 1e6:7.3f} cm^3  "
+              f"V = {trusty.loads.cavity_volume(world, cavity) * 1e6:7.3f} cm^3  "
               f"tip -dz = {tip_deflection(world, body, rest) * 1e3:7.2f} mm")
         ps_mesh.update_vertex_positions(np.asarray(trusty.fem.read_positions(world, body)))
         ps.screenshot(str(out_dir / f"finger_{i + 1:04d}.png"), transparent_bg=False)

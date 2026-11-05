@@ -190,7 +190,7 @@ class HandController:
         the arm into whatever blocks it with ever more torque."""
         pad = fr.ARM_LIMIT_MARGIN
         box = self.trust * self.max_step
-        angle = np.array([trusty.affine.actuator_value(self.world, a)
+        angle = np.array([trusty.actuators.joint_position(self.world, a)
                           for a in self.franka.arm_actuators])
         lo = np.clip(self.limits[:, 0] + pad - self.u, -box, box)
         hi = np.clip(self.limits[:, 1] - pad - self.u, -box, box)
@@ -227,7 +227,7 @@ class HandController:
         self._pending = (y_model, J @ du, at_trust)
         self.u = self.u + du
         for actuator, v in zip(self.franka.arm_actuators, self.u):
-            trusty.affine.set_actuator_target(w, actuator, float(v))
+            trusty.actuators.set_joint_target(w, actuator, float(v))
 
     def observe(self):
         """Adapt the trust box from the gain ratio of the step just taken."""

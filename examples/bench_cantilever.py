@@ -62,7 +62,8 @@ def _make_body(family, nx, world_kwargs, consistent_mass=True):
         mesh = trusty.make_beam_tet_mesh(size=SIZE, res=res)
         body = trusty.fem.add_tet_solid(world, mesh, material, 1000.0, order=order,
                                         consistent_mass=consistent_mass)
-    trusty.fem.pin_face(world, body, axis=0, coord=0.0)
+    X = np.asarray(trusty.fem.read_positions(world, body))
+    trusty.constraints.add_pin(world, body, np.flatnonzero(np.abs(X[:, 0]) < 1e-6).tolist())
     return world, body
 
 

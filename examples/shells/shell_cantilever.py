@@ -75,7 +75,7 @@ def build_plate(thickness: float, y0: float = 0.0, backend: str = "auto"):
     # one row only would make a hinge, and the plate would swing down.
     h = SIDE / RES
     clamped = np.flatnonzero(V[:, 0] < 1.5 * h)
-    trusty.shells.pin_vertices(world, plate, clamped.tolist())
+    trusty.constraints.add_pin(world, plate, clamped.tolist())
     return world, plate, V
 
 

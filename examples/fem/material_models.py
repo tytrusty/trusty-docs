@@ -96,7 +96,7 @@ def build_world(backend: str, names):
         material = MODELS[name]
         body = trusty.fem.add_hex_solid(world, mesh, material(),
                                         density=DENSITY)
-        trusty.fem.pin_face(world, body, axis=0, coord=0.0)
+        trusty.constraints.add_pin(world, body, np.flatnonzero(np.abs(V0[:, 0]) < 1e-6).tolist())
         beams.append((name, body))
     return world, beams, tip, tip_rest_z
 

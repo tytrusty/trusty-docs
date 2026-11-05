@@ -1,14 +1,14 @@
-"""Twist muscle: helical fibers that wring a beam, actuated on a sinusoid.
+"""Twist muscle: helical fibers that wring a beam, activated on a sinusoid.
 
 A muscle's fiber field need not be straight. Wind the per-element fibers into a
 HELIX around the beam's long axis and contracting them generates torque about
 that axis -- the muscle twists (like wringing a towel). The same muscle is
 declared on the precompute world, so the skinning basis
 (`build_skinning_eigenmodes`) is built from the muscled body, and on the
-reduced body that is simulated. The beam's base is attached to a fixed affine wall; the free
+reduced body that is simulated. The beam's base is pinned to a fixed affine wall; the free
 end rotates about the axis when the muscle fires.
 
-The example drives the actuation on a sinusoid, so the beam twists and untwists
+The example drives the activation on a sinusoid, so the beam twists and untwists
 periodically.
 
 Usage:
@@ -77,7 +77,7 @@ def build_world(modes, muscle_stiffness, twist_rate, backend="cpu"):
 
     pc = trusty.World()
     pc_body = trusty.fem.add_hex_solid(pc, beam, material, density=1000.0)
-    trusty.subspace.add_muscle(pc, pc_body, fiber, muscle_stiffness)
+    trusty.actuators.add_fiber_muscle(pc, pc_body, fiber, muscle_stiffness)
     basis = bb.build_skinning_eigenmodes(
         world=pc, rest_positions=rest, num_handles=modes)
 
@@ -93,25 +93,27 @@ def build_world(modes, muscle_stiffness, twist_rate, backend="cpu"):
 
     muscle = trusty.subspace.add_hex_body(
         world, beam, material, density=1000.0, basis=basis)
-    mus = trusty.subspace.add_muscle(world, muscle, fiber, muscle_stiffness)
+    mus = trusty.actuators.add_fiber_muscle(world, muscle, fiber, muscle_stiffness)
     base_end = [int(i) for i in np.where(rest[:, 0] < 0.05)[0]]
-    trusty.boundary_conditions.attach(world, muscle, base_end, wall)
+    trusty.constraints.add_pin(
+        world, muscle, base_end, to=wall,
+        stiffness=1e6)
 
     return world, muscle, mus, rest, hexes, fiber, axis_yz, wall
 
 
-def actuation_at(step, period, amp):
-    """Sinusoid in [0, amp] (a muscle only contracts): twist then untwist."""
-    return amp * 0.5 * (1.0 - np.cos(2.0 * np.pi * step / period))
+def activation_at(step, period):
+    """Sinusoid in [0, 1] (a muscle only contracts): twist then untwist."""
+    return 0.5 * (1.0 - np.cos(2.0 * np.pi * step / period))
 
 
-def run_headless(world, muscle, mus, rest, axis_yz, period, amp):
+def run_headless(world, muscle, mus, rest, axis_yz, period):
     tip = np.where(rest[:, 0] > 0.95)[0]
     peak = 0.0
     saw_untwist = False
     prev = 0.0
     for s in range(1, 2 * period + 1):
-        trusty.subspace.set_actuation(world, mus, actuation_at(s, period, amp))
+        trusty.actuators.set_muscle_activation(world, mus, activation_at(s, period))
         world.step()
         ang = abs(tip_twist_degrees(
             np.asarray(trusty.subspace.deformed_positions(world, body=muscle)),
@@ -125,7 +127,7 @@ def run_headless(world, muscle, mus, rest, axis_yz, period, amp):
 
 
 def run_polyscope(world, muscle, mus, rest, hexes, fiber, axis_yz, wall,
-                  period, amp):
+                  period):
     import polyscope as ps
     import polyscope.imgui as psim
 
@@ -145,17 +147,17 @@ def run_polyscope(world, muscle, mus, rest, hexes, fiber, axis_yz, wall,
         _, state["go"] = psim.Checkbox("simulate", state["go"])
         if state["go"]:
             state["i"] += 1
-            a = actuation_at(state["i"], period, amp)
-            trusty.subspace.set_actuation(world, mus, a)
+            a = activation_at(state["i"], period)
+            trusty.actuators.set_muscle_activation(world, mus, a)
             world.step()
             P = np.asarray(trusty.subspace.deformed_positions(world, body=muscle))
             mverts.update_vertex_positions(P)
             wall_mesh.update_vertex_positions(np.asarray(trusty.affine.surface(world, wall)[0]))
             ang = tip_twist_degrees(P, rest, tip, axis_yz)
-            psim.Text(f"actuation = {a:.2f}   free-end twist = {ang:+.0f} deg")
+            psim.Text(f"activation = {a:.2f}   free-end twist = {ang:+.0f} deg")
         psim.TextWrapped(
             "Helical fibers (arrows) wring the beam about its axis. Check "
-            "'simulate' -- the actuation follows a sinusoid, so it twists and "
+            "'simulate' -- the activation follows a sinusoid, so it twists and "
             "untwists.")
 
     ps.set_user_callback(callback)
@@ -166,18 +168,15 @@ def main():
     trusty.check_capabilities("subspace", "affine")
 
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    # Defaults to cpu: the stitch is not yet supported on the accelerate
-    # backend, so 'auto' on a Mac raises.
     p.add_argument("--backend", choices=["auto", "cpu", "cuda", "accelerate"],
                    default="cpu",
                    help="solver backend (default: cpu); 'accelerate' uses "
                         "Apple's sparse solver")
     p.add_argument("--modes", type=int, default=10)
-    p.add_argument("--muscle-stiffness", type=float, default=3e5)
+    p.add_argument("--muscle-stiffness", type=float, default=1.5e5,
+                   help="fiber stiffness, Pa; >~1.75e5 snaps into a near-full-turn wring")
     p.add_argument("--twist-rate", type=float, default=3.0,
                    help="helix pitch: circumferential-to-axial fiber ratio")
-    p.add_argument("--amp", type=float, default=0.5,
-                   help="peak actuation; >~0.55 snaps into a near-full-turn wring")
     p.add_argument("--period", type=int, default=90, help="sinusoid period (steps)")
     p.add_argument("--no-viewer", action="store_true")
     args = p.parse_args()
@@ -188,10 +187,10 @@ def main():
         args.modes, args.muscle_stiffness, args.twist_rate, args.backend)
 
     if args.no_viewer:
-        run_headless(world, muscle, mus, rest, axis_yz, args.period, args.amp)
+        run_headless(world, muscle, mus, rest, axis_yz, args.period)
     else:
         run_polyscope(world, muscle, mus, rest, hexes, fiber, axis_yz, wall,
-                      args.period, args.amp)
+                      args.period)
 
 
 if __name__ == "__main__":

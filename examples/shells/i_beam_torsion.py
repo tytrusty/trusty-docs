@@ -88,14 +88,14 @@ def build(backend: str = "auto"):
     beam = trusty.shells.add_shell(world, V, F, config)
 
     # Clamp the x = 0 end: two rows of vertices hold rotation as well as position.
-    trusty.shells.pin_vertices(world, beam, np.flatnonzero(V[:, 0] < 1.5 * CELL).tolist())
+    trusty.constraints.add_pin(world, beam, np.flatnonzero(V[:, 0] < 1.5 * CELL).tolist())
 
     # A couple at the free end: the top flange pushed toward -y, the bottom one
     # toward +y, each over its last row of faces (area CELL * FLANGE_WIDTH).
     push = TORQUE / DEPTH / (CELL * FLANGE_WIDTH)      # Pa
     for name, sign in (("top", -1.0), ("bottom", 1.0)):
         faces = tips[name]
-        trusty.boundary_conditions.attach_surface_load(
+        trusty.loads.add_surface_load(
             world, beam, faces, np.tile([0.0, sign * push, 0.0], (len(faces), 1)))
     return world, beam, V, F
 

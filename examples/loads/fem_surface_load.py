@@ -5,15 +5,15 @@ per unit area, Pa) on its x = 1 end face. The traction is a *dead load*: it
 keeps its world direction and acts on the faces' rest area, like gravity acts
 on the body's mass.
 
-`attach_surface_load` puts the load on the end faces, starting at zero, and
+`add_surface_load` puts the load on the end faces, starting at zero, and
 returns a handle to it. The run ramps the load up to its full value with
 `set_tractions` on that handle, stretching the bar a little further each step. Each step solves for static equilibrium (no
 inertia) with gravity off, so the stretch is the load's doing alone.
 
 Usage:
-    python examples/boundary_conditions/fem_surface_load.py              # polyscope
-    python examples/boundary_conditions/fem_surface_load.py --no-viewer  # print the stretch
-    python examples/boundary_conditions/fem_surface_load.py --element tet
+    python examples/loads/fem_surface_load.py              # polyscope
+    python examples/loads/fem_surface_load.py --no-viewer  # print the stretch
+    python examples/loads/fem_surface_load.py --element tet
 """
 
 from __future__ import annotations
@@ -54,10 +54,12 @@ def build_world(backend: str = "auto", element: str = "hex"):
     material = trusty.StableNeoHookean(youngs_modulus=1e6, poisson_ratio=0.3)
     body = add_solid(world, mesh, material, density=1000.0)
 
-    trusty.fem.pin_face(world, body, axis=0, coord=0.0)  # clamp the x = 0 end
+    X = np.asarray(mesh.vertices)
+    clamp = np.flatnonzero(np.abs(X[:, 0]) < 1e-6).tolist()  # the x = 0 end
+    trusty.constraints.add_pin(world, body, clamp)
 
     load_faces = end_faces(world, body, x=BAR_SIZE[0])   # triangles on the x = 1 end
-    load = trusty.boundary_conditions.attach_surface_load(
+    load = trusty.loads.add_surface_load(
         world, body, load_faces, np.zeros((len(load_faces), 3)))  # Pa, one row per face
     return world, body, load, mesh
 
@@ -68,9 +70,9 @@ def traction_at(step: int, steps: int) -> float:
 
 def ramp(world, load, step: int, steps: int):
     """Set this step's traction on every loaded face, then advance."""
-    n = trusty.boundary_conditions.num_loaded_faces(world, load)
+    n = trusty.loads.num_loaded_faces(world, load)
     t = np.tile([traction_at(step, steps), 0.0, 0.0], (n, 1))
-    trusty.boundary_conditions.set_tractions(world, load, t)
+    trusty.loads.set_tractions(world, load, t)
     world.step()
 
 
@@ -108,7 +110,7 @@ def run_headless(world, body, load, mesh, steps):
     for i in range(steps):
         ramp(world, load, i, steps)
     x = np.asarray(trusty.fem.read_positions(world, body))
-    tractions = trusty.boundary_conditions.tractions(world, load)
+    tractions = trusty.loads.tractions(world, load)
 
     def mean_dx(xref):
         on = np.abs(rest[:, 0] - xref) < 1e-9

@@ -2,7 +2,7 @@
 
 A rod hangs horizontally from a fixed anchor (its first vertex pinned). A heavy
 near-rigid affine sphere sits at the far end, and the rod's last vertex is
-stitched to the sphere, so it moves with it. Released from horizontal, the
+pinned to the sphere, so it moves with it. Released from horizontal, the
 sphere swings down about the anchor and the rod holds it like a chain.
 
 Usage:
@@ -80,7 +80,7 @@ def build_world(backend: str = "auto"):
     mat.radius = ROD_R
     mat.density = 1000.0
     rod = trusty.rods.add_rod(world, X, mat)
-    trusty.rods.pin_vertices(world, rod, [0])          # anchor to the world
+    trusty.constraints.add_pin(world, rod, [0])          # anchor to the world
 
     # Heavy affine sphere at the rod's far end.
     ball_V, ball_F = icosphere(BALL_R, ball_c, subdiv=1)
@@ -88,11 +88,11 @@ def build_world(backend: str = "auto"):
                                          density=BALL_RHO, stiffness=1e8)
 
     # The rod's last vertex moves with the ball.
-    trusty.boundary_conditions.stitch(world, rod, [N_CHAIN - 1], ball)
+    trusty.constraints.add_pin(world, rod, [N_CHAIN - 1], to=ball)
 
     mass = BALL_RHO * (4.0 / 3.0) * np.pi * BALL_R ** 3
     print(f"Rod chain ({N_CHAIN} verts) + affine ball (~{mass:.0f} kg); "
-          f"last rod vertex stitched to the ball, anchor pinned.")
+          f"last rod vertex pinned to the ball, anchor pinned.")
 
     return world, rod, ball
 

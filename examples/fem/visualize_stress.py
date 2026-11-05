@@ -38,7 +38,7 @@ from utils import init_polyscope  # noqa: E402
 SIZE = 0.2                      # block edge (m)
 RES = 10                        # hexes per edge
 E, NU = 5.0e5, 0.45             # soft and nearly incompressible
-PLATE_STIFFNESS = 1e10          # Pa; stiff enough to act as a rigid plate
+PLATE_STIFFNESS = 1e8           # N/m^3 of pressed face; stiff enough to act as a rigid plate
 
 FIELDS = ("von Mises (Pa)", "strain energy (J/m^3)",
           "von Mises (unit material)", "strain energy (unit material)")
@@ -70,18 +70,21 @@ class Press:
         self.body = trusty.fem.add_hex_solid(self.world, mesh, material, density=1000.0)
 
         # Bottom face clamped; top face held by a pin whose targets move down.
-        trusty.fem.pin_face(self.world, self.body, axis=2, coord=0.0)
-        rest = np.asarray(mesh.vertices)
-        self.top = np.flatnonzero(np.abs(rest[:, 2] - SIZE) < 1e-9)
-        self.top_rest = rest[self.top].copy()
-        self.pin = trusty.boundary_conditions.pin_to_target(
-            self.world, self.body, self.top.tolist(), self.top_rest, PLATE_STIFFNESS)
+        X = np.asarray(mesh.vertices)
+        trusty.constraints.add_pin(
+            self.world, self.body, np.flatnonzero(np.abs(X[:, 2]) < 1e-6).tolist())
+        triangles = np.asarray(trusty.fem.read_surface_triangles(self.world, self.body))
+        top = np.flatnonzero(X[triangles][:, :, 2].min(axis=1) > SIZE - 1e-9).tolist()
+        self.top = np.unique(triangles[top])
+        self.top_rest = X[self.top].copy()
+        self.pin = trusty.constraints.add_pin(
+            self.world, self.body, faces=top, targets=self.top_rest, stiffness=PLATE_STIFFNESS)
 
     def squeeze_to(self, fraction: float):
         """Move the top plate down to `fraction` of the height and solve."""
         targets = self.top_rest.copy()
         targets[:, 2] -= fraction * SIZE
-        trusty.boundary_conditions.set_pin_targets(self.world, self.pin, targets)
+        trusty.constraints.set_pin_targets(self.world, self.pin, targets)
         self.world.step()
 
     def squeeze(self, fraction: float, steps: int):

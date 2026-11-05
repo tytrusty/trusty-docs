@@ -1,7 +1,7 @@
 """Franka FR3 arm with a two-finger PneuNet soft gripper on its hand.
 
 The Franka arm of `franka_arm.py`, with its two rigid fingers replaced by a
-pair of PneuNet soft fingers. Each finger's root is bonded to the hand, so it
+pair of PneuNet soft fingers. Each finger's root is pinned to the hand, so it
 rides along with the arm, and the two face each other with their
 strain-limiting bases inward. While the arm swings through a periodic
 motion, both fingers inflate together and curl toward each other until their
@@ -29,7 +29,9 @@ from utils import init_polyscope  # noqa: E402
 from franka import Q_READY, build_franka, register_meshes, update_meshes  # noqa: E402
 from pneunet_finger import cavity_faces, finger_voxels, voxel_hex_mesh  # noqa: E402
 
-bc = trusty.boundary_conditions
+constraints = trusty.constraints
+
+loads = trusty.loads
 
 DT = 0.01
 PERIOD = 4.0               # s
@@ -56,9 +58,9 @@ def build_world(backend: str = "auto"):
         body = trusty.fem.add_hex_solid(world, trusty.make_hex_mesh(local @ R.T + origin, hexes),
                                         material, density=1080.0)
         root = np.flatnonzero(V[:, 0] == 0.0).tolist()
-        bc.stitch(world, body, root, franka.hand)
+        constraints.add_pin(world, body, root, to=franka.hand)
         fingers.append(body)
-        cavities.append(bc.add_pressure_cavity(world, body, cavity_faces(world, body)))
+        cavities.append(loads.add_pressure_cavity(world, body, cavity_faces(world, body)))
         trusty.contact.set_self_contact(world, body, False)
     for body in franka.bodies.values():
         trusty.contact.exclude_body_from_contact(world, body)
@@ -71,7 +73,7 @@ def drive(world, franka, cavities, t: float, p_max: float):
     franka.set_arm(world, Q_READY + np.array([0.8 * s, 0.0, 0.0, 0.3 * s, 0.0, 0.0, 0.0]))
     pressure = p_max * 0.5 * (1.0 - np.cos(2.0 * np.pi * t / PERIOD))
     for cavity in cavities:
-        bc.set_cavity_pressure(world, cavity, pressure)
+        loads.set_cavity_pressure(world, cavity, pressure)
     return pressure
 
 

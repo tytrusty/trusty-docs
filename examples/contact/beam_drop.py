@@ -19,6 +19,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+from scipy.spatial.transform import Rotation
 
 import trusty
 
@@ -40,11 +41,7 @@ DROP_HEIGHT = 0.3    # of the beam's lowest corner above the floor
 
 def beam_vertices(V):
     """Tilt the beam about y, then lift its lowest corner to DROP_HEIGHT."""
-    a = np.radians(TILT_DEG)
-    R = np.array([[np.cos(a), 0.0, -np.sin(a)],
-                  [0.0, 1.0, 0.0],
-                  [np.sin(a), 0.0, np.cos(a)]])
-    V = (V - V.mean(axis=0)) @ R.T
+    V = Rotation.from_euler("y", -TILT_DEG, degrees=True).apply(V - V.mean(axis=0))
     V[:, 2] += DROP_HEIGHT - V[:, 2].min()
     return V
 

@@ -1,17 +1,18 @@
-"""Cantilever beam with a moving Nitsche pin at the free end.
+"""Cantilever beam with a moving pin at the free end.
 
-A high-res rectangular bar is voxelized, the left face Nitsche-pinned
-at rest, and the right face Nitsche-pinned to a target that follows a
-vertical sinusoid. The beam bends elastically as the right end is
-driven up and down.
+A high-res rectangular bar is voxelized, the left face pinned at rest,
+and the right face pinned to targets that follow a vertical sinusoid.
+The beam bends elastically as the right end is driven up and down. Both
+pins are compliant, like a thin layer of glue between each end cap and
+its targets.
 
 Defaults open a polyscope viewer; ``--no-viewer`` writes PNG frames
 instead.
 
 Usage:
-    python examples/embedded/moving_nitsche.py
-    python examples/embedded/moving_nitsche.py --steps 360
-    python examples/embedded/moving_nitsche.py --no-viewer
+    python examples/embedded/moving_pin.py
+    python examples/embedded/moving_pin.py --steps 360
+    python examples/embedded/moving_pin.py --no-viewer
 """
 
 from __future__ import annotations
@@ -33,7 +34,9 @@ BAR_SIZE     = (1.0, 0.2, 0.2)
 BAR_FACE_RES = (16, 4, 4)        # surface triangulation per dimension
 VOXEL_FACTOR = 1.5               # hex edge ≈ VOXEL_FACTOR * mean tri edge
 
-GAMMA            = 50.0
+YOUNGS           = 2e6
+# Thickness of the glue layer each pin acts like; stiffness per area is E over it.
+GLUE_THICKNESS   = 0.01 * BAR_SIZE[0]
 DRIVE_AMP        = 0.30
 DRIVE_PERIOD_STEPS = 60
 
@@ -67,7 +70,7 @@ def build_world(backend: str):
     right_verts = _right_face_verts(V, F, right_faces)
     if not left_faces or not right_faces:
         raise SystemExit(
-            "moving_nitsche: failed to identify both end-face triangle "
+            "moving_pin: failed to identify both end-face triangle "
             "groups — bump PIN_BAND_FRAC or increase BAR_FACE_RES.")
 
     avg_edge   = mean_edge_length(V, F)
@@ -77,32 +80,31 @@ def build_world(backend: str):
                          timestep=1.0 / 60.0,
                          gravity=(0.0, 0.0, 0.0),
                          newton=trusty.NewtonConfig(max_iters=80, tolerance=1e-6))
-    mat   = trusty.StableNeoHookean(youngs_modulus=2e6, poisson_ratio=0.4)
+    mat   = trusty.StableNeoHookean(youngs_modulus=YOUNGS, poisson_ratio=0.4)
     body  = trusty.embedded.add_embedded_solid(
         world, V, F, voxel_size=voxel_size, material=mat, density=1000.0)
 
-    trusty.embedded.attach_weak_pin(
-        world, body,
-        pin_faces=left_faces + right_faces,
-        initial_targets=V.copy(),
-        gamma=GAMMA)
+    stiffness = YOUNGS / GLUE_THICKNESS
+    trusty.constraints.add_pin(world, body, faces=left_faces, stiffness=stiffness)
+    # One target row per pinned vertex, in ascending vertex order: right_verts.
+    right_pin = trusty.constraints.add_pin(
+        world, body, faces=right_faces, targets=V[right_verts], stiffness=stiffness)
 
-
-    print(f"[moving_nitsche] bar={BAR_SIZE}  surface_verts={len(V)}  "
+    print(f"[moving_pin] bar={BAR_SIZE}  surface_verts={len(V)}  "
           f"surface_tris={len(F)}  voxel_size={voxel_size:.4f}  "
           f"left_pinned={len(left_faces)} tris  "
           f"right_pinned={len(right_faces)} tris")
 
-    return world, body, V, F, right_verts
+    return world, body, right_pin, V, F, right_verts
 
 
 def prescribed_targets(step: int, V_rest: np.ndarray, right_verts):
-    """Hold all surface verts at rest, except the right-face verts —
-    those get pulled up/down along z by a sinusoid."""
+    """The right-face verts' rest positions, pulled up/down along z by a
+    sinusoid."""
     phase = (2 * np.pi * step) / DRIVE_PERIOD_STEPS
     dz    = DRIVE_AMP * np.sin(phase)
-    targets = V_rest.copy()             # one row per surface vertex
-    targets[right_verts, 2] += dz
+    targets = V_rest[right_verts].copy()  # one row per pinned vertex
+    targets[:, 2] += dz
     return targets, dz
 
 
@@ -119,7 +121,7 @@ def _register_visuals(ps, world, body, F, V, right_verts):
 
 def run_polyscope(backend: str, n_steps: int):
     ps = init_polyscope(headless=False)
-    world, body, V, F, right_verts = build_world(backend)
+    world, body, right_pin, V, F, right_verts = build_world(backend)
     ps_mesh, ps_target = _register_visuals(ps, world, body, F, V, right_verts)
 
     state = {"i": 0, "playing": True}
@@ -131,12 +133,12 @@ def run_polyscope(backend: str, n_steps: int):
         if psim.Button("step") or state["playing"]:
             if state["i"] < n_steps:
                 targets, _dz = prescribed_targets(state["i"], V, right_verts)
-                trusty.embedded.set_pin_targets(world, body, targets)
+                trusty.constraints.set_pin_targets(world, right_pin, targets)
                 world.step()
                 state["i"] += 1
                 ps_mesh.update_vertex_positions(np.asarray(
                     trusty.embedded.read_embedded_surface(world, body)))
-                ps_target.update_point_positions(targets[right_verts])
+                ps_target.update_point_positions(targets)
         psim.Text(f"step {state['i']} / {n_steps}")
         rep = world.last_report()
         psim.Text(
@@ -151,7 +153,7 @@ def run_screenshots(backend: str, n_steps: int, out_dir: Path):
     ps = init_polyscope(headless=True)
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    world, body, V, F, right_verts = build_world(backend)
+    world, body, right_pin, V, F, right_verts = build_world(backend)
     ps_mesh, ps_target = _register_visuals(ps, world, body, F, V, right_verts)
 
     Lx = BAR_SIZE[0]
@@ -160,17 +162,17 @@ def run_screenshots(backend: str, n_steps: int, out_dir: Path):
                target=(0.5 * Lx, 0.0, 0.0))
 
     def snapshot(idx: int):
-        ps.screenshot(str(out_dir / f"moving_nitsche_{idx:04d}.png"),
+        ps.screenshot(str(out_dir / f"moving_pin_{idx:04d}.png"),
                       transparent_bg=False)
 
     snapshot(0)
     for i in range(n_steps):
         targets, _dz = prescribed_targets(i, V, right_verts)
-        trusty.embedded.set_pin_targets(world, body, targets)
+        trusty.constraints.set_pin_targets(world, right_pin, targets)
         world.step()
         ps_mesh.update_vertex_positions(np.asarray(
             trusty.embedded.read_embedded_surface(world, body)))
-        ps_target.update_point_positions(targets[right_verts])
+        ps_target.update_point_positions(targets)
         snapshot(i + 1)
 
     print(f"Wrote {n_steps + 1} screenshots to {out_dir}/")
@@ -182,7 +184,7 @@ def main():
                     choices=["auto", "cpu", "cuda", "accelerate"], default="auto")
     ap.add_argument("--steps", type=int, default=180)
     ap.add_argument("--no-viewer", action="store_true")
-    ap.add_argument("--out", type=Path, default=Path("out_moving_nitsche"),
+    ap.add_argument("--out", type=Path, default=Path("out_moving_pin"),
                     help="Directory to write PNG frames in --no-viewer mode.")
     args = ap.parse_args()
 

@@ -11,7 +11,7 @@ Two drive modes:
 
 - ``tension`` ramps a prescribed tension T (N): energy T * L.
 - ``length`` ramps a prescribed pull-in (m): a winch shortens the cable's rest
-  length to L_t, and the elastic cable (axial stiffness k, the default) pulls
+  length to L_t, and the elastic cable (axial stiffness k) pulls
   with energy 0.5 * k * max(L - L_t, 0)^2.
 
 Static time stepping under gravity: each step is the equilibrium for the
@@ -38,11 +38,12 @@ import trusty
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from utils import init_polyscope  # noqa: E402
 
-bc = trusty.boundary_conditions
+actuators = trusty.actuators
 
 FINGER_SIZE = (0.08, 0.02, 0.015)  # length x width x thickness (m)
 FINGER_RES = (24, 4, 6)
 TENDON_DEPTH = 0.25                # interior tendon height, fraction of thickness
+CABLE_STIFFNESS = 1e4              # N/m, axial EA / L0 of the tendon (length mode)
 # N, the fully-ramped tension; the surface tendon has twice the lever arm.
 TENSION_MAX = {"interior": 6.0, "surface": 3.0}
 PULL_MAX = 0.01                    # m, the fully-ramped pull-in (length mode)
@@ -58,15 +59,17 @@ def build_world(backend: str = "auto", anchor: str = "interior", mode: str = "te
     verts = np.asarray(mesh.vertices)
     x_min, x_max = float(verts[:, 0].min()), float(verts[:, 0].max())
     z_min, z_max = float(verts[:, 2].min()), float(verts[:, 2].max())
-    trusty.fem.pin_face(world, finger, axis=0, coord=x_min)
+    trusty.constraints.add_pin(
+        world, finger, np.flatnonzero(np.abs(verts[:, 0] - x_min) < 1e-6).tolist())
 
     # Tendon along the finger's centreline, base to tip.
     xs = np.linspace(x_min, x_max, NUM_CABLE_POINTS)
     y_mid = 0.5 * (verts[:, 1].min() + verts[:, 1].max())
     z = z_min + TENDON_DEPTH * (z_max - z_min) if anchor == "interior" else z_min
     points = np.stack([xs, np.full_like(xs, y_mid), np.full_like(xs, z)], axis=1)
-    cable = bc.add_cable(world, finger, points,
-                         bc.CableMode.Length if mode == "length" else bc.CableMode.Tension)
+    drive = (actuators.LengthDrive(stiffness=CABLE_STIFFNESS) if mode == "length"
+             else actuators.TensionDrive())
+    cable = actuators.add_cable(world, finger, points, drive)
     return world, finger, cable
 
 
@@ -74,9 +77,9 @@ def _command(world, cable, mode: str, tension_max: float, rest_length: float,
              step: int, steps: int) -> str:
     s = min(1.0, (step + 1) / max(1, steps))
     if mode == "tension":
-        bc.set_cable_tension(world, cable, s * tension_max)
+        actuators.set_cable_tension(world, cable, s * tension_max)
         return f"T = {s * tension_max:.2f} N"
-    bc.set_cable_length(world, cable, rest_length - s * PULL_MAX)
+    actuators.set_cable_length(world, cable, rest_length - s * PULL_MAX)
     return f"pull-in = {1e3 * s * PULL_MAX:.1f} mm"
 
 
@@ -86,7 +89,7 @@ def _register(ps, world, finger, cable):
                                       tets=np.asarray(mesh.tets))
     ps.set_transparency_mode("pretty")  # the tendon runs inside
     ps_mesh.set_transparency(0.3)
-    pts = np.asarray(bc.cable_points(world, cable))
+    pts = np.asarray(actuators.cable_points(world, cable))
     edges = np.stack([np.arange(len(pts) - 1), np.arange(1, len(pts))], axis=1)
     ps_cable = ps.register_curve_network("cable", pts, edges)
     ps_cable.set_radius(0.008, relative=True)
@@ -97,12 +100,12 @@ def _register(ps, world, finger, cable):
 
 def _update(world, finger, cable, ps_mesh, ps_cable):
     ps_mesh.update_vertex_positions(np.asarray(trusty.fem.read_positions(world, finger)))
-    ps_cable.update_node_positions(np.asarray(bc.cable_points(world, cable)))
+    ps_cable.update_node_positions(np.asarray(actuators.cable_points(world, cable)))
 
 
 def run_polyscope(world, finger, cable, command, steps):
     ps = init_polyscope(headless=False)
-    rest_length = bc.cable_length(world, cable)
+    rest_length = actuators.cable_length(world, cable)
     ps_mesh, ps_cable = _register(ps, world, finger, cable)
     state = {"i": 0, "playing": False, "label": "slack"}
 
@@ -116,7 +119,7 @@ def run_polyscope(world, finger, cable, command, steps):
             state["i"] += 1
             _update(world, finger, cable, ps_mesh, ps_cable)
         psim.Text(f"step {state['i']} / {steps}   {state['label']}   "
-                  f"tension = {bc.cable_tension(world, cable):.2f} N")
+                  f"tension = {actuators.cable_tension(world, cable):.2f} N")
 
     ps.set_user_callback(callback)
     ps.show()
@@ -125,7 +128,7 @@ def run_polyscope(world, finger, cable, command, steps):
 def run_screenshots(world, finger, cable, command, steps, out_dir: Path):
     ps = init_polyscope(headless=True)
     out_dir.mkdir(parents=True, exist_ok=True)
-    rest_length = bc.cable_length(world, cable)
+    rest_length = actuators.cable_length(world, cable)
     ps_mesh, ps_cable = _register(ps, world, finger, cable)
     ps.screenshot(str(out_dir / "finger_0000.png"), transparent_bg=False)
     for i in range(steps):

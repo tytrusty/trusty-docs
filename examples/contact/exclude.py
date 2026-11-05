@@ -42,11 +42,12 @@ def build_world(backend: str = "auto"):
                          newton=trusty.NewtonConfig(max_iters=50))
     trusty.contact.enable(world)
 
+    mesh = offset_hex_mesh((SHELF, 0.25, DECK[1] - DECK[0]), (6, 3, 1), (0.0, -0.125, DECK[0]))
     shelf = trusty.fem.add_hex_solid(
-        world, offset_hex_mesh((SHELF, 0.25, DECK[1] - DECK[0]), (6, 3, 1),
-                               (0.0, -0.125, DECK[0])),
+        world, mesh,
         trusty.StableNeoHookean(youngs_modulus=1e8, poisson_ratio=0.3), density=1000.0)
-    trusty.fem.pin_face(world, shelf, axis=0, coord=0.0)
+    X = np.asarray(mesh.vertices)
+    trusty.constraints.add_pin(world, shelf, np.flatnonzero(np.abs(X[:, 0]) < 1e-6).tolist())
 
     soft = trusty.StableNeoHookean(youngs_modulus=1e5, poisson_ratio=0.3)
     cubes = {name: trusty.fem.add_hex_solid(

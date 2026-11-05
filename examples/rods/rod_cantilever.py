@@ -42,7 +42,7 @@ def build_world(backend: str = "auto"):
     mat.density = DENSITY         # kg/m^3
 
     rod = trusty.rods.add_rod(world, X, mat)
-    trusty.rods.pin_vertices(world, rod, [0, 1])   # clamp the first edge
+    trusty.constraints.add_pin(world, rod, [0, 1])   # clamp the first edge
 
     return world, rod
 

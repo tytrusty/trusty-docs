@@ -1,15 +1,15 @@
-"""Soft FEM flag stitched to a clamped embedded post.
+"""Soft FEM flag pinned to a clamped embedded post.
 
 An embedded (voxelized) cube acts as a stiff post: its back face is clamped to
 the world. A soft FEM beam ("flag") reaches out in +x; its root cap sits
-inside the post's hex grid and is *stitched* onto it, so the root vertices
+inside the post's hex grid and is pinned to it, so the root vertices
 move exactly with the post, as if they were points of it. Under gravity the
 flag cantilevers off the anchored post and sags.
 
 Usage:
-    python examples/boundary_conditions/fem_embedded_flag.py                # polyscope
-    python examples/boundary_conditions/fem_embedded_flag.py --no-viewer    # headless
-    python examples/boundary_conditions/fem_embedded_flag.py --steps 400
+    python examples/constraints/fem_embedded_flag.py                # polyscope
+    python examples/constraints/fem_embedded_flag.py --no-viewer    # headless
+    python examples/constraints/fem_embedded_flag.py --steps 400
 """
 
 from __future__ import annotations
@@ -47,9 +47,11 @@ def build_world(backend: str = "auto"):
     pV, pF = make_bar_trimesh(POST_SIZE, res=(4, 4, 4), origin=POST_ORIGIN)
     post   = trusty.embedded.add_embedded_solid(
         world, pV, pF, VOXEL_SIZE, stiff, density=1000.0)
-    # Clamp the hex-grid nodes within `tol` of the post's back face: the grid
+    # Clamp the hex-grid nodes within `tolerance` of the post's back face: the grid
     # need not line up with the surface, so allow up to about half a hex.
-    trusty.fem.pin_face(world, post, axis=0, coord=POST_ORIGIN[0], tol=0.06)
+    grid = np.asarray(trusty.fem.read_positions(world, post))
+    trusty.constraints.add_pin(
+        world, post, np.flatnonzero(np.abs(grid[:, 0] - POST_ORIGIN[0]) < 0.06).tolist())
 
     # -- Follower: soft FEM flag reaching out in +x, root at x = 0. ----------
     tm = trusty.make_beam_tet_mesh(size=FLAG_SIZE, res=FLAG_RES)
@@ -60,11 +62,11 @@ def build_world(backend: str = "auto"):
     tm   = trusty.make_tet_mesh(V, np.asarray(tm.tets))
     flag = trusty.fem.add_tet_solid(world, tm, material, density=1000.0)
 
-    # Root cap = flag vertices on the x = 0 face; bond them to the post.
-    root = np.where(np.abs(V[:, 0]) < 1e-9)[0].tolist()
-    trusty.boundary_conditions.stitch(world, flag, root, post)
+    # Root cap = flag vertices on the x = 0 face; pin them to the post.
+    root = np.flatnonzero(np.abs(V[:, 0]) < 1e-6).tolist()
+    trusty.constraints.add_pin(world, flag, root, to=post)
 
-    print(f"Embedded post + soft FEM flag, {len(root)} root verts stitched.")
+    print("Embedded post + soft FEM flag, root cap pinned to the post.")
     return world, post, flag
 
 
@@ -118,7 +120,7 @@ def run_polyscope(world, post, flag, steps: int):
 def run_headless(world, post, flag, steps: int):
     print(f"Running {steps} steps headless...")
     V0   = np.asarray(trusty.fem.read_tet_mesh(world, flag).vertices).copy()
-    root = np.where(np.abs(V0[:, 0]) < 1e-9)[0]          # bonded (stitched) verts
+    root = np.where(np.abs(V0[:, 0]) < 1e-9)[0]          # pinned verts
     tip  = np.where(np.abs(V0[:, 0] - FLAG_SIZE[0]) < 1e-9)[0]
     for i in range(steps):
         world.step()
@@ -129,7 +131,7 @@ def run_headless(world, post, flag, steps: int):
     V1        = np.asarray(trusty.fem.read_tet_mesh(world, flag).vertices)
     root_move = np.linalg.norm(V1[root] - V0[root], axis=1).max()
     tip_sag   = (V0[tip, 2] - V1[tip, 2]).mean()
-    print(f"Done. tip sagged {tip_sag:.3f} m; bonded root moved {root_move:.4f} m.")
+    print(f"Done. tip sagged {tip_sag:.3f} m; pinned root moved {root_move:.4f} m.")
 
 
 def main():

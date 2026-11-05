@@ -1,16 +1,16 @@
-"""Soft FEM beam stitched to a swinging affine bar.
+"""Soft FEM beam pinned to a swinging affine bar.
 
 A near-rigid affine bar spans x in [0, 1] and is hinged to the world at its
 left end by a grounded revolute joint. A soft FEM beam extends the arm from
-x = 1 to x = 2; its root cap (the x = 1 face) is *stitched* onto the affine
-bar. The stitched vertices stop being unknowns of their own: they move exactly
-with the bar, as if they were points of it. Released horizontal, the bar swings
-down like a pendulum and the bonded soft beam whips and sags behind it.
+x = 1 to x = 2; its root cap (the x = 1 face) is pinned to the affine bar.
+The pinned vertices stop being unknowns of their own: they move exactly with
+the bar, as if they were points of it. Released horizontal, the bar swings
+down like a pendulum and the soft beam whips and sags behind it.
 
 Usage:
-    python examples/boundary_conditions/fem_affine_pendulum.py                # polyscope
-    python examples/boundary_conditions/fem_affine_pendulum.py --no-viewer    # headless
-    python examples/boundary_conditions/fem_affine_pendulum.py --steps 400
+    python examples/constraints/fem_affine_pendulum.py                # polyscope
+    python examples/constraints/fem_affine_pendulum.py --no-viewer    # headless
+    python examples/constraints/fem_affine_pendulum.py --steps 400
 """
 
 from __future__ import annotations
@@ -78,11 +78,11 @@ def build_world(backend: str = "auto"):
     soft  = trusty.StableNeoHookean(youngs_modulus=5e4, poisson_ratio=0.4)
     beam  = trusty.fem.add_tet_solid(world, tm, soft, density=1000.0)
 
-    # Root cap = the beam vertices on the x = 1 face; bond them to the bar.
-    root = np.where(np.abs(V[:, 0] - BAR_LEN) < 1e-9)[0].tolist()
-    trusty.boundary_conditions.stitch(world, beam, root, bar)
+    # Root cap = the beam vertices on the x = 1 face; pin them to the bar.
+    root = np.flatnonzero(np.abs(V[:, 0] - BAR_LEN) < 1e-6).tolist()
+    trusty.constraints.add_pin(world, beam, root, to=bar)
 
-    print(f"Affine bar + soft FEM beam, {len(root)} root verts stitched.")
+    print("Affine bar + soft FEM beam, root cap pinned to the bar.")
     return world, bar, beam
 
 
@@ -135,8 +135,8 @@ def run_polyscope(world, bar, beam, steps: int):
 def _root_cap_rigidity(V, root):
     """Max relative change in the root cap's pairwise distances vs rest.
 
-    The bonded root is the image of a near-rigid affine body, so its shape must
-    be preserved; a free (unbonded) soft cap would stretch under the swing."""
+    The pinned root is the image of a near-rigid affine body, so its shape must
+    be preserved; a free soft cap would stretch under the swing."""
     P = V[root]
     d = np.linalg.norm(P[:, None, :] - P[None, :, :], axis=-1)
     iu = np.triu_indices(len(root), k=1)
@@ -146,7 +146,7 @@ def _root_cap_rigidity(V, root):
 def run_headless(world, bar, beam, steps: int):
     print(f"Running {steps} steps headless...")
     V0    = np.asarray(trusty.fem.read_tet_mesh(world, beam).vertices).copy()
-    root  = np.where(np.abs(V0[:, 0] - BAR_LEN) < 1e-9)[0]   # bonded verts
+    root  = np.where(np.abs(V0[:, 0] - BAR_LEN) < 1e-9)[0]   # pinned verts
     rest0 = _root_cap_rigidity(V0, root)
     for i in range(steps):
         world.step()
@@ -158,7 +158,7 @@ def run_headless(world, bar, beam, steps: int):
     z_tip  = V1[:, 2].min()
     strain = np.abs(_root_cap_rigidity(V1, root) - rest0).max() / rest0.max()
     print(f"Done. beam tip z dropped to {z_tip:.3f} (start ~{Z0:.3f}); "
-          f"bonded root cap strain {strain:.1e}.")
+          f"pinned root cap strain {strain:.1e}.")
 
 
 def main():

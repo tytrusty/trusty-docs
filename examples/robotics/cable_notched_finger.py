@@ -30,7 +30,7 @@ import trusty
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from utils import init_polyscope  # noqa: E402
 
-bc = trusty.boundary_conditions
+actuators = trusty.actuators
 
 NUM_BLOCKS = 7
 BLOCK = 0.012              # m, block pitch along the finger
@@ -43,6 +43,7 @@ CABLE_DEPTH = 0.002        # m, tendon below the open face
 CELLS = (4, 2, 3, 6)       # cells per block, per notch, across, and through the height
 SPINE_CELLS = 2
 PULL_MAX = 0.032           # m, the full pull-in
+CABLE_STIFFNESS = 1e4      # N/m, the tendon's axial EA / L0
 STEPS_PER_CYCLE = 40
 
 
@@ -116,10 +117,13 @@ def build_world(backend: str = "auto"):
                          newton=trusty.NewtonConfig(max_iters=100))
     material = trusty.StableNeoHookean(youngs_modulus=1e6, poisson_ratio=0.45)
     verts, hexes = finger_mesh()
-    finger = trusty.fem.add_hex_solid(world, trusty.make_hex_mesh(hanging(verts), hexes),
+    X = hanging(verts)
+    finger = trusty.fem.add_hex_solid(world, trusty.make_hex_mesh(X, hexes),
                                       material, density=1100.0)
-    trusty.fem.pin_face(world, finger, axis=2, coord=0.0)
-    cable = bc.add_cable(world, finger, hanging(tendon_points()), bc.CableMode.Length)
+    trusty.constraints.add_pin(world, finger, np.flatnonzero(np.abs(X[:, 2]) < 1e-6).tolist())
+    points = hanging(tendon_points())
+    cable = actuators.add_cable(
+        world, finger, points, actuators.LengthDrive(stiffness=CABLE_STIFFNESS))
     # Self-contact: the closing notch walls press on each other instead of passing through.
     trusty.contact.set_self_contact(world, finger, True)
     trusty.contact.enable(world, trusty.contact.Config(dhat=2e-4))
@@ -131,12 +135,12 @@ def pull_in(step: int) -> float:
 
 
 def advance(world, cable, rest_length, step):
-    bc.set_cable_length(world, cable, rest_length - pull_in(step + 1))
+    actuators.set_cable_length(world, cable, rest_length - pull_in(step + 1))
     world.step()
 
 
 def run_headless(world, finger, cable, steps):
-    rest_length = bc.cable_length(world, cable)
+    rest_length = actuators.cable_length(world, cable)
     rest = np.asarray(trusty.fem.read_positions(world, finger)).copy()
     tip = rest[:, 2] < rest[:, 2].min() + 1e-9
     for i in range(steps):
@@ -144,18 +148,18 @@ def run_headless(world, finger, cable, steps):
         x = np.asarray(trusty.fem.read_positions(world, finger))
         print(f"step {i:3d}  newton {world.last_report().iterations:3d}  "
               f"pull-in {1e3 * pull_in(i + 1):5.2f} mm  "
-              f"tension {bc.cable_tension(world, cable):6.2f} N  "
+              f"tension {actuators.cable_tension(world, cable):6.2f} N  "
               f"tip moved {1e3 * np.linalg.norm((x[tip] - rest[tip]).mean(axis=0)):6.2f} mm")
 
 
 def run_polyscope(world, finger, cable, steps):
     ps = init_polyscope(headless=False)
-    rest_length = bc.cable_length(world, cable)
+    rest_length = actuators.cable_length(world, cable)
     mesh = trusty.fem.read_mesh(world, finger)
     ps_mesh = ps.register_volume_mesh("finger", np.asarray(mesh.vertices).copy(),
                                       hexes=np.asarray(mesh.hexes))
     ps_mesh.set_edge_width(1.0)
-    pts = np.asarray(bc.cable_points(world, cable))
+    pts = np.asarray(actuators.cable_points(world, cable))
     edges = np.stack([np.arange(len(pts) - 1), np.arange(1, len(pts))], axis=1)
     ps_cable = ps.register_curve_network("tendon", pts, edges)
     ps_cable.set_radius(0.004, relative=True)
@@ -171,9 +175,9 @@ def run_polyscope(world, finger, cable, steps):
             advance(world, cable, rest_length, state["i"])
             state["i"] += 1
             ps_mesh.update_vertex_positions(np.asarray(trusty.fem.read_positions(world, finger)))
-            ps_cable.update_node_positions(np.asarray(bc.cable_points(world, cable)))
+            ps_cable.update_node_positions(np.asarray(actuators.cable_points(world, cable)))
         psim.Text(f"step {state['i']} / {steps}   pull-in {1e3 * pull_in(state['i']):.2f} mm   "
-                  f"tension {bc.cable_tension(world, cable):.2f} N")
+                  f"tension {actuators.cable_tension(world, cable):.2f} N")
 
     ps.set_user_callback(callback)
     ps.show()

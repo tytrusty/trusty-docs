@@ -149,9 +149,8 @@ def build_world(backend: str):
         # mesh operation -- and the field stays valid in the beam's own frame.
         placed = trusty.transform_mesh(mesh, t=(0.0, i * GAP, 0.0))
         body = trusty.fem.add_hex_solid(world, placed, material, density=DENSITY)
-        trusty.fem.pin_face(world, body, axis=0, coord=0.0)
-        # Nothing has been stepped yet, so these are the rest positions.
-        rest = np.asarray(trusty.fem.read_positions(world, body)).copy()
+        rest = np.asarray(placed.vertices).copy()
+        trusty.constraints.add_pin(world, body, np.flatnonzero(np.abs(rest[:, 0]) < 1e-6).tolist())
         beams.append((label, body, rest, youngs, ends))
     return world, beams
 

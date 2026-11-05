@@ -49,7 +49,8 @@ def precompute_basis(kind="handles", modes=6):
     rest = np.asarray(mesh.vertices)
     pc_world = trusty.World()
     pc_beam = trusty.fem.add_hex_solid(pc_world, mesh, material, density=1000.0)
-    trusty.fem.pin_face(pc_world, pc_beam, axis=0, coord=rest[:, 0].min())
+    trusty.constraints.add_pin(
+        pc_world, pc_beam, np.flatnonzero(rest[:, 0] < rest[:, 0].min() + 1e-6).tolist())
 
     if kind == "handles":   # 12 coordinates per handle
         return build_basis.build_skinning_eigenmodes(
@@ -80,7 +81,8 @@ def build_fem_world(backend="auto"):
     world = trusty.World(backend=backend)
     beam = trusty.fem.add_hex_solid(world, mesh, material, density=1000.0)
     x = np.asarray(mesh.vertices)
-    trusty.fem.pin_face(world, beam, axis=0, coord=x[:, 0].min())
+    trusty.constraints.add_pin(
+        world, beam, np.flatnonzero(x[:, 0] < x[:, 0].min() + 1e-6).tolist())
     return world, beam
 
 

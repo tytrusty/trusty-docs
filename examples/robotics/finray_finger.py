@@ -279,7 +279,7 @@ def build_world(backend: str = "auto"):
     V, tets = extrude_tets(*triangulate_profile())
     finger = trusty.fem.add_tet_solid(world, trusty.make_tet_mesh(V, tets), material,
                                       density=1200.0, friction_mu=0.5)
-    trusty.fem.pin_face(world, finger, axis=2, coord=0.0)
+    trusty.constraints.add_pin(world, finger, np.flatnonzero(np.abs(V[:, 2]) < 1e-6).tolist())
 
     # The sphere slides along x on a rail, driven by an actuator.
     height = 0.5 * LENGTH
@@ -289,7 +289,7 @@ def build_world(backend: str = "auto"):
                                            friction_mu=0.5)
     rail = trusty.affine.add_prismatic_joint(world, sphere, center, (1.0, 0.0, 0.0),
                                              stiffness=1e8)
-    actuator = trusty.affine.add_actuator(world, rail, stiffness=1e5)
+    actuator = trusty.actuators.add_joint_drive(world, rail, stiffness=1e5)
 
     trusty.contact.set_self_contact(world, finger, False)
     trusty.contact.enable(world, trusty.contact.Config(dhat=2e-4))
@@ -301,7 +301,7 @@ def push(step: int) -> float:
 
 
 def advance(world, actuator, step):
-    trusty.affine.set_actuator_target(world, actuator, push(step + 1))
+    trusty.actuators.set_joint_target(world, actuator, push(step + 1))
     world.step()
 
 
@@ -317,7 +317,7 @@ def run_headless(world, finger, actuator, steps):
     for i in range(steps):
         advance(world, actuator, i)
         print(f"step {i:3d}  newton {world.last_report().iterations:3d}  "
-              f"sphere {1e3 * trusty.affine.actuator_value(world, actuator):5.2f} mm  "
+              f"sphere {1e3 * trusty.actuators.joint_position(world, actuator):5.2f} mm  "
               f"tip toward sphere {1e3 * tip_toward_sphere(world, finger, rest):+5.2f} mm")
 
 

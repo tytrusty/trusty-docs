@@ -26,6 +26,7 @@ BAR_RES  = (8, 3, 3)
 E, NU    = 1.0e5, 0.45         # soft, near-incompressible (tissue-ish)
 GAMMA     = 400.0            # shared exp scale, small -> mu0 sets the small-strain stiffness
 MU1_LINEAR = 2.0             # bar 1: barely nonlinear (near neo-Hookean)
+PIN_STIFFNESS = 2.0e6        # N/m^3 of pulled face; stiff against the bar
 GAP       = 0.18             # y offset between the two bars (render only)
 PULL_AMP  = 0.15             # peak +x pull of the far face (~50% strain)
 PULL_PERIOD = 120            # steps per stretch/release cycle
@@ -34,10 +35,6 @@ PULL_PERIOD = 120            # steps per stretch/release cycle
 def build_world(backend: str, mu1_pair):
     """Two bars pulled identically; mu1_pair = (linear mu1, nonlinear mu1)."""
     mesh = trusty.make_beam_hex_mesh(size=BAR_SIZE, res=BAR_RES)
-    V = np.asarray(mesh.vertices)
-    right = np.where(V[:, 0] > BAR_SIZE[0] - 1e-9)[0]
-    right_rest = V[right].copy()
-
     world = trusty.World(backend=backend,
                          timestep=1.0 / 60.0,
                          gravity=(0.0, 0.0, 0.0),  # isolate the tensile response
@@ -49,12 +46,16 @@ def build_world(backend: str, mu1_pair):
         material = trusty.StableFung(
             youngs_modulus=E, poisson_ratio=NU, mu1=mu1, gamma=gamma)
         body = trusty.fem.add_hex_solid(world, mesh, material, density=1000.0)
-        trusty.fem.pin_face(world, body, axis=0, coord=0.0)
-        pin = trusty.boundary_conditions.pin_to_target(
-            world, body, right.tolist(), right_rest, stiffness=1.0e8)
+        X = np.asarray(mesh.vertices)
+        trusty.constraints.add_pin(world, body, np.flatnonzero(np.abs(X[:, 0]) < 1e-6).tolist())
+        triangles = np.asarray(trusty.fem.read_surface_triangles(world, body))
+        right = np.flatnonzero(X[triangles][:, :, 0].min(axis=1) > BAR_SIZE[0] - 1e-9).tolist()
+        right_rest = X[np.unique(triangles[right])].copy()
+        pin = trusty.constraints.add_pin(
+            world, body, faces=right, targets=right_rest, stiffness=PIN_STIFFNESS)
         bars.append((f"fung  mu1={mu1:g}", body, pin))
 
-    return world, bars, right, right_rest
+    return world, bars, right_rest
 
 
 def pull_targets(step: int, right_rest: np.ndarray):
@@ -65,9 +66,8 @@ def pull_targets(step: int, right_rest: np.ndarray):
 
 
 def axial_reaction(world, pin) -> float:
-    """Axial tension the pin carries (N) = -sum of k*(x - t) over the face."""
-    f = np.asarray(trusty.boundary_conditions.pin_forces(world, pin))
-    return -float(f[:, 0].sum())
+    """Axial tension the pin carries (N): the pull of the pin along +x."""
+    return float(trusty.constraints.reaction_forces(world, pin)[:, 0].sum())
 
 
 def _register_visuals(ps, world, bars):
@@ -96,7 +96,7 @@ def _update_visuals(ps_meshes, world, bars):
 
 def run_polyscope(backend: str, mu1_pair):
     ps = init_polyscope(headless=False)
-    world, bars, _, right_rest = build_world(backend, mu1_pair)
+    world, bars, right_rest = build_world(backend, mu1_pair)
     ps_meshes = _register_visuals(ps, world, bars)
     state = {"i": 0, "playing": False}   # play starts OFF
 
@@ -106,7 +106,7 @@ def run_polyscope(backend: str, mu1_pair):
         psim.SameLine()
         if psim.Button("step") or state["playing"]:
             for _, _, pin in bars:
-                trusty.boundary_conditions.set_pin_targets(
+                trusty.constraints.set_pin_targets(
                     world, pin, pull_targets(state["i"], right_rest))
             world.step()
             state["i"] += 1
@@ -122,13 +122,13 @@ def run_polyscope(backend: str, mu1_pair):
 def run_screenshots(backend: str, n_steps: int, out_dir: Path, mu1_pair):
     ps = init_polyscope(headless=True)
     out_dir.mkdir(parents=True, exist_ok=True)
-    world, bars, _, right_rest = build_world(backend, mu1_pair)
+    world, bars, right_rest = build_world(backend, mu1_pair)
     ps_meshes = _register_visuals(ps, world, bars)
     ps.reset_camera_to_home_view()
 
     for i in range(n_steps):
         for _, _, pin in bars:
-            trusty.boundary_conditions.set_pin_targets(
+            trusty.constraints.set_pin_targets(
                 world, pin, pull_targets(i, right_rest))
         world.step()
         _update_visuals(ps_meshes, world, bars)

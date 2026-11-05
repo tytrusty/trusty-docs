@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
+from scipy.spatial.transform import Rotation
 
 import trusty
 
@@ -69,33 +70,23 @@ class Franka:
     def set_arm(self, world, q):
         """Drive the arm toward joint angles `q` (7,) (rad)."""
         for actuator, qi, q0i in zip(self.arm_actuators, q, self.q0):
-            trusty.affine.set_actuator_target(world, actuator, float(qi - q0i))
+            trusty.actuators.set_joint_target(world, actuator, float(qi - q0i))
 
     def set_gripper(self, world, width):
         """Drive the fingers toward an opening of `width` (m) between them."""
         for actuator in self.finger_actuators:
-            trusty.affine.set_actuator_target(world, actuator, 0.5 * width - self.finger0)
+            trusty.actuators.set_joint_target(world, actuator, 0.5 * width - self.finger0)
 
 
 def _transform(elem):
-    """(4, 4) from a URDF `<origin xyz rpy>`: R = Rz(yaw) Ry(pitch) Rx(roll)."""
+    """(4, 4) from a URDF `<origin xyz rpy>`."""
     T = np.eye(4)
     o = elem.find("origin")
     if o is None:
         return T
-    r, p, y = (float(v) for v in o.get("rpy", "0 0 0").split())
-    cr, sr, cp, sp, cy, sy = np.cos(r), np.sin(r), np.cos(p), np.sin(p), np.cos(y), np.sin(y)
-    T[:3, :3] = (np.array([[cy, -sy, 0], [sy, cy, 0], [0, 0, 1]])
-                 @ np.array([[cp, 0, sp], [0, 1, 0], [-sp, 0, cp]])
-                 @ np.array([[1, 0, 0], [0, cr, -sr], [0, sr, cr]]))
+    T[:3, :3] = Rotation.from_euler("xyz", [float(v) for v in o.get("rpy", "0 0 0").split()]).as_matrix()
     T[:3, 3] = [float(v) for v in o.get("xyz", "0 0 0").split()]
     return T
-
-
-def _rotation(axis, angle):
-    """Rotation by `angle` (rad) about the unit `axis`."""
-    K = np.array([[0, -axis[2], axis[1]], [axis[2], 0, -axis[0]], [-axis[1], axis[0], 0]])
-    return np.eye(3) + np.sin(angle) * K + (1.0 - np.cos(angle)) * K @ K
 
 
 def _box(size):
@@ -149,7 +140,7 @@ def build_franka(world, q0=Q_READY, fingers=True, finger0=0.03,
         if j.get("type") != "fixed":
             axis = np.array([float(v) for v in j.find("axis").get("xyz").split()])
             if j.get("type") == "revolute":
-                motion[:3, :3] = _rotation(axis, q[j.get("name")])
+                motion[:3, :3] = Rotation.from_rotvec(q[j.get("name")] * axis).as_matrix()
             else:
                 motion[:3, 3] = q[j.get("name")] * axis
         pose[child] = pose[parent] @ _transform(j) @ motion
@@ -201,7 +192,7 @@ def build_franka(world, q0=Q_READY, fingers=True, finger0=0.03,
             trusty.affine.add_joint_limit(
                 world, joint, max(lower - q[name], -ANGLE_RANGE), min(upper - q[name], ANGLE_RANGE),
                 margin=ARM_LIMIT_MARGIN, stiffness=LIMIT_STIFFNESS)
-            arm.append(trusty.affine.add_actuator(
+            arm.append(trusty.actuators.add_joint_drive(
                 world, joint, stiffness=ARM_GAINS[ARM_JOINTS.index(name)]))
         else:
             joint = trusty.affine.add_prismatic_joint(
@@ -211,7 +202,7 @@ def build_franka(world, q0=Q_READY, fingers=True, finger0=0.03,
             trusty.affine.add_joint_limit(
                 world, joint, max(lower, 5e-4) - finger0, upper - finger0, margin=finger_margin,
                 stiffness=LIMIT_STIFFNESS)
-            grip.append(trusty.affine.add_actuator(world, joint, stiffness=FINGER_GAIN))
+            grip.append(trusty.actuators.add_joint_drive(world, joint, stiffness=FINGER_GAIN))
 
     tcp = pose[HAND_LINK].copy()
     tcp[:3, 3] += TCP_OFFSET * tcp[:3, 2]

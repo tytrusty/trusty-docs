@@ -3,7 +3,7 @@
 An upper arm welded to the world and a forearm hinged to it at the elbow, with
 one line muscle running from a point on the upper arm to a point on the
 forearm. Both points sit above the hinge axis, so the muscle has a lever arm.
-There is no actuator and no gravity: the muscle is the only thing that can
+There is no joint drive and no gravity: the muscle is the only thing that can
 move the arm. Joint limits give the elbow a range of motion, as a real one
 has.
 
@@ -93,11 +93,11 @@ def build(f_max, backend, model):
     # where it pulls hardest.
     l_tendon_slack = 0.30
     l_opt = rest_length - l_tendon_slack
-    muscle = trusty.affine.add_line_muscle(
-        world, [upper, fore], points, f_max=f_max, l_opt=l_opt,
-        l_tendon_slack=l_tendon_slack, pennation=0.0, activation=0.0, model=model)
+    muscle = trusty.actuators.add_muscle(
+        world, [upper, fore], points, f_max=f_max, l_opt=l_opt, l_tendon_slack=l_tendon_slack,
+        model=model)
 
-    print(f"Two-link arm, one line muscle: f_max={f_max:.0f} N, "
+    print(f"Two-link arm, one muscle: f_max={f_max:.0f} N, "
           f"rest path {rest_length:.3f} m (l_opt {l_opt:.3f}, "
           f"tendon {l_tendon_slack:.2f}). Elbow range "
           f"[{np.rad2deg(ELBOW_LO):.0f}, {np.rad2deg(ELBOW_HI):.0f}] deg.")
@@ -117,12 +117,12 @@ def elbow_angle(world, fore):
 
 def settle(world, muscle, fore, activation, steps):
     """Hold `activation` for `steps` steps and return the settled state."""
-    trusty.affine.set_muscle_activation(world, muscle, activation)
+    trusty.actuators.set_muscle_activation(world, muscle, activation)
     for _ in range(steps):
         world.step()
     return (elbow_angle(world, fore),
-            trusty.affine.muscle_length(world, muscle),   # m
-            trusty.affine.muscle_force(world, muscle))    # N
+            trusty.actuators.muscle_length(world, muscle),   # m
+            trusty.actuators.muscle_tension(world, muscle))    # N
 
 
 def run_headless(world, muscle, fore, steps):
@@ -167,7 +167,7 @@ def run_polyscope(world, muscle, upper, fore, steps):
         m.set_color((0.75, 0.72, 0.68))
         meshes.append((body, m))
 
-    path = np.asarray(trusty.affine.muscle_path(world, muscle))
+    path = np.asarray(trusty.actuators.muscle_points(world, muscle))
     edges = np.array([[i, i + 1] for i in range(len(path) - 1)], dtype=np.int64)
     muscle_curve = ps.register_curve_network("muscle", path, edges)
     muscle_curve.set_radius(0.02, relative=False)
@@ -180,16 +180,16 @@ def run_polyscope(world, muscle, upper, fore, steps):
             "activation", state["activation"], v_min=0.0, v_max=1.0)
         _, state["playing"] = psim.Checkbox("play", state["playing"])
         if state["playing"] or changed:
-            trusty.affine.set_muscle_activation(world, muscle, state["activation"])
+            trusty.actuators.set_muscle_activation(world, muscle, state["activation"])
             world.step()
             for body, m in meshes:
                 m.update_vertex_positions(
                     np.asarray(trusty.affine.surface(world, body)[0]))
             muscle_curve.update_node_positions(
-                np.asarray(trusty.affine.muscle_path(world, muscle)))
+                np.asarray(trusty.actuators.muscle_points(world, muscle)))
         psim.Text(f"elbow    {np.rad2deg(elbow_angle(world, fore)):+7.2f} deg")
-        psim.Text(f"length   {trusty.affine.muscle_length(world, muscle):7.4f} m")
-        psim.Text(f"tension  {trusty.affine.muscle_force(world, muscle):7.2f} N")
+        psim.Text(f"length   {trusty.actuators.muscle_length(world, muscle):7.4f} m")
+        psim.Text(f"tension  {trusty.actuators.muscle_tension(world, muscle):7.2f} N")
 
     ps.set_user_callback(callback)
     ps.show()
@@ -209,8 +209,8 @@ def main():
     p.add_argument("--no-viewer", action="store_true")
     args = p.parse_args()
 
-    model = {"hill": trusty.affine.MuscleModel.Hill,
-             "polynomial": trusty.affine.MuscleModel.Polynomial}[args.muscle_model]
+    model = {"hill": trusty.actuators.MuscleModel.Hill,
+             "polynomial": trusty.actuators.MuscleModel.Polynomial}[args.muscle_model]
 
     world, muscle, upper, fore = build(args.f_max, args.backend, model)
     if args.no_viewer:

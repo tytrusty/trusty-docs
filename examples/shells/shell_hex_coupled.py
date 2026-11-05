@@ -63,7 +63,8 @@ def build_world(backend: str = "auto"):
                              time_stepping="bdf2")
     trusty.contact.enable(world, trusty.contact.Config(kappa=1.0e6))
     beam      = trusty.fem.add_hex_solid(world, beam_mesh, soft_mat, density=500.0)
-    trusty.fem.pin_face(world, beam, axis=0, coord=0.0)
+    X = np.asarray(beam_mesh.vertices)
+    trusty.constraints.add_pin(world, beam, np.flatnonzero(np.abs(X[:, 0]) < 1e-6).tolist())
 
     V_sh, F_sh = make_square_sheet(SHEET_SIDE, SHEET_RES,
                                    *SHEET_ORIGIN_XY, SHEET_Z)
@@ -73,7 +74,8 @@ def build_world(backend: str = "auto"):
     sh_cfg.thickness      = 5.0e-4
     sh_cfg.density        = 7.8e3
     sheet = trusty.shells.add_shell(world, V_sh, F_sh, sh_cfg)
-    trusty.shells.pin_face(world, sheet, axis=0, coord=SHEET_ORIGIN_XY[0])
+    trusty.constraints.add_pin(
+        world, sheet, np.flatnonzero(np.abs(V_sh[:, 0] - SHEET_ORIGIN_XY[0]) < 1e-6).tolist())
     return world, beam, sheet
 
 

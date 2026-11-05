@@ -2,7 +2,7 @@
 
 A grounded affine "upper-arm" and a hinged affine "forearm" share a revolute
 joint; a subspace muscle beam spans the hinge with its two ends pinned to the
-bones (`boundary_conditions.attach`). The muscle's basis is built by
+bones (`constraints.add_pin` with a stiffness). The muscle's basis is built by
 `build_basis.build_skinning_eigenmodes` -- a rotation-equivariant basis whose scalar weight fields are *fiber-aware* (the eigenproblem folds in the
 muscle operator, and a CURVED per-element fiber field makes the weights follow
 the curve). Contracting the muscle flexes the forearm.
@@ -72,7 +72,7 @@ def build_world(modes: int, muscle_stiffness: float, fiber_angle: float,
     # exactly rather than only approximated by the handles.
     pc = trusty.World()
     pc_body = trusty.fem.add_hex_solid(pc, beam, material, density=1000.0)
-    trusty.subspace.add_muscle(pc, pc_body, fiber, muscle_stiffness)
+    trusty.actuators.add_fiber_muscle(pc, pc_body, fiber, muscle_stiffness)
     builder = (bb.build_activated_skinning_eigenmodes if activated
                else bb.build_skinning_eigenmodes)
     basis = builder(world=pc, rest_positions=rest, num_handles=modes)
@@ -93,27 +93,28 @@ def build_world(modes: int, muscle_stiffness: float, fiber_angle: float,
 
     muscle = trusty.subspace.add_hex_body(
         world, beam, material, density=1000.0, basis=basis)
-    mus = trusty.subspace.add_muscle(world, muscle, fiber, muscle_stiffness)
+    mus = trusty.actuators.add_fiber_muscle(world, muscle, fiber, muscle_stiffness)
 
     base_end = [int(i) for i in np.where(rest[:, 0] < 0.1)[0]]
     fore_end = [int(i) for i in np.where(rest[:, 0] > 0.7)[0]]
-    trusty.boundary_conditions.attach(world, muscle, base_end, base)
-    trusty.boundary_conditions.attach(world, muscle, fore_end, forearm)
+    pin_stiffness = 1e6
+    trusty.constraints.add_pin(world, muscle, base_end, to=base, stiffness=pin_stiffness)
+    trusty.constraints.add_pin(world, muscle, fore_end, to=forearm, stiffness=pin_stiffness)
 
     return world, muscle, mus, basis, rest, hexes, fiber, base, forearm
 
 
-def actuation_at(step, ramp, amp):
-    return amp * min(1.0, step / ramp)
+def activation_at(step: int, ramp: int) -> float:
+    return min(1.0, step / ramp)
 
 
-def run_headless(world, mus, forearm, steps, ramp, amp):
+def run_headless(world, mus, forearm, steps, ramp):
     for _ in range(5):
         world.step()
     rest_fore = np.asarray(trusty.affine.surface(world, forearm)[0]).copy()
 
     for s in range(1, steps + 1):
-        trusty.subspace.set_actuation(world, mus, actuation_at(s, ramp, amp))
+        trusty.actuators.set_muscle_activation(world, mus, activation_at(s, ramp))
         world.step()
 
     fore = np.asarray(trusty.affine.surface(world, forearm)[0])
@@ -124,7 +125,7 @@ def run_headless(world, mus, forearm, steps, ramp, amp):
 
 
 def run_polyscope(world, muscle, mus, basis, rest, hexes, fiber, base,
-                  forearm, steps, ramp, amp):
+                  forearm, steps, ramp):
     import polyscope as ps
     import polyscope.imgui as psim
 
@@ -154,15 +155,15 @@ def run_polyscope(world, muscle, mus, basis, rest, hexes, fiber, base,
         _, state["go"] = psim.Checkbox("simulate", state["go"])
         if state["go"] and state["i"] < steps:
             state["i"] += 1
-            a = actuation_at(state["i"], ramp, amp)
-            trusty.subspace.set_actuation(world, mus, a)
+            a = activation_at(state["i"], ramp)
+            trusty.actuators.set_muscle_activation(world, mus, a)
             world.step()
             for bone, m in meshes:
                 m.update_vertex_positions(
                     np.asarray(trusty.affine.surface(world, bone)[0]))
             mverts.update_vertex_positions(
                 np.asarray(trusty.subspace.deformed_positions(world, body=muscle)))
-            psim.Text(f"step {state['i']}/{steps}   actuation = {a:.2f}")
+            psim.Text(f"step {state['i']}/{steps}   activation = {a:.2f}")
         psim.TextWrapped(
             "Muscle colored by its fiber-aware skinning weights; arrows are the "
             "curved fiber field. Check 'simulate' to contract it and flex the joint.")
@@ -175,20 +176,17 @@ def main():
     trusty.check_capabilities("subspace", "affine")
 
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    # Defaults to cpu: the stitch is not yet supported on the accelerate
-    # backend, so 'auto' on a Mac raises.
     p.add_argument("--backend", choices=["auto", "cpu", "cuda", "accelerate"],
                    default="cpu",
                    help="solver backend (default: cpu); 'accelerate' uses "
                         "Apple's sparse solver")
     p.add_argument("--modes", type=int, default=6)
-    p.add_argument("--muscle-stiffness", type=float, default=2e5)
+    p.add_argument("--muscle-stiffness", type=float, default=6e5)
     p.add_argument("--fiber-angle", type=float, default=np.pi / 4,
                    help="curved-fiber sweep angle (rad), x->z along the beam")
     p.add_argument("--activated", action="store_true",
                    help="append the muscle's static contraction shape as an "
                         "extra modal column (build_activated_skinning_eigenmodes)")
-    p.add_argument("--amp", type=float, default=3.0)
     p.add_argument("--ramp", type=int, default=60)
     p.add_argument("--steps", type=int, default=120)
     p.add_argument("--no-viewer", action="store_true")
@@ -201,10 +199,10 @@ def main():
         args.backend)
 
     if args.no_viewer:
-        run_headless(world, mus, forearm, args.steps, args.ramp, args.amp)
+        run_headless(world, mus, forearm, args.steps, args.ramp)
     else:
         run_polyscope(world, muscle, mus, basis, rest, hexes, fiber, base, forearm,
-                      args.steps, args.ramp, args.amp)
+                      args.steps, args.ramp)
 
 
 if __name__ == "__main__":
