@@ -2,11 +2,11 @@
 # use.
 [project]
 name = "trusty-sim-examples"
-version = "0.1.0a9"
+version = "0.1.0a10"
 description = "Examples for trusty-sim"
 requires-python = ">=3.11"
 dependencies = [
-    "trusty-sim==0.1.0a9",
+    "trusty-sim==0.1.0a10",
     "numpy>=1.26",
     "polyscope",
     "scipy",
