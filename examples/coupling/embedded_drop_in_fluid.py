@@ -61,7 +61,7 @@ YOUNGS        = 4e4
 SOLID_DENSITY = 1000.0
 # Voxel-hex element order: Linear (Q1), Quadratic (Q2), or
 # QuadraticSerendipity. Quadratic orders disable the voxel-hex overlay
-# (no linear hex mesh to read back); only the prolongation surface renders.
+# (no linear hex mesh to read back); only the embedded surface renders.
 ELEMENT_ORDER = trusty.fem.ElementOrder.Linear
 RESCALE_TO    = 0.5           # None ⇒ keep mesh's native scale
 # Pre-voxelization rotation applied to a loaded mesh, as

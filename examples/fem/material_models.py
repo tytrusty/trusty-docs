@@ -15,10 +15,11 @@ comparison rather than a snapshot of a swinging transient:
                                  (``fung_bar_pull.py`` isolates that effect)
     corotational       0.701 m   linear elasticity in the rotated frame
     neohookean_bw      0.702 m   log(J) energy; stiff near inversion
+    hencky             0.707 m   quadratic in the log strain
     stable_neohookean  0.737 m   the default; inversion-safe
     arap               0.766 m   shear only, no volume term, so it also thins
 
-``QuadraticVolume`` is the sixth model, and the default row leaves it out.
+``QuadraticVolume`` is volumetric-only, and the default row leaves it out.
 Its energy is volume only, with no shear resistance at all, so a cantilever
 of it is a mechanism: it falls a steady ~0.6 m per step. It exists to be
 composed -- it is the law MPM bodies run. ``--models ... quadratic_volume``
@@ -50,9 +51,9 @@ E, NU     = 1.0e6, 0.3
 DENSITY   = 1000.0
 GAP       = 0.2      # y offset between neighbouring beams (render only)
 
-# Every model the FEM path supports, at the same E/nu. Each is its own class
-# taking its own parameters, so StableFung states the hardening pair the others
-# have no equivalent of.
+# Every elastic model the FEM path supports, at the same E/nu. Each is its own
+# class taking its own parameters, so StableFung states the hardening pair the
+# others have no equivalent of.
 MODELS = {
     "stable_neohookean": lambda: trusty.StableNeoHookean(
                              youngs_modulus=E, poisson_ratio=NU),
@@ -66,6 +67,8 @@ MODELS = {
     "arap":              lambda: trusty.ARAP(
                              youngs_modulus=E, poisson_ratio=NU),
     "quadratic_volume":  lambda: trusty.QuadraticVolume(
+                             youngs_modulus=E, poisson_ratio=NU),
+    "hencky":            lambda: trusty.Hencky(
                              youngs_modulus=E, poisson_ratio=NU),
 }
 

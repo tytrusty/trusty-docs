@@ -23,6 +23,7 @@ Usage:
     python examples/affine/articulation.py                       # polyscope
     python examples/affine/articulation.py --no-viewer --grid 5,6,3
     python examples/affine/articulation.py --urdf path/to.urdf
+    python examples/affine/articulation.py --gravity 9.81       # MuJoCo's g
 """
 
 from __future__ import annotations
@@ -265,7 +266,7 @@ def build(urdf_path, gravity, backend, actuate, contact, grid, broadphase):
 
     world = trusty.World(backend=backend,
                          timestep=0.01,
-                         gravity=(0.0, 0.0, -9.81) if gravity else (0.0, 0.0, 0.0),
+                         gravity=(0.0, 0.0, -gravity),
                          newton=trusty.NewtonConfig(max_iters=200),
                          time_stepping="bdf2")
     if contact:
@@ -365,7 +366,7 @@ def build(urdf_path, gravity, backend, actuate, contact, grid, broadphase):
 
     print(f"Built articulation: {len(links)} links, {len(joints)} joints, "
           f"{len(actuators)} actuators, {n_balls} balls "
-          f"(gravity {'on' if gravity else 'off'}, contact {'on' if contact else 'off'}).")
+          f"(gravity {gravity:g} m/s^2, contact {'on' if contact else 'off'}).")
     return world, actuators, render
 
 
@@ -453,8 +454,9 @@ def main():
     p.add_argument("--backend", choices=["auto", "cpu", "accelerate", "cuda"], default="auto")
     p.add_argument("--grid", default="4,6,3",
                    help="ball-pit grid 'nx,ny,nz' dropped onto the robot")
-    p.add_argument("--no-gravity", action="store_true",
-                   help="turn gravity off (mostly useful with --no-contact)")
+    p.add_argument("--gravity", type=float, default=trusty.constants.standard_gravity,
+                   help="gravity magnitude (m/s^2); 9.81 matches MuJoCo's default for a "
+                        "side-by-side, 0 turns it off (mostly useful with --no-contact)")
     p.add_argument("--no-actuators", action="store_true")
     p.add_argument("--no-contact", action="store_true",
                    help="turn contact off (no box, no balls)")
@@ -466,7 +468,7 @@ def main():
     args = p.parse_args()
 
     grid = tuple(int(v) for v in args.grid.split(","))
-    world, actuators, render = build(args.urdf, not args.no_gravity, args.backend,
+    world, actuators, render = build(args.urdf, args.gravity, args.backend,
                                    not args.no_actuators, not args.no_contact,
                                    grid, args.broadphase)
     if args.no_viewer:

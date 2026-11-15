@@ -63,7 +63,7 @@ def measure(world, body, pin, mesh, top):
 
 
 def weight():
-    return DENSITY * float(np.prod(SIZE)) * 9.81
+    return DENSITY * float(np.prod(SIZE)) * trusty.constants.standard_gravity
 
 
 def run_headless(backend):

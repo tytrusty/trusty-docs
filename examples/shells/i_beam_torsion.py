@@ -95,7 +95,7 @@ def build(backend: str = "auto"):
     push = TORQUE / DEPTH / (CELL * FLANGE_WIDTH)      # Pa
     for name, sign in (("top", -1.0), ("bottom", 1.0)):
         faces = tips[name]
-        trusty.loads.add_surface_load(
+        trusty.loads.add_traction_load(
             world, beam, faces, np.tile([0.0, sign * push, 0.0], (len(faces), 1)))
     return world, beam, V, F
 

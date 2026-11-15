@@ -256,7 +256,7 @@ def main():
     )
 
     # Quadratic embedded bodies have no linear voxel-hex mesh to read back;
-    # only the prolongation surface renders.
+    # only the embedded surface renders.
     show_hexes = not args.no_hexes
     if show_hexes and order != ORDER.Linear:
         print("[viewer] hex overlay unavailable for quadratic elements; "

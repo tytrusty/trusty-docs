@@ -1,19 +1,19 @@
-"""Surface load: a bar clamped at one end and pulled by a traction on the other.
+"""Traction load: a bar clamped at one end and pulled by a traction on the other.
 
 A hex (or tet) bar is clamped on its x = 0 face and carries a traction (force
 per unit area, Pa) on its x = 1 end face. The traction is a *dead load*: it
 keeps its world direction and acts on the faces' rest area, like gravity acts
 on the body's mass.
 
-`add_surface_load` puts the load on the end faces, starting at zero, and
+`add_traction_load` puts the load on the end faces, starting at zero, and
 returns a handle to it. The run ramps the load up to its full value with
 `set_tractions` on that handle, stretching the bar a little further each step. Each step solves for static equilibrium (no
 inertia) with gravity off, so the stretch is the load's doing alone.
 
 Usage:
-    python examples/loads/fem_surface_load.py              # polyscope
-    python examples/loads/fem_surface_load.py --no-viewer  # print the stretch
-    python examples/loads/fem_surface_load.py --element tet
+    python examples/loads/fem_traction_load.py              # polyscope
+    python examples/loads/fem_traction_load.py --no-viewer  # print the stretch
+    python examples/loads/fem_traction_load.py --element tet
 """
 
 from __future__ import annotations
@@ -59,7 +59,7 @@ def build_world(backend: str = "auto", element: str = "hex"):
     trusty.constraints.add_pin(world, body, clamp)
 
     load_faces = end_faces(world, body, x=BAR_SIZE[0])   # triangles on the x = 1 end
-    load = trusty.loads.add_surface_load(
+    load = trusty.loads.add_traction_load(
         world, body, load_faces, np.zeros((len(load_faces), 3)))  # Pa, one row per face
     return world, body, load, mesh
 

@@ -17,7 +17,7 @@ between the cap and where it started.
 
 Readouts come back on the *input* surface, not the hex grid: strain energy
 density is computed per node and mapped onto the input surface with
-`embedded.prolong_nodal_field`.
+`embedded.interpolate_nodal_field`.
 
 Usage:
     python examples/embedded/interference_fit.py
@@ -184,7 +184,7 @@ def surface_energy(world, body):
     nodal = trusty.fem.read_strain_energy_density(world, body,
                                                   unit_material=True)
     # ... interpolated to one value per vertex of the input surface.
-    return trusty.embedded.prolong_nodal_field(world, body, nodal)
+    return trusty.embedded.interpolate_nodal_field(world, body, nodal)
 
 
 def fit_radii(world, core, sleeve):
