@@ -25,13 +25,25 @@
         <loc>https://tytrusty.github.io/trusty-docs/examples/franka_reach_pick/</loc>
       </url>
       <url>
+        <loc>https://tytrusty.github.io/trusty-docs/examples/metal_forming/</loc>
+      </url>
+      <url>
         <loc>https://tytrusty.github.io/trusty-docs/examples/pneunet/</loc>
       </url>
       <url>
         <loc>https://tytrusty.github.io/trusty-docs/examples/trusty_logo/</loc>
       </url>
       <url>
+        <loc>https://tytrusty.github.io/trusty-docs/getting_started/first_simulation/</loc>
+      </url>
+      <url>
         <loc>https://tytrusty.github.io/trusty-docs/getting_started/install/</loc>
+      </url>
+      <url>
+        <loc>https://tytrusty.github.io/trusty-docs/guides/checkpoints/</loc>
+      </url>
+      <url>
+        <loc>https://tytrusty.github.io/trusty-docs/guides/structural_edits/</loc>
       </url>
       <url>
         <loc>https://tytrusty.github.io/trusty-docs/license/</loc>
