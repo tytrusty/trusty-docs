@@ -1,4 +1,6 @@
 
+
+
 <!doctype html>
 <html lang="en" class="no-js">
   <head>
@@ -15,6 +17,7 @@
       
       
       
+      
         <link rel="next" href="./getting_started/install/">
       
       
@@ -22,7 +25,7 @@
       
       
       <link rel="icon" href="./assets/images/favicon.png">
-      <meta name="generator" content="zensical-0.1.1">
+      <meta name="generator" content="zensical-0.1.3">
     
     
       
@@ -33,12 +36,13 @@
       
         
       
-      <link rel="stylesheet" href="./assets/stylesheets/modern/main.ebb7f775.min.css">
+      <link rel="stylesheet" href="./assets/stylesheets/modern/main.e2cf241e.min.css">
       
         
           
         
         <link rel="stylesheet" href="./assets/stylesheets/modern/palette.b60ce83d.min.css">
+      
       
       
 
@@ -267,12 +271,14 @@
       
         
       
+        
+      
     
     
     
     
       <li class="md-tabs__item">
-        <a href="./guides/checkpoints/" class="md-tabs__link">
+        <a href="./guides/joints/" class="md-tabs__link">
           
   
   Guides
@@ -293,6 +299,12 @@
       
         
           
+        
+      
+        
+      
+        
+      
         
       
         
@@ -324,6 +336,8 @@
   
     
       
+      
+        
       
         
       
@@ -727,6 +741,8 @@
       
         
       
+        
+      
     
     
     
@@ -770,6 +786,33 @@
 
             </label>
             <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./guides/joints/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Joints
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
               
                 
                   
@@ -844,6 +887,12 @@
       
         
           
+        
+      
+        
+      
+        
+      
         
       
         
@@ -965,6 +1014,87 @@
   
   
   
+    <li class="md-nav__item">
+      <a href="./examples/earthquake_collapse/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Building collapse
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./examples/strain_wave_gear/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Strain-wave gear
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./examples/bumper_crash/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Bumper crash
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
     
     
       
@@ -995,10 +1125,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_4" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_7" >
         
           
-          <label class="md-nav__link" for="__nav_4_4" id="__nav_4_4_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_4_7" id="__nav_4_7_label" tabindex="0">
             
   
   
@@ -1016,8 +1146,8 @@
           </label>
         
         
-          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_4_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_4_4">
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_7_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4_7">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -1263,6 +1393,8 @@
       
         
       
+        
+      
     
     
     
@@ -1322,6 +1454,33 @@
     
   
   Solids
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./modules/materials/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Material models
 
     
   </span>
@@ -2194,36 +2353,61 @@ grid, all squeezed together by elastic rods.
 your build, see <a href="getting_started/install/">Install</a>. Then run a cantilever
 beam sagging under gravity in your <a href="getting_started/first_simulation/">first simulation</a>.</p>
 <h2 id="gallery">Gallery<a class="headerlink" href="#gallery" title="Permanent link">&para;</a></h2>
-<video class="shot" muted loop playsinline controls preload="metadata"
-       poster="assets/video/robotics_franka_finray_grasp.jpg" aria-label="A robot hand lowers two triangular frame fingers around a ball, squeezes until they wrap it and lifts it off the table">
-  <source src="assets/video/robotics_franka_finray_grasp.webm" type="video/webm">
-  <source src="assets/video/robotics_franka_finray_grasp.mp4" type="video/mp4">
-</video>
-
-<p class="caption"><em>Soft Fin Ray fingers</em> on a rigid Franka hand pick up a ball. Each finger is a
-reduced body whose floating frame moves with the hand while 12 modes bend it
-around the ball. <a href="examples/finray/#on-the-franka-hand">See the code →</a></p>
 <div class="grid cards gallery featured">
 <ul>
 <li>
-<p><a href="examples/franka_cloth_pour/#pouring-water"><img alt="A Franka arm pouring water from one glass into another" src="assets/img/gallery_pour.jpg" /></a></p>
+<p><video class="shot" muted playsinline preload="metadata"
+           poster="assets/video/fem_square_tube_twist.jpg" aria-label="A square steel tube twisted and bent into an arc between two grips, keeping its shape when one grip lets go">
+      <source src="assets/video/fem_square_tube_twist.webm" type="video/webm">
+      <source src="assets/video/fem_square_tube_twist.mp4" type="video/mp4">
+    </video></p>
+<p><strong><a href="examples/metal_forming/">Twisting a steel tube</a></strong></p>
+<p>Plastic twist and bend that stay after release.</p>
+</li>
+<li>
+<p><video class="shot" muted playsinline preload="metadata"
+           poster="assets/video/robotics_franka_finray_grasp.jpg" aria-label="A robot hand lowers two triangular frame fingers around a ball, squeezes until they wrap it, lifts it off the table and carries it sideways">
+      <source src="assets/video/robotics_franka_finray_grasp.webm" type="video/webm">
+      <source src="assets/video/robotics_franka_finray_grasp.mp4" type="video/mp4">
+    </video></p>
+<p><strong><a href="examples/finray/#on-the-franka-hand">Fin Ray gripper</a></strong></p>
+<p>Soft frame fingers on a Franka hand carrying a ball.</p>
+</li>
+<li>
+<p><video class="shot" muted playsinline preload="metadata"
+           poster="assets/video/structures_shake_table_collapse.jpg" aria-label="A four-story steel building on a shake table: the first story sways, its columns buckle at the base, and the three stories above come down onto them">
+      <source src="assets/video/structures_shake_table_collapse.webm" type="video/webm">
+      <source src="assets/video/structures_shake_table_collapse.mp4" type="video/mp4">
+    </video></p>
+<p><strong><a href="examples/earthquake_collapse/">Building collapse</a></strong></p>
+<p>A steel frame shaken past its limit.</p>
+</li>
+<li>
+<p><video class="shot" muted playsinline preload="metadata"
+           poster="assets/video/coupling_strain_wave_gear.jpg" aria-label="A strain-wave gear on a bench: a motor turns an elliptical cam inside a thin toothed steel cup that meshes with a fixed ring, and a rod on the gear's output slowly lifts a weight plate swinging on a hook">
+      <source src="assets/video/coupling_strain_wave_gear.webm" type="video/webm">
+      <source src="assets/video/coupling_strain_wave_gear.mp4" type="video/mp4">
+    </video></p>
+<p><strong><a href="examples/strain_wave_gear/">Strain-wave gear</a></strong></p>
+<p>A flexing steel cup turning a 30:1 reduction.</p>
+</li>
+<li>
+<p><video class="shot" muted playsinline preload="metadata"
+           poster="assets/video/robotics_franka_pour.jpg" aria-label="A robot arm lifts a cup of water, tips it over a second cup so the water pours out, and sets it back down">
+      <source src="assets/video/robotics_franka_pour.webm" type="video/webm">
+      <source src="assets/video/robotics_franka_pour.mp4" type="video/mp4">
+    </video></p>
 <p><strong><a href="examples/franka_cloth_pour/#pouring-water">Pouring water</a></strong></p>
 <p>A rigid arm and cup coupled to MPM water.</p>
 </li>
 <li>
-<p><a href="examples/franka_cloth_pour/#folding-a-towel"><img alt="A Franka arm folding a towel on a table" src="assets/img/gallery_cloth_fold.jpg" /></a></p>
-<p><strong><a href="examples/franka_cloth_pour/#folding-a-towel">Folding a towel</a></strong></p>
-<p>A shell towel pinched by the gripper pads.</p>
-</li>
-<li>
-<p><a href="examples/franka_reach_pick/#picking-up-cubes"><img alt="A Franka arm stacking three cubes" src="assets/img/gallery_pick_place.jpg" /></a></p>
-<p><strong><a href="examples/franka_reach_pick/#picking-up-cubes">Stacking cubes</a></strong></p>
-<p>Task-space control and frictional grasping.</p>
-</li>
-<li>
-<p><a href="examples/pneunet/#a-gripper-on-a-turning-hub"><img alt="Two inflated silicone fingers curling under a hub" src="assets/img/gallery_pneunet_gripper.jpg" /></a></p>
-<p><strong><a href="examples/pneunet/#a-gripper-on-a-turning-hub">PneuNet gripper</a></strong></p>
-<p>Pressure cavities in soft fingers on a rigid hub.</p>
+<p><video class="shot" muted playsinline preload="metadata"
+           poster="assets/video/fem_bumper_crash.jpg" aria-label="A car's bumper beam and crash boxes drive into an angled barrier that covers part of the front: the crash box behind it folds up in steel plastic folds, shown again in a close-up">
+      <source src="assets/video/fem_bumper_crash.webm" type="video/webm">
+      <source src="assets/video/fem_bumper_crash.mp4" type="video/mp4">
+    </video></p>
+<p><strong><a href="examples/bumper_crash/">Bumper crash</a></strong></p>
+<p>A steel crash box folding against a barrier.</p>
 </li>
 </ul>
 </div>
@@ -2233,9 +2417,9 @@ around the ball. <a href="examples/finray/#on-the-franka-hand">See the code →<
 <ul>
 <li>
 <p><video class="shot" muted loop playsinline preload="metadata"
-           poster="assets/video/fem_square_tube_twist.jpg" aria-label="A square steel tube twisted and bent into an arc between two grips, keeping its shape when one grip lets go">
-      <source src="assets/video/fem_square_tube_twist.webm" type="video/webm">
-      <source src="assets/video/fem_square_tube_twist.mp4" type="video/mp4">
+           poster="assets/video/contact_beam_drop.jpg" aria-label="A beam falling onto a floor, landing and settling">
+      <source src="assets/video/contact_beam_drop.webm" type="video/webm">
+      <source src="assets/video/contact_beam_drop.mp4" type="video/mp4">
     </video></p>
 <p><strong><a href="modules/solids/">Solids</a></strong></p>
 <p>Hex and tet meshes, linear and quadratic elements, hyperelastic and plastic materials.</p>
@@ -2320,7 +2504,7 @@ around the ball. <a href="examples/finray/#on-the-franka-hand">See the code →<
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nc">@software</span><span class="p">{</span><span class="nl">trusty_sim</span><span class="p">,</span>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span><span class="na">author</span><span class="w">  </span><span class="p">=</span><span class="w"> </span><span class="s">{Trusty, Ty}</span><span class="p">,</span>
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">  </span><span class="na">title</span><span class="w">   </span><span class="p">=</span><span class="w"> </span><span class="s">{trusty-sim}</span><span class="p">,</span>
-<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">  </span><span class="na">version</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s">{0.1.0a11}</span><span class="p">,</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">  </span><span class="na">version</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s">{0.1.0a12}</span><span class="p">,</span>
 <a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">  </span><span class="na">year</span><span class="w">    </span><span class="p">=</span><span class="w"> </span><span class="s">{2026}</span><span class="p">,</span>
 <a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">  </span><span class="na">url</span><span class="w">     </span><span class="p">=</span><span class="w"> </span><span class="s">{https://tytrusty.github.io/trusty-docs/}</span>
 <a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="p">}</span>
@@ -2398,9 +2582,14 @@ around the ball. <a href="examples/finray/#on-the-franka-hand">See the code →<
       <script id="__config" type="application/json">{"annotate":null,"base":".","features":["navigation.tabs","navigation.sections","navigation.top","navigation.indexes","content.code.copy","content.tabs.link","search.highlight"],"redirect":null,"search":"./assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
     
     
-      <script src="./assets/javascripts/bundle.3cb411a8.min.js"></script>
+      <script src="./assets/javascripts/bundle.9e76c64c.min.js"></script>
+      
       
         <script src="./javascripts/videos.js"></script>
+      
+        <script src="./javascripts/mathjax.js"></script>
+      
+        <script src="https://unpkg.com/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
       
     
   </body>

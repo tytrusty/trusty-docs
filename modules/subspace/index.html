@@ -1,4 +1,6 @@
 
+
+
 <!doctype html>
 <html lang="en" class="no-js">
   <head>
@@ -14,6 +16,7 @@
       
       
       
+      
         <link rel="prev" href="../mpm/">
       
       
@@ -24,7 +27,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="zensical-0.1.1">
+      <meta name="generator" content="zensical-0.1.3">
     
     
       
@@ -35,12 +38,13 @@
       
         
       
-      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.ebb7f775.min.css">
+      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.e2cf241e.min.css">
       
         
           
         
         <link rel="stylesheet" href="../../assets/stylesheets/modern/palette.b60ce83d.min.css">
+      
       
       
 
@@ -267,12 +271,14 @@
       
         
       
+        
+      
     
     
     
     
       <li class="md-tabs__item">
-        <a href="../../guides/checkpoints/" class="md-tabs__link">
+        <a href="../../guides/joints/" class="md-tabs__link">
           
   
   Guides
@@ -293,6 +299,12 @@
       
         
           
+        
+      
+        
+      
+        
+      
         
       
         
@@ -326,6 +338,8 @@
   
     
       
+      
+        
       
         
       
@@ -636,6 +650,8 @@
       
         
       
+        
+      
     
     
     
@@ -679,6 +695,33 @@
 
             </label>
             <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/joints/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Joints
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
               
                 
                   
@@ -753,6 +796,12 @@
       
         
           
+        
+      
+        
+      
+        
+      
         
       
         
@@ -874,6 +923,87 @@
   
   
   
+    <li class="md-nav__item">
+      <a href="../../examples/earthquake_collapse/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Building collapse
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/strain_wave_gear/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Strain-wave gear
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/bumper_crash/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Bumper crash
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
     
     
       
@@ -904,10 +1034,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_4" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_7" >
         
           
-          <label class="md-nav__link" for="__nav_4_4" id="__nav_4_4_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_4_7" id="__nav_4_7_label" tabindex="0">
             
   
   
@@ -925,8 +1055,8 @@
           </label>
         
         
-          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_4_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_4_4">
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_7_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4_7">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -1174,6 +1304,8 @@
       
         
       
+        
+      
     
     
     
@@ -1236,6 +1368,33 @@
     
   
   Solids
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../materials/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Material models
 
     
   </span>
@@ -2419,7 +2578,7 @@ which works with <code>world.step()</code> like any other.</p>
 </tr>
 <tr>
 <td><code>material</code></td>
-<td>any <a href="../solids/#materials">solid material</a></td>
+<td>any <a href="../materials/">material model</a> but <code>HenckyVonMises</code></td>
 </tr>
 <tr>
 <td><code>density</code></td>
@@ -2553,7 +2712,7 @@ so the runtime body needs no pin of its own. See <a href="#pins">Pins</a>.</p>
 <a id="__codelineno-1-112" name="__codelineno-1-112" href="#__codelineno-1-112"></a>    <span class="n">ps</span> <span class="o">=</span> <span class="n">init_polyscope</span><span class="p">(</span><span class="n">headless</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 <a id="__codelineno-1-113" name="__codelineno-1-113" href="#__codelineno-1-113"></a>    <span class="n">mesh</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">make_beam</span><span class="p">()</span>
 <a id="__codelineno-1-114" name="__codelineno-1-114" href="#__codelineno-1-114"></a>    <span class="n">ps_mesh</span> <span class="o">=</span> <span class="n">ps</span><span class="o">.</span><span class="n">register_volume_mesh</span><span class="p">(</span>
-<a id="__codelineno-1-115" name="__codelineno-1-115" href="#__codelineno-1-115"></a>        <span class="s2">"beam"</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">mesh</span><span class="o">.</span><span class="n">vertices</span><span class="p">),</span> <span class="n">hexes</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">mesh</span><span class="o">.</span><span class="n">hexes</span><span class="p">))</span>
+<a id="__codelineno-1-115" name="__codelineno-1-115" href="#__codelineno-1-115"></a>        <span class="s2">"beam"</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">mesh</span><span class="o">.</span><span class="n">vertices</span><span class="p">),</span> <span class="n">hexes</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">mesh</span><span class="o">.</span><span class="n">elements</span><span class="p">))</span>
 <a id="__codelineno-1-116" name="__codelineno-1-116" href="#__codelineno-1-116"></a>    <span class="n">ps_mesh</span><span class="o">.</span><span class="n">set_edge_width</span><span class="p">(</span><span class="mf">1.0</span><span class="p">)</span>
 <a id="__codelineno-1-117" name="__codelineno-1-117" href="#__codelineno-1-117"></a>    <span class="n">state</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"i"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span> <span class="s2">"simulate"</span><span class="p">:</span> <span class="kc">False</span><span class="p">}</span>
 <a id="__codelineno-1-118" name="__codelineno-1-118" href="#__codelineno-1-118"></a>
@@ -2595,22 +2754,19 @@ so the runtime body needs no pin of its own. See <a href="#pins">Pins</a>.</p>
 <a id="__codelineno-1-154" name="__codelineno-1-154" href="#__codelineno-1-154"></a>                   <span class="n">help</span><span class="o">=</span><span class="s2">"run headless and print the tip sag"</span><span class="p">)</span>
 <a id="__codelineno-1-155" name="__codelineno-1-155" href="#__codelineno-1-155"></a>    <span class="n">args</span> <span class="o">=</span> <span class="n">p</span><span class="o">.</span><span class="n">parse_args</span><span class="p">()</span>
 <a id="__codelineno-1-156" name="__codelineno-1-156" href="#__codelineno-1-156"></a>
-<a id="__codelineno-1-157" name="__codelineno-1-157" href="#__codelineno-1-157"></a>    <span class="k">if</span> <span class="n">args</span><span class="o">.</span><span class="n">backend</span> <span class="o">==</span> <span class="s2">"cuda"</span> <span class="ow">and</span> <span class="s2">"cuda"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">trusty</span><span class="o">.</span><span class="n">capabilities</span><span class="p">():</span>
-<a id="__codelineno-1-158" name="__codelineno-1-158" href="#__codelineno-1-158"></a>        <span class="k">raise</span> <span class="ne">SystemExit</span><span class="p">(</span><span class="s2">"CUDA backend not available in this build"</span><span class="p">)</span>
-<a id="__codelineno-1-159" name="__codelineno-1-159" href="#__codelineno-1-159"></a>
-<a id="__codelineno-1-160" name="__codelineno-1-160" href="#__codelineno-1-160"></a>    <span class="k">if</span> <span class="n">args</span><span class="o">.</span><span class="n">basis_file</span><span class="p">:</span>
-<a id="__codelineno-1-161" name="__codelineno-1-161" href="#__codelineno-1-161"></a>        <span class="n">basis</span> <span class="o">=</span> <span class="n">load_or_precompute</span><span class="p">(</span><span class="n">args</span><span class="o">.</span><span class="n">basis_file</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">basis</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">modes</span><span class="p">)</span>
-<a id="__codelineno-1-162" name="__codelineno-1-162" href="#__codelineno-1-162"></a>    <span class="k">else</span><span class="p">:</span>
-<a id="__codelineno-1-163" name="__codelineno-1-163" href="#__codelineno-1-163"></a>        <span class="n">basis</span> <span class="o">=</span> <span class="n">precompute_basis</span><span class="p">(</span><span class="n">args</span><span class="o">.</span><span class="n">basis</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">modes</span><span class="p">)</span>
-<a id="__codelineno-1-164" name="__codelineno-1-164" href="#__codelineno-1-164"></a>    <span class="n">world</span><span class="p">,</span> <span class="n">beam</span> <span class="o">=</span> <span class="n">build_world</span><span class="p">(</span><span class="n">basis</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">backend</span><span class="p">)</span>
-<a id="__codelineno-1-165" name="__codelineno-1-165" href="#__codelineno-1-165"></a>    <span class="k">if</span> <span class="n">args</span><span class="o">.</span><span class="n">no_viewer</span><span class="p">:</span>
-<a id="__codelineno-1-166" name="__codelineno-1-166" href="#__codelineno-1-166"></a>        <span class="n">run_headless</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">beam</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">steps</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">backend</span><span class="p">)</span>
-<a id="__codelineno-1-167" name="__codelineno-1-167" href="#__codelineno-1-167"></a>    <span class="k">else</span><span class="p">:</span>
-<a id="__codelineno-1-168" name="__codelineno-1-168" href="#__codelineno-1-168"></a>        <span class="n">run_polyscope</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">beam</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">steps</span><span class="p">)</span>
-<a id="__codelineno-1-169" name="__codelineno-1-169" href="#__codelineno-1-169"></a>
-<a id="__codelineno-1-170" name="__codelineno-1-170" href="#__codelineno-1-170"></a>
-<a id="__codelineno-1-171" name="__codelineno-1-171" href="#__codelineno-1-171"></a><span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
-<a id="__codelineno-1-172" name="__codelineno-1-172" href="#__codelineno-1-172"></a>    <span class="n">main</span><span class="p">()</span>
+<a id="__codelineno-1-157" name="__codelineno-1-157" href="#__codelineno-1-157"></a>    <span class="k">if</span> <span class="n">args</span><span class="o">.</span><span class="n">basis_file</span><span class="p">:</span>
+<a id="__codelineno-1-158" name="__codelineno-1-158" href="#__codelineno-1-158"></a>        <span class="n">basis</span> <span class="o">=</span> <span class="n">load_or_precompute</span><span class="p">(</span><span class="n">args</span><span class="o">.</span><span class="n">basis_file</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">basis</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">modes</span><span class="p">)</span>
+<a id="__codelineno-1-159" name="__codelineno-1-159" href="#__codelineno-1-159"></a>    <span class="k">else</span><span class="p">:</span>
+<a id="__codelineno-1-160" name="__codelineno-1-160" href="#__codelineno-1-160"></a>        <span class="n">basis</span> <span class="o">=</span> <span class="n">precompute_basis</span><span class="p">(</span><span class="n">args</span><span class="o">.</span><span class="n">basis</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">modes</span><span class="p">)</span>
+<a id="__codelineno-1-161" name="__codelineno-1-161" href="#__codelineno-1-161"></a>    <span class="n">world</span><span class="p">,</span> <span class="n">beam</span> <span class="o">=</span> <span class="n">build_world</span><span class="p">(</span><span class="n">basis</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">backend</span><span class="p">)</span>
+<a id="__codelineno-1-162" name="__codelineno-1-162" href="#__codelineno-1-162"></a>    <span class="k">if</span> <span class="n">args</span><span class="o">.</span><span class="n">no_viewer</span><span class="p">:</span>
+<a id="__codelineno-1-163" name="__codelineno-1-163" href="#__codelineno-1-163"></a>        <span class="n">run_headless</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">beam</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">steps</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">backend</span><span class="p">)</span>
+<a id="__codelineno-1-164" name="__codelineno-1-164" href="#__codelineno-1-164"></a>    <span class="k">else</span><span class="p">:</span>
+<a id="__codelineno-1-165" name="__codelineno-1-165" href="#__codelineno-1-165"></a>        <span class="n">run_polyscope</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">beam</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">steps</span><span class="p">)</span>
+<a id="__codelineno-1-166" name="__codelineno-1-166" href="#__codelineno-1-166"></a>
+<a id="__codelineno-1-167" name="__codelineno-1-167" href="#__codelineno-1-167"></a>
+<a id="__codelineno-1-168" name="__codelineno-1-168" href="#__codelineno-1-168"></a><span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
+<a id="__codelineno-1-169" name="__codelineno-1-169" href="#__codelineno-1-169"></a>    <span class="n">main</span><span class="p">()</span>
 </code></pre></div>
 </details>
 <h2 id="bases">Bases<a class="headerlink" href="#bases" title="Permanent link">&para;</a></h2>
@@ -2754,7 +2910,7 @@ compare the tip sag with the full solid yourself.</p>
 <a id="__codelineno-4-49" name="__codelineno-4-49" href="#__codelineno-4-49"></a>    <span class="n">V</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">ball</span><span class="o">.</span><span class="n">vertices</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
 <a id="__codelineno-4-50" name="__codelineno-4-50" href="#__codelineno-4-50"></a>    <span class="n">V</span> <span class="o">=</span> <span class="p">(</span><span class="n">V</span> <span class="o">-</span> <span class="n">V</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">))</span> <span class="o">*</span> <span class="p">(</span><span class="n">RADIUS</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">V</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">])</span><span class="o">.</span><span class="n">max</span><span class="p">())</span>
 <a id="__codelineno-4-51" name="__codelineno-4-51" href="#__codelineno-4-51"></a>    <span class="n">V</span> <span class="o">+=</span> <span class="n">slope_normal</span><span class="p">()</span> <span class="o">*</span> <span class="p">(</span><span class="n">RADIUS</span> <span class="o">+</span> <span class="mf">2e-3</span><span class="p">)</span>
-<a id="__codelineno-4-52" name="__codelineno-4-52" href="#__codelineno-4-52"></a>    <span class="n">mesh</span> <span class="o">=</span> <span class="n">trusty</span><span class="o">.</span><span class="n">make_tet_mesh</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">ascontiguousarray</span><span class="p">(</span><span class="n">V</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">ball</span><span class="o">.</span><span class="n">tets</span><span class="p">))</span>
+<a id="__codelineno-4-52" name="__codelineno-4-52" href="#__codelineno-4-52"></a>    <span class="n">mesh</span> <span class="o">=</span> <span class="n">trusty</span><span class="o">.</span><span class="n">make_tet_mesh</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">ascontiguousarray</span><span class="p">(</span><span class="n">V</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">ball</span><span class="o">.</span><span class="n">elements</span><span class="p">))</span>
 <a id="__codelineno-4-53" name="__codelineno-4-53" href="#__codelineno-4-53"></a>    <span class="n">material</span> <span class="o">=</span> <span class="n">trusty</span><span class="o">.</span><span class="n">StableNeoHookean</span><span class="p">(</span><span class="n">youngs_modulus</span><span class="o">=</span><span class="mf">2e5</span><span class="p">,</span> <span class="n">poisson_ratio</span><span class="o">=</span><span class="mf">0.4</span><span class="p">)</span>
 <a id="__codelineno-4-54" name="__codelineno-4-54" href="#__codelineno-4-54"></a>
 <a id="__codelineno-4-55" name="__codelineno-4-55" href="#__codelineno-4-55"></a>    <span class="n">pc_world</span> <span class="o">=</span> <span class="n">trusty</span><span class="o">.</span><span class="n">World</span><span class="p">()</span>
@@ -2788,7 +2944,7 @@ compare the tip sag with the full solid yourself.</p>
 <a id="__codelineno-4-83" name="__codelineno-4-83" href="#__codelineno-4-83"></a><span class="k">def</span><span class="w"> </span><span class="nf">run_viewer</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">body</span><span class="p">,</span> <span class="n">mesh</span><span class="p">,</span> <span class="n">steps</span><span class="p">:</span> <span class="nb">int</span><span class="p">):</span>
 <a id="__codelineno-4-84" name="__codelineno-4-84" href="#__codelineno-4-84"></a>    <span class="n">ps</span> <span class="o">=</span> <span class="n">init_polyscope</span><span class="p">(</span><span class="n">headless</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 <a id="__codelineno-4-85" name="__codelineno-4-85" href="#__codelineno-4-85"></a>    <span class="n">ps_ball</span> <span class="o">=</span> <span class="n">ps</span><span class="o">.</span><span class="n">register_volume_mesh</span><span class="p">(</span><span class="s2">"ball"</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">mesh</span><span class="o">.</span><span class="n">vertices</span><span class="p">),</span>
-<a id="__codelineno-4-86" name="__codelineno-4-86" href="#__codelineno-4-86"></a>                                      <span class="n">tets</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">mesh</span><span class="o">.</span><span class="n">tets</span><span class="p">))</span>
+<a id="__codelineno-4-86" name="__codelineno-4-86" href="#__codelineno-4-86"></a>                                      <span class="n">tets</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">mesh</span><span class="o">.</span><span class="n">elements</span><span class="p">))</span>
 <a id="__codelineno-4-87" name="__codelineno-4-87" href="#__codelineno-4-87"></a>    <span class="n">ps</span><span class="o">.</span><span class="n">register_surface_mesh</span><span class="p">(</span><span class="s2">"slope"</span><span class="p">,</span> <span class="o">*</span><span class="n">slope_quad</span><span class="p">())</span>
 <a id="__codelineno-4-88" name="__codelineno-4-88" href="#__codelineno-4-88"></a>    <span class="n">state</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"i"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span> <span class="s2">"simulate"</span><span class="p">:</span> <span class="kc">False</span><span class="p">}</span>
 <a id="__codelineno-4-89" name="__codelineno-4-89" href="#__codelineno-4-89"></a>
@@ -2923,7 +3079,7 @@ mass-weighted sense and drops any shape that is entirely such a map. <code>basis
 <a id="__codelineno-6-59" name="__codelineno-6-59" href="#__codelineno-6-59"></a><span class="k">def</span><span class="w"> </span><span class="nf">build_world</span><span class="p">(</span><span class="n">num_weights</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">backend</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"auto"</span><span class="p">):</span>
 <a id="__codelineno-6-60" name="__codelineno-6-60" href="#__codelineno-6-60"></a><span class="w">    </span><span class="sd">"""The reduced beam, clamped at x = 0 through its weights."""</span>
 <a id="__codelineno-6-61" name="__codelineno-6-61" href="#__codelineno-6-61"></a>    <span class="n">mesh</span><span class="p">,</span> <span class="n">material</span> <span class="o">=</span> <span class="n">make_beam</span><span class="p">()</span>
-<a id="__codelineno-6-62" name="__codelineno-6-62" href="#__codelineno-6-62"></a>    <span class="n">V</span><span class="p">,</span> <span class="n">T</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">mesh</span><span class="o">.</span><span class="n">vertices</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">mesh</span><span class="o">.</span><span class="n">tets</span><span class="p">)</span>
+<a id="__codelineno-6-62" name="__codelineno-6-62" href="#__codelineno-6-62"></a>    <span class="n">V</span><span class="p">,</span> <span class="n">T</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">mesh</span><span class="o">.</span><span class="n">vertices</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">mesh</span><span class="o">.</span><span class="n">elements</span><span class="p">)</span>
 <a id="__codelineno-6-63" name="__codelineno-6-63" href="#__codelineno-6-63"></a>    <span class="n">W</span> <span class="o">=</span> <span class="n">smooth_weights</span><span class="p">(</span><span class="n">V</span><span class="p">,</span> <span class="n">T</span><span class="p">,</span> <span class="n">num_weights</span><span class="p">,</span> <span class="n">clamped</span><span class="o">=</span><span class="n">V</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">&lt;</span> <span class="mf">1e-9</span><span class="p">)</span>   <span class="c1"># (N, m)</span>
 <a id="__codelineno-6-64" name="__codelineno-6-64" href="#__codelineno-6-64"></a>    <span class="n">basis</span> <span class="o">=</span> <span class="n">trusty</span><span class="o">.</span><span class="n">subspace</span><span class="o">.</span><span class="n">Basis</span><span class="o">.</span><span class="n">skinning_eigenmodes</span><span class="p">(</span><span class="n">W</span><span class="p">)</span>
 <a id="__codelineno-6-65" name="__codelineno-6-65" href="#__codelineno-6-65"></a>    <span class="n">world</span> <span class="o">=</span> <span class="n">trusty</span><span class="o">.</span><span class="n">World</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">)</span>
@@ -2968,7 +3124,7 @@ mass-weighted sense and drops any shape that is entirely such a map. <code>basis
 <a id="__codelineno-6-104" name="__codelineno-6-104" href="#__codelineno-6-104"></a>    <span class="n">ps</span> <span class="o">=</span> <span class="n">init_polyscope</span><span class="p">(</span><span class="n">headless</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 <a id="__codelineno-6-105" name="__codelineno-6-105" href="#__codelineno-6-105"></a>    <span class="n">mesh</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">make_beam</span><span class="p">()</span>
 <a id="__codelineno-6-106" name="__codelineno-6-106" href="#__codelineno-6-106"></a>    <span class="n">ps_mesh</span> <span class="o">=</span> <span class="n">ps</span><span class="o">.</span><span class="n">register_volume_mesh</span><span class="p">(</span>
-<a id="__codelineno-6-107" name="__codelineno-6-107" href="#__codelineno-6-107"></a>        <span class="s2">"beam"</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">mesh</span><span class="o">.</span><span class="n">vertices</span><span class="p">),</span> <span class="n">tets</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">mesh</span><span class="o">.</span><span class="n">tets</span><span class="p">))</span>
+<a id="__codelineno-6-107" name="__codelineno-6-107" href="#__codelineno-6-107"></a>        <span class="s2">"beam"</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">mesh</span><span class="o">.</span><span class="n">vertices</span><span class="p">),</span> <span class="n">tets</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">mesh</span><span class="o">.</span><span class="n">elements</span><span class="p">))</span>
 <a id="__codelineno-6-108" name="__codelineno-6-108" href="#__codelineno-6-108"></a>    <span class="n">ps_mesh</span><span class="o">.</span><span class="n">set_edge_width</span><span class="p">(</span><span class="mf">1.0</span><span class="p">)</span>
 <a id="__codelineno-6-109" name="__codelineno-6-109" href="#__codelineno-6-109"></a>    <span class="n">state</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"i"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span> <span class="s2">"simulate"</span><span class="p">:</span> <span class="kc">False</span><span class="p">}</span>
 <a id="__codelineno-6-110" name="__codelineno-6-110" href="#__codelineno-6-110"></a>
@@ -3003,18 +3159,15 @@ mass-weighted sense and drops any shape that is entirely such a map. <code>basis
 <a id="__codelineno-6-139" name="__codelineno-6-139" href="#__codelineno-6-139"></a>                   <span class="n">help</span><span class="o">=</span><span class="s2">"run headless and print the tip sag"</span><span class="p">)</span>
 <a id="__codelineno-6-140" name="__codelineno-6-140" href="#__codelineno-6-140"></a>    <span class="n">args</span> <span class="o">=</span> <span class="n">p</span><span class="o">.</span><span class="n">parse_args</span><span class="p">()</span>
 <a id="__codelineno-6-141" name="__codelineno-6-141" href="#__codelineno-6-141"></a>
-<a id="__codelineno-6-142" name="__codelineno-6-142" href="#__codelineno-6-142"></a>    <span class="k">if</span> <span class="n">args</span><span class="o">.</span><span class="n">backend</span> <span class="o">==</span> <span class="s2">"cuda"</span> <span class="ow">and</span> <span class="s2">"cuda"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">trusty</span><span class="o">.</span><span class="n">capabilities</span><span class="p">():</span>
-<a id="__codelineno-6-143" name="__codelineno-6-143" href="#__codelineno-6-143"></a>        <span class="k">raise</span> <span class="ne">SystemExit</span><span class="p">(</span><span class="s2">"CUDA backend not available in this build"</span><span class="p">)</span>
-<a id="__codelineno-6-144" name="__codelineno-6-144" href="#__codelineno-6-144"></a>
-<a id="__codelineno-6-145" name="__codelineno-6-145" href="#__codelineno-6-145"></a>    <span class="n">world</span><span class="p">,</span> <span class="n">beam</span> <span class="o">=</span> <span class="n">build_world</span><span class="p">(</span><span class="n">args</span><span class="o">.</span><span class="n">weights</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">backend</span><span class="p">)</span>
-<a id="__codelineno-6-146" name="__codelineno-6-146" href="#__codelineno-6-146"></a>    <span class="k">if</span> <span class="n">args</span><span class="o">.</span><span class="n">no_viewer</span><span class="p">:</span>
-<a id="__codelineno-6-147" name="__codelineno-6-147" href="#__codelineno-6-147"></a>        <span class="n">run_headless</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">beam</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">steps</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">backend</span><span class="p">)</span>
-<a id="__codelineno-6-148" name="__codelineno-6-148" href="#__codelineno-6-148"></a>    <span class="k">else</span><span class="p">:</span>
-<a id="__codelineno-6-149" name="__codelineno-6-149" href="#__codelineno-6-149"></a>        <span class="n">run_polyscope</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">beam</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">steps</span><span class="p">)</span>
-<a id="__codelineno-6-150" name="__codelineno-6-150" href="#__codelineno-6-150"></a>
-<a id="__codelineno-6-151" name="__codelineno-6-151" href="#__codelineno-6-151"></a>
-<a id="__codelineno-6-152" name="__codelineno-6-152" href="#__codelineno-6-152"></a><span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
-<a id="__codelineno-6-153" name="__codelineno-6-153" href="#__codelineno-6-153"></a>    <span class="n">main</span><span class="p">()</span>
+<a id="__codelineno-6-142" name="__codelineno-6-142" href="#__codelineno-6-142"></a>    <span class="n">world</span><span class="p">,</span> <span class="n">beam</span> <span class="o">=</span> <span class="n">build_world</span><span class="p">(</span><span class="n">args</span><span class="o">.</span><span class="n">weights</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">backend</span><span class="p">)</span>
+<a id="__codelineno-6-143" name="__codelineno-6-143" href="#__codelineno-6-143"></a>    <span class="k">if</span> <span class="n">args</span><span class="o">.</span><span class="n">no_viewer</span><span class="p">:</span>
+<a id="__codelineno-6-144" name="__codelineno-6-144" href="#__codelineno-6-144"></a>        <span class="n">run_headless</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">beam</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">steps</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">backend</span><span class="p">)</span>
+<a id="__codelineno-6-145" name="__codelineno-6-145" href="#__codelineno-6-145"></a>    <span class="k">else</span><span class="p">:</span>
+<a id="__codelineno-6-146" name="__codelineno-6-146" href="#__codelineno-6-146"></a>        <span class="n">run_polyscope</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">beam</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">steps</span><span class="p">)</span>
+<a id="__codelineno-6-147" name="__codelineno-6-147" href="#__codelineno-6-147"></a>
+<a id="__codelineno-6-148" name="__codelineno-6-148" href="#__codelineno-6-148"></a>
+<a id="__codelineno-6-149" name="__codelineno-6-149" href="#__codelineno-6-149"></a><span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
+<a id="__codelineno-6-150" name="__codelineno-6-150" href="#__codelineno-6-150"></a>    <span class="n">main</span><span class="p">()</span>
 </code></pre></div>
 </details>
 <h3 id="pins">Pins<a class="headerlink" href="#pins" title="Permanent link">&para;</a></h3>
@@ -3042,13 +3195,13 @@ the body with <code>add_tet_body</code>:</p>
 <a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>    <span class="n">base_mesh</span>    <span class="o">=</span> <span class="n">trusty</span><span class="o">.</span><span class="n">make_beam_hex_mesh</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">),</span> <span class="n">res</span><span class="o">=</span><span class="p">(</span><span class="mi">6</span><span class="p">,</span> <span class="mi">6</span><span class="p">,</span> <span class="mi">6</span><span class="p">))</span>
 <a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>    <span class="n">fem_add</span>      <span class="o">=</span> <span class="n">trusty</span><span class="o">.</span><span class="n">fem</span><span class="o">.</span><span class="n">add_hex_solid</span>
 <a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>    <span class="n">subspace_add</span> <span class="o">=</span> <span class="n">trusty</span><span class="o">.</span><span class="n">subspace</span><span class="o">.</span><span class="n">add_hex_body</span>
-<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>    <span class="n">cells</span>        <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">base_mesh</span><span class="o">.</span><span class="n">hexes</span><span class="p">)</span>
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>    <span class="n">cells</span>        <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">base_mesh</span><span class="o">.</span><span class="n">elements</span><span class="p">)</span>
 <a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>    <span class="n">wrap_mesh</span>    <span class="o">=</span> <span class="n">trusty</span><span class="o">.</span><span class="n">make_hex_mesh</span>
 <a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="k">elif</span> <span class="n">element</span> <span class="o">==</span> <span class="s2">"tet"</span><span class="p">:</span>
 <a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>    <span class="n">base_mesh</span>    <span class="o">=</span> <span class="n">trusty</span><span class="o">.</span><span class="n">make_beam_tet_mesh</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">),</span> <span class="n">res</span><span class="o">=</span><span class="p">(</span><span class="mi">6</span><span class="p">,</span> <span class="mi">6</span><span class="p">,</span> <span class="mi">6</span><span class="p">))</span>
 <a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a>    <span class="n">fem_add</span>      <span class="o">=</span> <span class="n">trusty</span><span class="o">.</span><span class="n">fem</span><span class="o">.</span><span class="n">add_tet_solid</span>
 <a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a>    <span class="n">subspace_add</span> <span class="o">=</span> <span class="n">trusty</span><span class="o">.</span><span class="n">subspace</span><span class="o">.</span><span class="n">add_tet_body</span>
-<a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a>    <span class="n">cells</span>        <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">base_mesh</span><span class="o">.</span><span class="n">tets</span><span class="p">)</span>
+<a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a>    <span class="n">cells</span>        <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">base_mesh</span><span class="o">.</span><span class="n">elements</span><span class="p">)</span>
 <a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a>    <span class="n">wrap_mesh</span>    <span class="o">=</span> <span class="n">trusty</span><span class="o">.</span><span class="n">make_tet_mesh</span>
 <a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a><span class="k">else</span><span class="p">:</span>
 <a id="__codelineno-8-14" name="__codelineno-8-14" href="#__codelineno-8-14"></a>    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"unknown element kind </span><span class="si">{</span><span class="n">element</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
@@ -3128,13 +3281,13 @@ free, so its basis spans the fall and the bounce as well as the squash:</p>
 <a id="__codelineno-9-67" name="__codelineno-9-67" href="#__codelineno-9-67"></a>        <span class="n">base_mesh</span>    <span class="o">=</span> <span class="n">trusty</span><span class="o">.</span><span class="n">make_beam_hex_mesh</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">),</span> <span class="n">res</span><span class="o">=</span><span class="p">(</span><span class="mi">6</span><span class="p">,</span> <span class="mi">6</span><span class="p">,</span> <span class="mi">6</span><span class="p">))</span>
 <a id="__codelineno-9-68" name="__codelineno-9-68" href="#__codelineno-9-68"></a>        <span class="n">fem_add</span>      <span class="o">=</span> <span class="n">trusty</span><span class="o">.</span><span class="n">fem</span><span class="o">.</span><span class="n">add_hex_solid</span>
 <a id="__codelineno-9-69" name="__codelineno-9-69" href="#__codelineno-9-69"></a>        <span class="n">subspace_add</span> <span class="o">=</span> <span class="n">trusty</span><span class="o">.</span><span class="n">subspace</span><span class="o">.</span><span class="n">add_hex_body</span>
-<a id="__codelineno-9-70" name="__codelineno-9-70" href="#__codelineno-9-70"></a>        <span class="n">cells</span>        <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">base_mesh</span><span class="o">.</span><span class="n">hexes</span><span class="p">)</span>
+<a id="__codelineno-9-70" name="__codelineno-9-70" href="#__codelineno-9-70"></a>        <span class="n">cells</span>        <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">base_mesh</span><span class="o">.</span><span class="n">elements</span><span class="p">)</span>
 <a id="__codelineno-9-71" name="__codelineno-9-71" href="#__codelineno-9-71"></a>        <span class="n">wrap_mesh</span>    <span class="o">=</span> <span class="n">trusty</span><span class="o">.</span><span class="n">make_hex_mesh</span>
 <a id="__codelineno-9-72" name="__codelineno-9-72" href="#__codelineno-9-72"></a>    <span class="k">elif</span> <span class="n">element</span> <span class="o">==</span> <span class="s2">"tet"</span><span class="p">:</span>
 <a id="__codelineno-9-73" name="__codelineno-9-73" href="#__codelineno-9-73"></a>        <span class="n">base_mesh</span>    <span class="o">=</span> <span class="n">trusty</span><span class="o">.</span><span class="n">make_beam_tet_mesh</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">),</span> <span class="n">res</span><span class="o">=</span><span class="p">(</span><span class="mi">6</span><span class="p">,</span> <span class="mi">6</span><span class="p">,</span> <span class="mi">6</span><span class="p">))</span>
 <a id="__codelineno-9-74" name="__codelineno-9-74" href="#__codelineno-9-74"></a>        <span class="n">fem_add</span>      <span class="o">=</span> <span class="n">trusty</span><span class="o">.</span><span class="n">fem</span><span class="o">.</span><span class="n">add_tet_solid</span>
 <a id="__codelineno-9-75" name="__codelineno-9-75" href="#__codelineno-9-75"></a>        <span class="n">subspace_add</span> <span class="o">=</span> <span class="n">trusty</span><span class="o">.</span><span class="n">subspace</span><span class="o">.</span><span class="n">add_tet_body</span>
-<a id="__codelineno-9-76" name="__codelineno-9-76" href="#__codelineno-9-76"></a>        <span class="n">cells</span>        <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">base_mesh</span><span class="o">.</span><span class="n">tets</span><span class="p">)</span>
+<a id="__codelineno-9-76" name="__codelineno-9-76" href="#__codelineno-9-76"></a>        <span class="n">cells</span>        <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">base_mesh</span><span class="o">.</span><span class="n">elements</span><span class="p">)</span>
 <a id="__codelineno-9-77" name="__codelineno-9-77" href="#__codelineno-9-77"></a>        <span class="n">wrap_mesh</span>    <span class="o">=</span> <span class="n">trusty</span><span class="o">.</span><span class="n">make_tet_mesh</span>
 <a id="__codelineno-9-78" name="__codelineno-9-78" href="#__codelineno-9-78"></a>    <span class="k">else</span><span class="p">:</span>
 <a id="__codelineno-9-79" name="__codelineno-9-79" href="#__codelineno-9-79"></a>        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"unknown element kind </span><span class="si">{</span><span class="n">element</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
@@ -3244,23 +3397,18 @@ free, so its basis spans the fall and the bounce as well as the squash:</p>
 <a id="__codelineno-9-183" name="__codelineno-9-183" href="#__codelineno-9-183"></a>                   <span class="n">help</span><span class="o">=</span><span class="s2">"run headless and print where the block lands"</span><span class="p">)</span>
 <a id="__codelineno-9-184" name="__codelineno-9-184" href="#__codelineno-9-184"></a>    <span class="n">args</span> <span class="o">=</span> <span class="n">p</span><span class="o">.</span><span class="n">parse_args</span><span class="p">()</span>
 <a id="__codelineno-9-185" name="__codelineno-9-185" href="#__codelineno-9-185"></a>
-<a id="__codelineno-9-186" name="__codelineno-9-186" href="#__codelineno-9-186"></a>    <span class="k">if</span> <span class="n">args</span><span class="o">.</span><span class="n">backend</span> <span class="o">==</span> <span class="s2">"cuda"</span> <span class="ow">and</span> <span class="s2">"cuda"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">trusty</span><span class="o">.</span><span class="n">capabilities</span><span class="p">():</span>
-<a id="__codelineno-9-187" name="__codelineno-9-187" href="#__codelineno-9-187"></a>        <span class="k">raise</span> <span class="ne">SystemExit</span><span class="p">(</span>
-<a id="__codelineno-9-188" name="__codelineno-9-188" href="#__codelineno-9-188"></a>            <span class="s2">"This build does not include CUDA support; "</span>
-<a id="__codelineno-9-189" name="__codelineno-9-189" href="#__codelineno-9-189"></a>            <span class="s2">"run with --backend cpu."</span><span class="p">)</span>
-<a id="__codelineno-9-190" name="__codelineno-9-190" href="#__codelineno-9-190"></a>
-<a id="__codelineno-9-191" name="__codelineno-9-191" href="#__codelineno-9-191"></a>    <span class="n">world</span><span class="p">,</span> <span class="n">beam</span><span class="p">,</span> <span class="n">mesh</span><span class="p">,</span> <span class="n">rest_verts</span><span class="p">,</span> <span class="n">cells</span><span class="p">,</span> <span class="n">basis</span> <span class="o">=</span> <span class="n">build_world_and_basis</span><span class="p">(</span>
-<a id="__codelineno-9-192" name="__codelineno-9-192" href="#__codelineno-9-192"></a>        <span class="n">args</span><span class="o">.</span><span class="n">basis</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">element</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">modes</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">backend</span><span class="p">)</span>
-<a id="__codelineno-9-193" name="__codelineno-9-193" href="#__codelineno-9-193"></a>    <span class="n">label</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">args</span><span class="o">.</span><span class="n">backend</span><span class="si">}</span><span class="s2">-</span><span class="si">{</span><span class="n">args</span><span class="o">.</span><span class="n">element</span><span class="si">}</span><span class="s2">-</span><span class="si">{</span><span class="n">args</span><span class="o">.</span><span class="n">basis</span><span class="si">}</span><span class="s2">"</span>
-<a id="__codelineno-9-194" name="__codelineno-9-194" href="#__codelineno-9-194"></a>    <span class="k">if</span> <span class="n">args</span><span class="o">.</span><span class="n">no_viewer</span><span class="p">:</span>
-<a id="__codelineno-9-195" name="__codelineno-9-195" href="#__codelineno-9-195"></a>        <span class="n">run_headless</span><span class="p">(</span><span class="n">beam</span><span class="p">,</span> <span class="n">world</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">steps</span><span class="p">,</span> <span class="n">label</span><span class="p">)</span>
-<a id="__codelineno-9-196" name="__codelineno-9-196" href="#__codelineno-9-196"></a>    <span class="k">else</span><span class="p">:</span>
-<a id="__codelineno-9-197" name="__codelineno-9-197" href="#__codelineno-9-197"></a>        <span class="n">run_polyscope</span><span class="p">(</span><span class="n">rest_verts</span><span class="p">,</span> <span class="n">cells</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">element</span><span class="p">,</span> <span class="n">beam</span><span class="p">,</span> <span class="n">world</span><span class="p">,</span> <span class="n">basis</span><span class="p">,</span>
-<a id="__codelineno-9-198" name="__codelineno-9-198" href="#__codelineno-9-198"></a>                      <span class="n">args</span><span class="o">.</span><span class="n">steps</span><span class="p">,</span> <span class="n">label</span><span class="p">)</span>
-<a id="__codelineno-9-199" name="__codelineno-9-199" href="#__codelineno-9-199"></a>
-<a id="__codelineno-9-200" name="__codelineno-9-200" href="#__codelineno-9-200"></a>
-<a id="__codelineno-9-201" name="__codelineno-9-201" href="#__codelineno-9-201"></a><span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
-<a id="__codelineno-9-202" name="__codelineno-9-202" href="#__codelineno-9-202"></a>    <span class="n">main</span><span class="p">()</span>
+<a id="__codelineno-9-186" name="__codelineno-9-186" href="#__codelineno-9-186"></a>    <span class="n">world</span><span class="p">,</span> <span class="n">beam</span><span class="p">,</span> <span class="n">mesh</span><span class="p">,</span> <span class="n">rest_verts</span><span class="p">,</span> <span class="n">cells</span><span class="p">,</span> <span class="n">basis</span> <span class="o">=</span> <span class="n">build_world_and_basis</span><span class="p">(</span>
+<a id="__codelineno-9-187" name="__codelineno-9-187" href="#__codelineno-9-187"></a>        <span class="n">args</span><span class="o">.</span><span class="n">basis</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">element</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">modes</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">backend</span><span class="p">)</span>
+<a id="__codelineno-9-188" name="__codelineno-9-188" href="#__codelineno-9-188"></a>    <span class="n">label</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">args</span><span class="o">.</span><span class="n">backend</span><span class="si">}</span><span class="s2">-</span><span class="si">{</span><span class="n">args</span><span class="o">.</span><span class="n">element</span><span class="si">}</span><span class="s2">-</span><span class="si">{</span><span class="n">args</span><span class="o">.</span><span class="n">basis</span><span class="si">}</span><span class="s2">"</span>
+<a id="__codelineno-9-189" name="__codelineno-9-189" href="#__codelineno-9-189"></a>    <span class="k">if</span> <span class="n">args</span><span class="o">.</span><span class="n">no_viewer</span><span class="p">:</span>
+<a id="__codelineno-9-190" name="__codelineno-9-190" href="#__codelineno-9-190"></a>        <span class="n">run_headless</span><span class="p">(</span><span class="n">beam</span><span class="p">,</span> <span class="n">world</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">steps</span><span class="p">,</span> <span class="n">label</span><span class="p">)</span>
+<a id="__codelineno-9-191" name="__codelineno-9-191" href="#__codelineno-9-191"></a>    <span class="k">else</span><span class="p">:</span>
+<a id="__codelineno-9-192" name="__codelineno-9-192" href="#__codelineno-9-192"></a>        <span class="n">run_polyscope</span><span class="p">(</span><span class="n">rest_verts</span><span class="p">,</span> <span class="n">cells</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">element</span><span class="p">,</span> <span class="n">beam</span><span class="p">,</span> <span class="n">world</span><span class="p">,</span> <span class="n">basis</span><span class="p">,</span>
+<a id="__codelineno-9-193" name="__codelineno-9-193" href="#__codelineno-9-193"></a>                      <span class="n">args</span><span class="o">.</span><span class="n">steps</span><span class="p">,</span> <span class="n">label</span><span class="p">)</span>
+<a id="__codelineno-9-194" name="__codelineno-9-194" href="#__codelineno-9-194"></a>
+<a id="__codelineno-9-195" name="__codelineno-9-195" href="#__codelineno-9-195"></a>
+<a id="__codelineno-9-196" name="__codelineno-9-196" href="#__codelineno-9-196"></a><span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
+<a id="__codelineno-9-197" name="__codelineno-9-197" href="#__codelineno-9-197"></a>    <span class="n">main</span><span class="p">()</span>
 </code></pre></div>
 </details>
 <h2 id="reading-results">Reading results<a class="headerlink" href="#reading-results" title="Permanent link">&para;</a></h2>
@@ -3373,7 +3521,7 @@ many bodies, and the default <code>auto</code> picks it there.</p>
 <a id="__codelineno-12-57" name="__codelineno-12-57" href="#__codelineno-12-57"></a>    <span class="n">verts</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">+=</span> <span class="n">x_offset</span>
 <a id="__codelineno-12-58" name="__codelineno-12-58" href="#__codelineno-12-58"></a>    <span class="n">verts</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">]</span> <span class="o">+=</span> <span class="n">y_offset</span>
 <a id="__codelineno-12-59" name="__codelineno-12-59" href="#__codelineno-12-59"></a>    <span class="n">verts</span><span class="p">[:,</span> <span class="mi">2</span><span class="p">]</span> <span class="o">+=</span> <span class="n">DROP_HEIGHT</span>
-<a id="__codelineno-12-60" name="__codelineno-12-60" href="#__codelineno-12-60"></a>    <span class="n">mesh</span> <span class="o">=</span> <span class="n">trusty</span><span class="o">.</span><span class="n">make_hex_mesh</span><span class="p">(</span><span class="n">verts</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">src</span><span class="o">.</span><span class="n">hexes</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">int32</span><span class="p">))</span>
+<a id="__codelineno-12-60" name="__codelineno-12-60" href="#__codelineno-12-60"></a>    <span class="n">mesh</span> <span class="o">=</span> <span class="n">trusty</span><span class="o">.</span><span class="n">make_hex_mesh</span><span class="p">(</span><span class="n">verts</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">src</span><span class="o">.</span><span class="n">elements</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">int32</span><span class="p">))</span>
 <a id="__codelineno-12-61" name="__codelineno-12-61" href="#__codelineno-12-61"></a>    <span class="n">material</span> <span class="o">=</span> <span class="n">trusty</span><span class="o">.</span><span class="n">StableNeoHookean</span><span class="p">(</span><span class="n">youngs_modulus</span><span class="o">=</span><span class="mf">5e5</span><span class="p">,</span> <span class="n">poisson_ratio</span><span class="o">=</span><span class="mf">0.3</span><span class="p">)</span>
 <a id="__codelineno-12-62" name="__codelineno-12-62" href="#__codelineno-12-62"></a>    <span class="n">body</span> <span class="o">=</span> <span class="n">trusty</span><span class="o">.</span><span class="n">subspace</span><span class="o">.</span><span class="n">add_hex_body</span><span class="p">(</span>
 <a id="__codelineno-12-63" name="__codelineno-12-63" href="#__codelineno-12-63"></a>        <span class="n">world</span><span class="p">,</span> <span class="n">mesh</span><span class="p">,</span> <span class="n">material</span><span class="p">,</span> <span class="n">density</span><span class="o">=</span><span class="mf">1000.0</span><span class="p">,</span> <span class="n">basis</span><span class="o">=</span><span class="n">basis</span><span class="p">)</span>
@@ -3399,7 +3547,7 @@ many bodies, and the default <code>auto</code> picks it there.</p>
 <a id="__codelineno-12-83" name="__codelineno-12-83" href="#__codelineno-12-83"></a>        <span class="n">bodies</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">body</span><span class="p">)</span>
 <a id="__codelineno-12-84" name="__codelineno-12-84" href="#__codelineno-12-84"></a>
 <a id="__codelineno-12-85" name="__codelineno-12-85" href="#__codelineno-12-85"></a>    <span class="n">trusty</span><span class="o">.</span><span class="n">add_floor_plane</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">FLOOR_Z</span><span class="p">)</span>
-<a id="__codelineno-12-86" name="__codelineno-12-86" href="#__codelineno-12-86"></a>    <span class="k">return</span> <span class="n">world</span><span class="p">,</span> <span class="n">bodies</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">mesh</span><span class="o">.</span><span class="n">hexes</span><span class="p">)</span>
+<a id="__codelineno-12-86" name="__codelineno-12-86" href="#__codelineno-12-86"></a>    <span class="k">return</span> <span class="n">world</span><span class="p">,</span> <span class="n">bodies</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">mesh</span><span class="o">.</span><span class="n">elements</span><span class="p">)</span>
 <a id="__codelineno-12-87" name="__codelineno-12-87" href="#__codelineno-12-87"></a>
 <a id="__codelineno-12-88" name="__codelineno-12-88" href="#__codelineno-12-88"></a>
 <a id="__codelineno-12-89" name="__codelineno-12-89" href="#__codelineno-12-89"></a><span class="k">def</span><span class="w"> </span><span class="nf">run_headless</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">bodies</span><span class="p">,</span> <span class="n">steps</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">label</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
@@ -3460,20 +3608,17 @@ many bodies, and the default <code>auto</code> picks it there.</p>
 <a id="__codelineno-12-144" name="__codelineno-12-144" href="#__codelineno-12-144"></a>                   <span class="n">help</span><span class="o">=</span><span class="s2">"run headless and print the timing"</span><span class="p">)</span>
 <a id="__codelineno-12-145" name="__codelineno-12-145" href="#__codelineno-12-145"></a>    <span class="n">args</span> <span class="o">=</span> <span class="n">p</span><span class="o">.</span><span class="n">parse_args</span><span class="p">()</span>
 <a id="__codelineno-12-146" name="__codelineno-12-146" href="#__codelineno-12-146"></a>
-<a id="__codelineno-12-147" name="__codelineno-12-147" href="#__codelineno-12-147"></a>    <span class="k">if</span> <span class="n">args</span><span class="o">.</span><span class="n">backend</span> <span class="o">==</span> <span class="s2">"cuda"</span> <span class="ow">and</span> <span class="s2">"cuda"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">trusty</span><span class="o">.</span><span class="n">capabilities</span><span class="p">():</span>
-<a id="__codelineno-12-148" name="__codelineno-12-148" href="#__codelineno-12-148"></a>        <span class="k">raise</span> <span class="ne">SystemExit</span><span class="p">(</span><span class="s2">"CUDA backend not available in this build"</span><span class="p">)</span>
-<a id="__codelineno-12-149" name="__codelineno-12-149" href="#__codelineno-12-149"></a>
-<a id="__codelineno-12-150" name="__codelineno-12-150" href="#__codelineno-12-150"></a>    <span class="n">label</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">args</span><span class="o">.</span><span class="n">num_beams</span><span class="si">}</span><span class="s2"> beams @ </span><span class="si">{</span><span class="n">args</span><span class="o">.</span><span class="n">modes</span><span class="si">}</span><span class="s2"> handles (</span><span class="si">{</span><span class="n">args</span><span class="o">.</span><span class="n">backend</span><span class="si">}</span><span class="s2">)"</span>
-<a id="__codelineno-12-151" name="__codelineno-12-151" href="#__codelineno-12-151"></a>    <span class="n">world</span><span class="p">,</span> <span class="n">bodies</span><span class="p">,</span> <span class="n">hexes</span> <span class="o">=</span> <span class="n">build_world</span><span class="p">(</span>
-<a id="__codelineno-12-152" name="__codelineno-12-152" href="#__codelineno-12-152"></a>        <span class="n">args</span><span class="o">.</span><span class="n">num_beams</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">modes</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">spacing</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">backend</span><span class="p">)</span>
-<a id="__codelineno-12-153" name="__codelineno-12-153" href="#__codelineno-12-153"></a>    <span class="k">if</span> <span class="n">args</span><span class="o">.</span><span class="n">no_viewer</span><span class="p">:</span>
-<a id="__codelineno-12-154" name="__codelineno-12-154" href="#__codelineno-12-154"></a>        <span class="n">run_headless</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">bodies</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">steps</span><span class="p">,</span> <span class="n">label</span><span class="p">)</span>
-<a id="__codelineno-12-155" name="__codelineno-12-155" href="#__codelineno-12-155"></a>    <span class="k">else</span><span class="p">:</span>
-<a id="__codelineno-12-156" name="__codelineno-12-156" href="#__codelineno-12-156"></a>        <span class="n">run_polyscope</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">bodies</span><span class="p">,</span> <span class="n">hexes</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">steps</span><span class="p">,</span> <span class="n">label</span><span class="p">)</span>
-<a id="__codelineno-12-157" name="__codelineno-12-157" href="#__codelineno-12-157"></a>
-<a id="__codelineno-12-158" name="__codelineno-12-158" href="#__codelineno-12-158"></a>
-<a id="__codelineno-12-159" name="__codelineno-12-159" href="#__codelineno-12-159"></a><span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
-<a id="__codelineno-12-160" name="__codelineno-12-160" href="#__codelineno-12-160"></a>    <span class="n">main</span><span class="p">()</span>
+<a id="__codelineno-12-147" name="__codelineno-12-147" href="#__codelineno-12-147"></a>    <span class="n">label</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">args</span><span class="o">.</span><span class="n">num_beams</span><span class="si">}</span><span class="s2"> beams @ </span><span class="si">{</span><span class="n">args</span><span class="o">.</span><span class="n">modes</span><span class="si">}</span><span class="s2"> handles (</span><span class="si">{</span><span class="n">args</span><span class="o">.</span><span class="n">backend</span><span class="si">}</span><span class="s2">)"</span>
+<a id="__codelineno-12-148" name="__codelineno-12-148" href="#__codelineno-12-148"></a>    <span class="n">world</span><span class="p">,</span> <span class="n">bodies</span><span class="p">,</span> <span class="n">hexes</span> <span class="o">=</span> <span class="n">build_world</span><span class="p">(</span>
+<a id="__codelineno-12-149" name="__codelineno-12-149" href="#__codelineno-12-149"></a>        <span class="n">args</span><span class="o">.</span><span class="n">num_beams</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">modes</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">spacing</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">backend</span><span class="p">)</span>
+<a id="__codelineno-12-150" name="__codelineno-12-150" href="#__codelineno-12-150"></a>    <span class="k">if</span> <span class="n">args</span><span class="o">.</span><span class="n">no_viewer</span><span class="p">:</span>
+<a id="__codelineno-12-151" name="__codelineno-12-151" href="#__codelineno-12-151"></a>        <span class="n">run_headless</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">bodies</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">steps</span><span class="p">,</span> <span class="n">label</span><span class="p">)</span>
+<a id="__codelineno-12-152" name="__codelineno-12-152" href="#__codelineno-12-152"></a>    <span class="k">else</span><span class="p">:</span>
+<a id="__codelineno-12-153" name="__codelineno-12-153" href="#__codelineno-12-153"></a>        <span class="n">run_polyscope</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">bodies</span><span class="p">,</span> <span class="n">hexes</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">steps</span><span class="p">,</span> <span class="n">label</span><span class="p">)</span>
+<a id="__codelineno-12-154" name="__codelineno-12-154" href="#__codelineno-12-154"></a>
+<a id="__codelineno-12-155" name="__codelineno-12-155" href="#__codelineno-12-155"></a>
+<a id="__codelineno-12-156" name="__codelineno-12-156" href="#__codelineno-12-156"></a><span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
+<a id="__codelineno-12-157" name="__codelineno-12-157" href="#__codelineno-12-157"></a>    <span class="n">main</span><span class="p">()</span>
 </code></pre></div>
 </details>
 <h2 id="muscles">Muscles<a class="headerlink" href="#muscles" title="Permanent link">&para;</a></h2>
@@ -3503,7 +3648,7 @@ fibers.</p>
 </tr>
 <tr>
 <td><code>stiffness</code></td>
-<td>the muscle's strength, Pa; the pull is <code>stiffness</code> times the activation</td>
+<td>the muscle's strength, Pa, one number or one per element; the pull is <code>stiffness</code> times the activation</td>
 </tr>
 </tbody>
 </table>
@@ -3615,7 +3760,7 @@ is 29% shorter:</p>
 <a id="__codelineno-15-88" name="__codelineno-15-88" href="#__codelineno-15-88"></a>
 <a id="__codelineno-15-89" name="__codelineno-15-89" href="#__codelineno-15-89"></a>    <span class="n">ps</span>      <span class="o">=</span> <span class="n">init_polyscope</span><span class="p">(</span><span class="n">headless</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 <a id="__codelineno-15-90" name="__codelineno-15-90" href="#__codelineno-15-90"></a>    <span class="n">rest</span>    <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">mesh</span><span class="o">.</span><span class="n">vertices</span><span class="p">)</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
-<a id="__codelineno-15-91" name="__codelineno-15-91" href="#__codelineno-15-91"></a>    <span class="n">hexes</span>   <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">mesh</span><span class="o">.</span><span class="n">hexes</span><span class="p">)</span>
+<a id="__codelineno-15-91" name="__codelineno-15-91" href="#__codelineno-15-91"></a>    <span class="n">hexes</span>   <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">mesh</span><span class="o">.</span><span class="n">elements</span><span class="p">)</span>
 <a id="__codelineno-15-92" name="__codelineno-15-92" href="#__codelineno-15-92"></a>    <span class="n">ps_mesh</span> <span class="o">=</span> <span class="n">ps</span><span class="o">.</span><span class="n">register_volume_mesh</span><span class="p">(</span><span class="s2">"muscle_beam"</span><span class="p">,</span> <span class="n">rest</span><span class="p">,</span> <span class="n">hexes</span><span class="o">=</span><span class="n">hexes</span><span class="p">)</span>
 <a id="__codelineno-15-93" name="__codelineno-15-93" href="#__codelineno-15-93"></a>    <span class="n">ps_mesh</span><span class="o">.</span><span class="n">set_edge_width</span><span class="p">(</span><span class="mf">1.0</span><span class="p">)</span>
 <a id="__codelineno-15-94" name="__codelineno-15-94" href="#__codelineno-15-94"></a>    <span class="n">state</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"i"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span> <span class="s2">"simulate"</span><span class="p">:</span> <span class="kc">True</span><span class="p">}</span>
@@ -3657,23 +3802,20 @@ is 29% shorter:</p>
 <a id="__codelineno-15-130" name="__codelineno-15-130" href="#__codelineno-15-130"></a>    <span class="n">p</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">"--no-viewer"</span><span class="p">,</span> <span class="n">action</span><span class="o">=</span><span class="s2">"store_true"</span><span class="p">,</span>
 <a id="__codelineno-15-131" name="__codelineno-15-131" href="#__codelineno-15-131"></a>                   <span class="n">help</span><span class="o">=</span><span class="s2">"run headless and print the contraction"</span><span class="p">)</span>
 <a id="__codelineno-15-132" name="__codelineno-15-132" href="#__codelineno-15-132"></a>    <span class="n">args</span> <span class="o">=</span> <span class="n">p</span><span class="o">.</span><span class="n">parse_args</span><span class="p">()</span>
-<a id="__codelineno-15-133" name="__codelineno-15-133" href="#__codelineno-15-133"></a>    <span class="k">if</span> <span class="n">args</span><span class="o">.</span><span class="n">backend</span> <span class="o">==</span> <span class="s2">"cuda"</span> <span class="ow">and</span> <span class="s2">"cuda"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">trusty</span><span class="o">.</span><span class="n">capabilities</span><span class="p">():</span>
-<a id="__codelineno-15-134" name="__codelineno-15-134" href="#__codelineno-15-134"></a>        <span class="k">raise</span> <span class="ne">SystemExit</span><span class="p">(</span><span class="s2">"CUDA backend not available in this build"</span><span class="p">)</span>
-<a id="__codelineno-15-135" name="__codelineno-15-135" href="#__codelineno-15-135"></a>
-<a id="__codelineno-15-136" name="__codelineno-15-136" href="#__codelineno-15-136"></a>    <span class="n">axis</span> <span class="o">=</span> <span class="n">DIRECTIONS</span><span class="p">[</span><span class="n">args</span><span class="o">.</span><span class="n">direction</span><span class="p">]</span>
-<a id="__codelineno-15-137" name="__codelineno-15-137" href="#__codelineno-15-137"></a>    <span class="n">world</span><span class="p">,</span> <span class="n">beam</span><span class="p">,</span> <span class="n">muscle</span><span class="p">,</span> <span class="n">mesh</span><span class="p">,</span> <span class="n">rest_verts</span> <span class="o">=</span> <span class="n">build_world</span><span class="p">(</span>
-<a id="__codelineno-15-138" name="__codelineno-15-138" href="#__codelineno-15-138"></a>        <span class="n">args</span><span class="o">.</span><span class="n">modes</span><span class="p">,</span> <span class="n">axis</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">stiffness</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">backend</span><span class="p">)</span>
-<a id="__codelineno-15-139" name="__codelineno-15-139" href="#__codelineno-15-139"></a>
-<a id="__codelineno-15-140" name="__codelineno-15-140" href="#__codelineno-15-140"></a>    <span class="k">if</span> <span class="n">args</span><span class="o">.</span><span class="n">no_viewer</span><span class="p">:</span>
-<a id="__codelineno-15-141" name="__codelineno-15-141" href="#__codelineno-15-141"></a>        <span class="n">run_headless</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">beam</span><span class="p">,</span> <span class="n">muscle</span><span class="p">,</span> <span class="n">rest_verts</span><span class="p">,</span> <span class="n">axis</span><span class="p">,</span>
-<a id="__codelineno-15-142" name="__codelineno-15-142" href="#__codelineno-15-142"></a>                     <span class="n">args</span><span class="o">.</span><span class="n">steps</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">period</span><span class="p">)</span>
-<a id="__codelineno-15-143" name="__codelineno-15-143" href="#__codelineno-15-143"></a>    <span class="k">else</span><span class="p">:</span>
-<a id="__codelineno-15-144" name="__codelineno-15-144" href="#__codelineno-15-144"></a>        <span class="n">run_polyscope</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">beam</span><span class="p">,</span> <span class="n">muscle</span><span class="p">,</span> <span class="n">mesh</span><span class="p">,</span> <span class="n">axis</span><span class="p">,</span>
-<a id="__codelineno-15-145" name="__codelineno-15-145" href="#__codelineno-15-145"></a>                      <span class="n">args</span><span class="o">.</span><span class="n">steps</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">period</span><span class="p">)</span>
-<a id="__codelineno-15-146" name="__codelineno-15-146" href="#__codelineno-15-146"></a>
-<a id="__codelineno-15-147" name="__codelineno-15-147" href="#__codelineno-15-147"></a>
-<a id="__codelineno-15-148" name="__codelineno-15-148" href="#__codelineno-15-148"></a><span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
-<a id="__codelineno-15-149" name="__codelineno-15-149" href="#__codelineno-15-149"></a>    <span class="n">main</span><span class="p">()</span>
+<a id="__codelineno-15-133" name="__codelineno-15-133" href="#__codelineno-15-133"></a>    <span class="n">axis</span> <span class="o">=</span> <span class="n">DIRECTIONS</span><span class="p">[</span><span class="n">args</span><span class="o">.</span><span class="n">direction</span><span class="p">]</span>
+<a id="__codelineno-15-134" name="__codelineno-15-134" href="#__codelineno-15-134"></a>    <span class="n">world</span><span class="p">,</span> <span class="n">beam</span><span class="p">,</span> <span class="n">muscle</span><span class="p">,</span> <span class="n">mesh</span><span class="p">,</span> <span class="n">rest_verts</span> <span class="o">=</span> <span class="n">build_world</span><span class="p">(</span>
+<a id="__codelineno-15-135" name="__codelineno-15-135" href="#__codelineno-15-135"></a>        <span class="n">args</span><span class="o">.</span><span class="n">modes</span><span class="p">,</span> <span class="n">axis</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">stiffness</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">backend</span><span class="p">)</span>
+<a id="__codelineno-15-136" name="__codelineno-15-136" href="#__codelineno-15-136"></a>
+<a id="__codelineno-15-137" name="__codelineno-15-137" href="#__codelineno-15-137"></a>    <span class="k">if</span> <span class="n">args</span><span class="o">.</span><span class="n">no_viewer</span><span class="p">:</span>
+<a id="__codelineno-15-138" name="__codelineno-15-138" href="#__codelineno-15-138"></a>        <span class="n">run_headless</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">beam</span><span class="p">,</span> <span class="n">muscle</span><span class="p">,</span> <span class="n">rest_verts</span><span class="p">,</span> <span class="n">axis</span><span class="p">,</span>
+<a id="__codelineno-15-139" name="__codelineno-15-139" href="#__codelineno-15-139"></a>                     <span class="n">args</span><span class="o">.</span><span class="n">steps</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">period</span><span class="p">)</span>
+<a id="__codelineno-15-140" name="__codelineno-15-140" href="#__codelineno-15-140"></a>    <span class="k">else</span><span class="p">:</span>
+<a id="__codelineno-15-141" name="__codelineno-15-141" href="#__codelineno-15-141"></a>        <span class="n">run_polyscope</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">beam</span><span class="p">,</span> <span class="n">muscle</span><span class="p">,</span> <span class="n">mesh</span><span class="p">,</span> <span class="n">axis</span><span class="p">,</span>
+<a id="__codelineno-15-142" name="__codelineno-15-142" href="#__codelineno-15-142"></a>                      <span class="n">args</span><span class="o">.</span><span class="n">steps</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">period</span><span class="p">)</span>
+<a id="__codelineno-15-143" name="__codelineno-15-143" href="#__codelineno-15-143"></a>
+<a id="__codelineno-15-144" name="__codelineno-15-144" href="#__codelineno-15-144"></a>
+<a id="__codelineno-15-145" name="__codelineno-15-145" href="#__codelineno-15-145"></a><span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
+<a id="__codelineno-15-146" name="__codelineno-15-146" href="#__codelineno-15-146"></a>    <span class="n">main</span><span class="p">()</span>
 </code></pre></div>
 </details>
 <h3 id="curved-fibers">Curved fibers<a class="headerlink" href="#curved-fibers" title="Permanent link">&para;</a></h3>
@@ -3775,7 +3917,7 @@ exact shape the muscle contracts into as one extra coordinate. Try it with
 <a id="__codelineno-18-71" name="__codelineno-18-71" href="#__codelineno-18-71"></a>    <span class="n">beam</span> <span class="o">=</span> <span class="n">trusty</span><span class="o">.</span><span class="n">make_beam_hex_mesh</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.3</span><span class="p">,</span> <span class="mf">0.3</span><span class="p">),</span> <span class="n">res</span><span class="o">=</span><span class="p">(</span><span class="mi">14</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
 <a id="__codelineno-18-72" name="__codelineno-18-72" href="#__codelineno-18-72"></a>    <span class="n">material</span> <span class="o">=</span> <span class="n">trusty</span><span class="o">.</span><span class="n">StableNeoHookean</span><span class="p">(</span><span class="n">youngs_modulus</span><span class="o">=</span><span class="mf">1e6</span><span class="p">,</span> <span class="n">poisson_ratio</span><span class="o">=</span><span class="mf">0.3</span><span class="p">)</span>
 <a id="__codelineno-18-73" name="__codelineno-18-73" href="#__codelineno-18-73"></a>    <span class="n">rest</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">beam</span><span class="o">.</span><span class="n">vertices</span><span class="p">)</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
-<a id="__codelineno-18-74" name="__codelineno-18-74" href="#__codelineno-18-74"></a>    <span class="n">hexes</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">beam</span><span class="o">.</span><span class="n">hexes</span><span class="p">)</span>
+<a id="__codelineno-18-74" name="__codelineno-18-74" href="#__codelineno-18-74"></a>    <span class="n">hexes</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">beam</span><span class="o">.</span><span class="n">elements</span><span class="p">)</span>
 <a id="__codelineno-18-75" name="__codelineno-18-75" href="#__codelineno-18-75"></a>    <span class="n">axis_yz</span> <span class="o">=</span> <span class="p">(</span><span class="n">rest</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">(),</span> <span class="n">rest</span><span class="p">[:,</span> <span class="mi">2</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">())</span>
 <a id="__codelineno-18-76" name="__codelineno-18-76" href="#__codelineno-18-76"></a>    <span class="n">fiber</span> <span class="o">=</span> <span class="n">helical_fiber_field</span><span class="p">(</span><span class="n">rest</span><span class="p">,</span> <span class="n">hexes</span><span class="p">,</span> <span class="n">axis_yz</span><span class="p">,</span> <span class="n">twist_rate</span><span class="p">)</span>
 <a id="__codelineno-18-77" name="__codelineno-18-77" href="#__codelineno-18-77"></a>
@@ -3884,21 +4026,18 @@ exact shape the muscle contracts into as one extra coordinate. Try it with
 <a id="__codelineno-18-180" name="__codelineno-18-180" href="#__codelineno-18-180"></a>    <span class="n">p</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">"--period"</span><span class="p">,</span> <span class="nb">type</span><span class="o">=</span><span class="nb">int</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="mi">90</span><span class="p">,</span> <span class="n">help</span><span class="o">=</span><span class="s2">"sinusoid period (steps)"</span><span class="p">)</span>
 <a id="__codelineno-18-181" name="__codelineno-18-181" href="#__codelineno-18-181"></a>    <span class="n">p</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">"--no-viewer"</span><span class="p">,</span> <span class="n">action</span><span class="o">=</span><span class="s2">"store_true"</span><span class="p">)</span>
 <a id="__codelineno-18-182" name="__codelineno-18-182" href="#__codelineno-18-182"></a>    <span class="n">args</span> <span class="o">=</span> <span class="n">p</span><span class="o">.</span><span class="n">parse_args</span><span class="p">()</span>
-<a id="__codelineno-18-183" name="__codelineno-18-183" href="#__codelineno-18-183"></a>    <span class="k">if</span> <span class="n">args</span><span class="o">.</span><span class="n">backend</span> <span class="o">==</span> <span class="s2">"cuda"</span> <span class="ow">and</span> <span class="s2">"cuda"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">trusty</span><span class="o">.</span><span class="n">capabilities</span><span class="p">():</span>
-<a id="__codelineno-18-184" name="__codelineno-18-184" href="#__codelineno-18-184"></a>        <span class="k">raise</span> <span class="ne">SystemExit</span><span class="p">(</span><span class="s2">"CUDA backend not available in this build"</span><span class="p">)</span>
+<a id="__codelineno-18-183" name="__codelineno-18-183" href="#__codelineno-18-183"></a>    <span class="n">world</span><span class="p">,</span> <span class="n">muscle</span><span class="p">,</span> <span class="n">mus</span><span class="p">,</span> <span class="n">rest</span><span class="p">,</span> <span class="n">hexes</span><span class="p">,</span> <span class="n">fiber</span><span class="p">,</span> <span class="n">axis_yz</span><span class="p">,</span> <span class="n">wall</span> <span class="o">=</span> <span class="n">build_world</span><span class="p">(</span>
+<a id="__codelineno-18-184" name="__codelineno-18-184" href="#__codelineno-18-184"></a>        <span class="n">args</span><span class="o">.</span><span class="n">modes</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">muscle_stiffness</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">twist_rate</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">backend</span><span class="p">)</span>
 <a id="__codelineno-18-185" name="__codelineno-18-185" href="#__codelineno-18-185"></a>
-<a id="__codelineno-18-186" name="__codelineno-18-186" href="#__codelineno-18-186"></a>    <span class="n">world</span><span class="p">,</span> <span class="n">muscle</span><span class="p">,</span> <span class="n">mus</span><span class="p">,</span> <span class="n">rest</span><span class="p">,</span> <span class="n">hexes</span><span class="p">,</span> <span class="n">fiber</span><span class="p">,</span> <span class="n">axis_yz</span><span class="p">,</span> <span class="n">wall</span> <span class="o">=</span> <span class="n">build_world</span><span class="p">(</span>
-<a id="__codelineno-18-187" name="__codelineno-18-187" href="#__codelineno-18-187"></a>        <span class="n">args</span><span class="o">.</span><span class="n">modes</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">muscle_stiffness</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">twist_rate</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">backend</span><span class="p">)</span>
-<a id="__codelineno-18-188" name="__codelineno-18-188" href="#__codelineno-18-188"></a>
-<a id="__codelineno-18-189" name="__codelineno-18-189" href="#__codelineno-18-189"></a>    <span class="k">if</span> <span class="n">args</span><span class="o">.</span><span class="n">no_viewer</span><span class="p">:</span>
-<a id="__codelineno-18-190" name="__codelineno-18-190" href="#__codelineno-18-190"></a>        <span class="n">run_headless</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">muscle</span><span class="p">,</span> <span class="n">mus</span><span class="p">,</span> <span class="n">rest</span><span class="p">,</span> <span class="n">axis_yz</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">period</span><span class="p">)</span>
-<a id="__codelineno-18-191" name="__codelineno-18-191" href="#__codelineno-18-191"></a>    <span class="k">else</span><span class="p">:</span>
-<a id="__codelineno-18-192" name="__codelineno-18-192" href="#__codelineno-18-192"></a>        <span class="n">run_polyscope</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">muscle</span><span class="p">,</span> <span class="n">mus</span><span class="p">,</span> <span class="n">rest</span><span class="p">,</span> <span class="n">hexes</span><span class="p">,</span> <span class="n">fiber</span><span class="p">,</span> <span class="n">axis_yz</span><span class="p">,</span> <span class="n">wall</span><span class="p">,</span>
-<a id="__codelineno-18-193" name="__codelineno-18-193" href="#__codelineno-18-193"></a>                      <span class="n">args</span><span class="o">.</span><span class="n">period</span><span class="p">)</span>
-<a id="__codelineno-18-194" name="__codelineno-18-194" href="#__codelineno-18-194"></a>
-<a id="__codelineno-18-195" name="__codelineno-18-195" href="#__codelineno-18-195"></a>
-<a id="__codelineno-18-196" name="__codelineno-18-196" href="#__codelineno-18-196"></a><span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
-<a id="__codelineno-18-197" name="__codelineno-18-197" href="#__codelineno-18-197"></a>    <span class="n">main</span><span class="p">()</span>
+<a id="__codelineno-18-186" name="__codelineno-18-186" href="#__codelineno-18-186"></a>    <span class="k">if</span> <span class="n">args</span><span class="o">.</span><span class="n">no_viewer</span><span class="p">:</span>
+<a id="__codelineno-18-187" name="__codelineno-18-187" href="#__codelineno-18-187"></a>        <span class="n">run_headless</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">muscle</span><span class="p">,</span> <span class="n">mus</span><span class="p">,</span> <span class="n">rest</span><span class="p">,</span> <span class="n">axis_yz</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">period</span><span class="p">)</span>
+<a id="__codelineno-18-188" name="__codelineno-18-188" href="#__codelineno-18-188"></a>    <span class="k">else</span><span class="p">:</span>
+<a id="__codelineno-18-189" name="__codelineno-18-189" href="#__codelineno-18-189"></a>        <span class="n">run_polyscope</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">muscle</span><span class="p">,</span> <span class="n">mus</span><span class="p">,</span> <span class="n">rest</span><span class="p">,</span> <span class="n">hexes</span><span class="p">,</span> <span class="n">fiber</span><span class="p">,</span> <span class="n">axis_yz</span><span class="p">,</span> <span class="n">wall</span><span class="p">,</span>
+<a id="__codelineno-18-190" name="__codelineno-18-190" href="#__codelineno-18-190"></a>                      <span class="n">args</span><span class="o">.</span><span class="n">period</span><span class="p">)</span>
+<a id="__codelineno-18-191" name="__codelineno-18-191" href="#__codelineno-18-191"></a>
+<a id="__codelineno-18-192" name="__codelineno-18-192" href="#__codelineno-18-192"></a>
+<a id="__codelineno-18-193" name="__codelineno-18-193" href="#__codelineno-18-193"></a><span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
+<a id="__codelineno-18-194" name="__codelineno-18-194" href="#__codelineno-18-194"></a>    <span class="n">main</span><span class="p">()</span>
 </code></pre></div>
 </details>
 <h2 id="with-other-bodies">With other bodies<a class="headerlink" href="#with-other-bodies" title="Permanent link">&para;</a></h2>
@@ -3968,7 +4107,7 @@ the floor. Here a reduced beam (red) has landed on a full one (grey):</p>
 <a id="__codelineno-20-51" name="__codelineno-20-51" href="#__codelineno-20-51"></a>    <span class="n">src</span>   <span class="o">=</span> <span class="n">trusty</span><span class="o">.</span><span class="n">make_beam_hex_mesh</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="n">BEAM_SIZE</span><span class="p">,</span> <span class="n">res</span><span class="o">=</span><span class="n">BEAM_RES</span><span class="p">)</span>
 <a id="__codelineno-20-52" name="__codelineno-20-52" href="#__codelineno-20-52"></a>    <span class="n">verts</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">src</span><span class="o">.</span><span class="n">vertices</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
 <a id="__codelineno-20-53" name="__codelineno-20-53" href="#__codelineno-20-53"></a>    <span class="n">verts</span><span class="p">[:,</span> <span class="mi">2</span><span class="p">]</span> <span class="o">+=</span> <span class="n">z_offset</span>
-<a id="__codelineno-20-54" name="__codelineno-20-54" href="#__codelineno-20-54"></a>    <span class="n">mesh</span> <span class="o">=</span> <span class="n">trusty</span><span class="o">.</span><span class="n">make_hex_mesh</span><span class="p">(</span><span class="n">verts</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">src</span><span class="o">.</span><span class="n">hexes</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">int32</span><span class="p">))</span>
+<a id="__codelineno-20-54" name="__codelineno-20-54" href="#__codelineno-20-54"></a>    <span class="n">mesh</span> <span class="o">=</span> <span class="n">trusty</span><span class="o">.</span><span class="n">make_hex_mesh</span><span class="p">(</span><span class="n">verts</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">src</span><span class="o">.</span><span class="n">elements</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">int32</span><span class="p">))</span>
 <a id="__codelineno-20-55" name="__codelineno-20-55" href="#__codelineno-20-55"></a>    <span class="n">material</span> <span class="o">=</span> <span class="n">trusty</span><span class="o">.</span><span class="n">StableNeoHookean</span><span class="p">(</span><span class="n">youngs_modulus</span><span class="o">=</span><span class="mf">1e6</span><span class="p">,</span> <span class="n">poisson_ratio</span><span class="o">=</span><span class="mf">0.3</span><span class="p">)</span>
 <a id="__codelineno-20-56" name="__codelineno-20-56" href="#__codelineno-20-56"></a>    <span class="k">if</span> <span class="n">basis</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
 <a id="__codelineno-20-57" name="__codelineno-20-57" href="#__codelineno-20-57"></a>        <span class="n">body</span> <span class="o">=</span> <span class="n">trusty</span><span class="o">.</span><span class="n">subspace</span><span class="o">.</span><span class="n">add_hex_body</span><span class="p">(</span>
@@ -3988,7 +4127,7 @@ the floor. Here a reduced beam (red) has landed on a full one (grey):</p>
 <a id="__codelineno-20-71" name="__codelineno-20-71" href="#__codelineno-20-71"></a>    <span class="n">body_sub</span><span class="p">,</span> <span class="n">mesh</span> <span class="o">=</span> <span class="n">add_beam</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">z_offset</span><span class="o">=</span><span class="mi">2</span> <span class="o">*</span> <span class="n">DROP_HEIGHT</span><span class="p">,</span> <span class="n">basis</span><span class="o">=</span><span class="n">basis</span><span class="p">)</span>
 <a id="__codelineno-20-72" name="__codelineno-20-72" href="#__codelineno-20-72"></a>    <span class="n">body_fem</span><span class="p">,</span> <span class="n">_</span>    <span class="o">=</span> <span class="n">add_beam</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">z_offset</span><span class="o">=</span><span class="n">DROP_HEIGHT</span><span class="p">)</span>
 <a id="__codelineno-20-73" name="__codelineno-20-73" href="#__codelineno-20-73"></a>    <span class="n">trusty</span><span class="o">.</span><span class="n">add_floor_plane</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">FLOOR_Z</span><span class="p">)</span>
-<a id="__codelineno-20-74" name="__codelineno-20-74" href="#__codelineno-20-74"></a>    <span class="k">return</span> <span class="n">world</span><span class="p">,</span> <span class="n">body_sub</span><span class="p">,</span> <span class="n">body_fem</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">mesh</span><span class="o">.</span><span class="n">hexes</span><span class="p">)</span>
+<a id="__codelineno-20-74" name="__codelineno-20-74" href="#__codelineno-20-74"></a>    <span class="k">return</span> <span class="n">world</span><span class="p">,</span> <span class="n">body_sub</span><span class="p">,</span> <span class="n">body_fem</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">mesh</span><span class="o">.</span><span class="n">elements</span><span class="p">)</span>
 <a id="__codelineno-20-75" name="__codelineno-20-75" href="#__codelineno-20-75"></a>
 <a id="__codelineno-20-76" name="__codelineno-20-76" href="#__codelineno-20-76"></a>
 <a id="__codelineno-20-77" name="__codelineno-20-77" href="#__codelineno-20-77"></a><span class="k">def</span><span class="w"> </span><span class="nf">positions</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">body_sub</span><span class="p">,</span> <span class="n">body_fem</span><span class="p">):</span>
@@ -4050,18 +4189,15 @@ the floor. Here a reduced beam (red) has landed on a full one (grey):</p>
 <a id="__codelineno-20-133" name="__codelineno-20-133" href="#__codelineno-20-133"></a>                   <span class="n">help</span><span class="o">=</span><span class="s2">"run headless and print where the beams end up"</span><span class="p">)</span>
 <a id="__codelineno-20-134" name="__codelineno-20-134" href="#__codelineno-20-134"></a>    <span class="n">args</span> <span class="o">=</span> <span class="n">p</span><span class="o">.</span><span class="n">parse_args</span><span class="p">()</span>
 <a id="__codelineno-20-135" name="__codelineno-20-135" href="#__codelineno-20-135"></a>
-<a id="__codelineno-20-136" name="__codelineno-20-136" href="#__codelineno-20-136"></a>    <span class="k">if</span> <span class="n">args</span><span class="o">.</span><span class="n">backend</span> <span class="o">==</span> <span class="s2">"cuda"</span> <span class="ow">and</span> <span class="s2">"cuda"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">trusty</span><span class="o">.</span><span class="n">capabilities</span><span class="p">():</span>
-<a id="__codelineno-20-137" name="__codelineno-20-137" href="#__codelineno-20-137"></a>        <span class="k">raise</span> <span class="ne">SystemExit</span><span class="p">(</span><span class="s2">"CUDA backend not available in this build"</span><span class="p">)</span>
-<a id="__codelineno-20-138" name="__codelineno-20-138" href="#__codelineno-20-138"></a>
-<a id="__codelineno-20-139" name="__codelineno-20-139" href="#__codelineno-20-139"></a>    <span class="n">world</span><span class="p">,</span> <span class="n">body_sub</span><span class="p">,</span> <span class="n">body_fem</span><span class="p">,</span> <span class="n">hexes</span> <span class="o">=</span> <span class="n">build_world</span><span class="p">(</span><span class="n">args</span><span class="o">.</span><span class="n">modes</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">backend</span><span class="p">)</span>
-<a id="__codelineno-20-140" name="__codelineno-20-140" href="#__codelineno-20-140"></a>    <span class="k">if</span> <span class="n">args</span><span class="o">.</span><span class="n">no_viewer</span><span class="p">:</span>
-<a id="__codelineno-20-141" name="__codelineno-20-141" href="#__codelineno-20-141"></a>        <span class="n">run_headless</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">body_sub</span><span class="p">,</span> <span class="n">body_fem</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">steps</span><span class="p">)</span>
-<a id="__codelineno-20-142" name="__codelineno-20-142" href="#__codelineno-20-142"></a>    <span class="k">else</span><span class="p">:</span>
-<a id="__codelineno-20-143" name="__codelineno-20-143" href="#__codelineno-20-143"></a>        <span class="n">run_polyscope</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">body_sub</span><span class="p">,</span> <span class="n">body_fem</span><span class="p">,</span> <span class="n">hexes</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">steps</span><span class="p">)</span>
-<a id="__codelineno-20-144" name="__codelineno-20-144" href="#__codelineno-20-144"></a>
-<a id="__codelineno-20-145" name="__codelineno-20-145" href="#__codelineno-20-145"></a>
-<a id="__codelineno-20-146" name="__codelineno-20-146" href="#__codelineno-20-146"></a><span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
-<a id="__codelineno-20-147" name="__codelineno-20-147" href="#__codelineno-20-147"></a>    <span class="n">main</span><span class="p">()</span>
+<a id="__codelineno-20-136" name="__codelineno-20-136" href="#__codelineno-20-136"></a>    <span class="n">world</span><span class="p">,</span> <span class="n">body_sub</span><span class="p">,</span> <span class="n">body_fem</span><span class="p">,</span> <span class="n">hexes</span> <span class="o">=</span> <span class="n">build_world</span><span class="p">(</span><span class="n">args</span><span class="o">.</span><span class="n">modes</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">backend</span><span class="p">)</span>
+<a id="__codelineno-20-137" name="__codelineno-20-137" href="#__codelineno-20-137"></a>    <span class="k">if</span> <span class="n">args</span><span class="o">.</span><span class="n">no_viewer</span><span class="p">:</span>
+<a id="__codelineno-20-138" name="__codelineno-20-138" href="#__codelineno-20-138"></a>        <span class="n">run_headless</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">body_sub</span><span class="p">,</span> <span class="n">body_fem</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">steps</span><span class="p">)</span>
+<a id="__codelineno-20-139" name="__codelineno-20-139" href="#__codelineno-20-139"></a>    <span class="k">else</span><span class="p">:</span>
+<a id="__codelineno-20-140" name="__codelineno-20-140" href="#__codelineno-20-140"></a>        <span class="n">run_polyscope</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">body_sub</span><span class="p">,</span> <span class="n">body_fem</span><span class="p">,</span> <span class="n">hexes</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">steps</span><span class="p">)</span>
+<a id="__codelineno-20-141" name="__codelineno-20-141" href="#__codelineno-20-141"></a>
+<a id="__codelineno-20-142" name="__codelineno-20-142" href="#__codelineno-20-142"></a>
+<a id="__codelineno-20-143" name="__codelineno-20-143" href="#__codelineno-20-143"></a><span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
+<a id="__codelineno-20-144" name="__codelineno-20-144" href="#__codelineno-20-144"></a>    <span class="n">main</span><span class="p">()</span>
 </code></pre></div>
 </details>
 <p>A compliant <code>trusty.constraints.add_pin</code> with <code>to=</code> ties nodes of a reduced body to another
@@ -4211,7 +4347,7 @@ joined by a hinge:</p>
 <a id="__codelineno-22-130" name="__codelineno-22-130" href="#__codelineno-22-130"></a>        <span class="n">meshes</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">bone</span><span class="p">,</span> <span class="n">ps</span><span class="o">.</span><span class="n">register_surface_mesh</span><span class="p">(</span>
 <a id="__codelineno-22-131" name="__codelineno-22-131" href="#__codelineno-22-131"></a>            <span class="n">name</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">V</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">F</span><span class="p">))))</span>
 <a id="__codelineno-22-132" name="__codelineno-22-132" href="#__codelineno-22-132"></a>    <span class="n">beam_hexes</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span>
-<a id="__codelineno-22-133" name="__codelineno-22-133" href="#__codelineno-22-133"></a>        <span class="n">trusty</span><span class="o">.</span><span class="n">make_beam_hex_mesh</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="mf">0.8</span><span class="p">,</span> <span class="mf">0.2</span><span class="p">,</span> <span class="mf">0.2</span><span class="p">),</span> <span class="n">res</span><span class="o">=</span><span class="p">(</span><span class="mi">8</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">2</span><span class="p">))</span><span class="o">.</span><span class="n">hexes</span><span class="p">)</span>
+<a id="__codelineno-22-133" name="__codelineno-22-133" href="#__codelineno-22-133"></a>        <span class="n">trusty</span><span class="o">.</span><span class="n">make_beam_hex_mesh</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="mf">0.8</span><span class="p">,</span> <span class="mf">0.2</span><span class="p">,</span> <span class="mf">0.2</span><span class="p">),</span> <span class="n">res</span><span class="o">=</span><span class="p">(</span><span class="mi">8</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">2</span><span class="p">))</span><span class="o">.</span><span class="n">elements</span><span class="p">)</span>
 <a id="__codelineno-22-134" name="__codelineno-22-134" href="#__codelineno-22-134"></a>    <span class="n">mverts</span> <span class="o">=</span> <span class="n">ps</span><span class="o">.</span><span class="n">register_volume_mesh</span><span class="p">(</span>
 <a id="__codelineno-22-135" name="__codelineno-22-135" href="#__codelineno-22-135"></a>        <span class="s2">"muscle"</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">trusty</span><span class="o">.</span><span class="n">subspace</span><span class="o">.</span><span class="n">deformed_positions</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">body</span><span class="o">=</span><span class="n">muscle</span><span class="p">)),</span>
 <a id="__codelineno-22-136" name="__codelineno-22-136" href="#__codelineno-22-136"></a>        <span class="n">hexes</span><span class="o">=</span><span class="n">beam_hexes</span><span class="p">)</span>
@@ -4250,21 +4386,18 @@ joined by a hinge:</p>
 <a id="__codelineno-22-169" name="__codelineno-22-169" href="#__codelineno-22-169"></a>    <span class="n">p</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">"--steps"</span><span class="p">,</span> <span class="nb">type</span><span class="o">=</span><span class="nb">int</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="mi">120</span><span class="p">)</span>
 <a id="__codelineno-22-170" name="__codelineno-22-170" href="#__codelineno-22-170"></a>    <span class="n">p</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">"--no-viewer"</span><span class="p">,</span> <span class="n">action</span><span class="o">=</span><span class="s2">"store_true"</span><span class="p">)</span>
 <a id="__codelineno-22-171" name="__codelineno-22-171" href="#__codelineno-22-171"></a>    <span class="n">args</span> <span class="o">=</span> <span class="n">p</span><span class="o">.</span><span class="n">parse_args</span><span class="p">()</span>
-<a id="__codelineno-22-172" name="__codelineno-22-172" href="#__codelineno-22-172"></a>    <span class="k">if</span> <span class="n">args</span><span class="o">.</span><span class="n">backend</span> <span class="o">==</span> <span class="s2">"cuda"</span> <span class="ow">and</span> <span class="s2">"cuda"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">trusty</span><span class="o">.</span><span class="n">capabilities</span><span class="p">():</span>
-<a id="__codelineno-22-173" name="__codelineno-22-173" href="#__codelineno-22-173"></a>        <span class="k">raise</span> <span class="ne">SystemExit</span><span class="p">(</span><span class="s2">"CUDA backend not available in this build"</span><span class="p">)</span>
+<a id="__codelineno-22-172" name="__codelineno-22-172" href="#__codelineno-22-172"></a>    <span class="n">world</span><span class="p">,</span> <span class="n">muscle</span><span class="p">,</span> <span class="n">mus</span><span class="p">,</span> <span class="n">bone_base</span><span class="p">,</span> <span class="n">bone_fore</span> <span class="o">=</span> <span class="n">build_world</span><span class="p">(</span>
+<a id="__codelineno-22-173" name="__codelineno-22-173" href="#__codelineno-22-173"></a>        <span class="n">args</span><span class="o">.</span><span class="n">modes</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">muscle_stiffness</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">backend</span><span class="p">)</span>
 <a id="__codelineno-22-174" name="__codelineno-22-174" href="#__codelineno-22-174"></a>
-<a id="__codelineno-22-175" name="__codelineno-22-175" href="#__codelineno-22-175"></a>    <span class="n">world</span><span class="p">,</span> <span class="n">muscle</span><span class="p">,</span> <span class="n">mus</span><span class="p">,</span> <span class="n">bone_base</span><span class="p">,</span> <span class="n">bone_fore</span> <span class="o">=</span> <span class="n">build_world</span><span class="p">(</span>
-<a id="__codelineno-22-176" name="__codelineno-22-176" href="#__codelineno-22-176"></a>        <span class="n">args</span><span class="o">.</span><span class="n">modes</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">muscle_stiffness</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">backend</span><span class="p">)</span>
-<a id="__codelineno-22-177" name="__codelineno-22-177" href="#__codelineno-22-177"></a>
-<a id="__codelineno-22-178" name="__codelineno-22-178" href="#__codelineno-22-178"></a>    <span class="k">if</span> <span class="n">args</span><span class="o">.</span><span class="n">no_viewer</span><span class="p">:</span>
-<a id="__codelineno-22-179" name="__codelineno-22-179" href="#__codelineno-22-179"></a>        <span class="n">run_headless</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">muscle</span><span class="p">,</span> <span class="n">mus</span><span class="p">,</span> <span class="n">bone_fore</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">steps</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">ramp</span><span class="p">)</span>
-<a id="__codelineno-22-180" name="__codelineno-22-180" href="#__codelineno-22-180"></a>    <span class="k">else</span><span class="p">:</span>
-<a id="__codelineno-22-181" name="__codelineno-22-181" href="#__codelineno-22-181"></a>        <span class="n">run_polyscope</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">muscle</span><span class="p">,</span> <span class="n">mus</span><span class="p">,</span> <span class="n">bone_base</span><span class="p">,</span> <span class="n">bone_fore</span><span class="p">,</span>
-<a id="__codelineno-22-182" name="__codelineno-22-182" href="#__codelineno-22-182"></a>                      <span class="n">args</span><span class="o">.</span><span class="n">steps</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">ramp</span><span class="p">)</span>
-<a id="__codelineno-22-183" name="__codelineno-22-183" href="#__codelineno-22-183"></a>
-<a id="__codelineno-22-184" name="__codelineno-22-184" href="#__codelineno-22-184"></a>
-<a id="__codelineno-22-185" name="__codelineno-22-185" href="#__codelineno-22-185"></a><span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
-<a id="__codelineno-22-186" name="__codelineno-22-186" href="#__codelineno-22-186"></a>    <span class="n">main</span><span class="p">()</span>
+<a id="__codelineno-22-175" name="__codelineno-22-175" href="#__codelineno-22-175"></a>    <span class="k">if</span> <span class="n">args</span><span class="o">.</span><span class="n">no_viewer</span><span class="p">:</span>
+<a id="__codelineno-22-176" name="__codelineno-22-176" href="#__codelineno-22-176"></a>        <span class="n">run_headless</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">muscle</span><span class="p">,</span> <span class="n">mus</span><span class="p">,</span> <span class="n">bone_fore</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">steps</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">ramp</span><span class="p">)</span>
+<a id="__codelineno-22-177" name="__codelineno-22-177" href="#__codelineno-22-177"></a>    <span class="k">else</span><span class="p">:</span>
+<a id="__codelineno-22-178" name="__codelineno-22-178" href="#__codelineno-22-178"></a>        <span class="n">run_polyscope</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">muscle</span><span class="p">,</span> <span class="n">mus</span><span class="p">,</span> <span class="n">bone_base</span><span class="p">,</span> <span class="n">bone_fore</span><span class="p">,</span>
+<a id="__codelineno-22-179" name="__codelineno-22-179" href="#__codelineno-22-179"></a>                      <span class="n">args</span><span class="o">.</span><span class="n">steps</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">ramp</span><span class="p">)</span>
+<a id="__codelineno-22-180" name="__codelineno-22-180" href="#__codelineno-22-180"></a>
+<a id="__codelineno-22-181" name="__codelineno-22-181" href="#__codelineno-22-181"></a>
+<a id="__codelineno-22-182" name="__codelineno-22-182" href="#__codelineno-22-182"></a><span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
+<a id="__codelineno-22-183" name="__codelineno-22-183" href="#__codelineno-22-183"></a>    <span class="n">main</span><span class="p">()</span>
 </code></pre></div>
 </details>
 <h2 id="reference">Reference<a class="headerlink" href="#reference" title="Permanent link">&para;</a></h2>
@@ -4334,9 +4467,14 @@ joined by a hinge:</p>
       <script id="__config" type="application/json">{"annotate":null,"base":"../..","features":["navigation.tabs","navigation.sections","navigation.top","navigation.indexes","content.code.copy","content.tabs.link","search.highlight"],"redirect":null,"search":"../../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
     
     
-      <script src="../../assets/javascripts/bundle.3cb411a8.min.js"></script>
+      <script src="../../assets/javascripts/bundle.9e76c64c.min.js"></script>
+      
       
         <script src="../../javascripts/videos.js"></script>
+      
+        <script src="../../javascripts/mathjax.js"></script>
+      
+        <script src="https://unpkg.com/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
       
     
   </body>

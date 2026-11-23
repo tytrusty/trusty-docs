@@ -59,7 +59,22 @@
   margin: 0 0 0.6rem;
   background: #16171d;
 }
-/* The landing page's gallery: two large renders per row. */
+/* The landing page's gallery: three columns of animations; narrower screens
+   fall back to the cards' own auto-fill (two columns, then one). */
+.md-typeset .grid.cards.gallery video.shot {
+  width: 100%;
+  margin: 0 0 0.6rem;
+}
 @media screen and (min-width: 45em) {
-  .md-typeset .grid.cards.gallery.featured { grid-template-columns: repeat(2, 1fr); }
+  .md-typeset .grid.cards.gallery.featured { grid-template-columns: repeat(3, 1fr); }
+}
+/* A tile still to be filled: the size of an animation, no link. */
+.md-typeset .grid.cards.gallery .soon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 2 / 1;
+  border-radius: 6px;
+  background: var(--md-code-bg-color);
+  color: var(--md-default-fg-color--lighter);
 }
