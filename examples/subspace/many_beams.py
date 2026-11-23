@@ -57,7 +57,7 @@ def add_translated_beam(world, basis, x_offset: float, y_offset: float):
     verts[:, 0] += x_offset
     verts[:, 1] += y_offset
     verts[:, 2] += DROP_HEIGHT
-    mesh = trusty.make_hex_mesh(verts, np.asarray(src.hexes, dtype=np.int32))
+    mesh = trusty.make_hex_mesh(verts, np.asarray(src.elements, dtype=np.int32))
     material = trusty.StableNeoHookean(youngs_modulus=5e5, poisson_ratio=0.3)
     body = trusty.subspace.add_hex_body(
         world, mesh, material, density=1000.0, basis=basis)
@@ -83,7 +83,7 @@ def build_world(num_beams: int, modes: int, spacing: float, backend: str):
         bodies.append(body)
 
     trusty.add_floor_plane(world, FLOOR_Z)
-    return world, bodies, np.asarray(mesh.hexes)
+    return world, bodies, np.asarray(mesh.elements)
 
 
 def run_headless(world, bodies, steps: int, label: str):
@@ -143,9 +143,6 @@ def main():
     p.add_argument("--no-viewer", action="store_true",
                    help="run headless and print the timing")
     args = p.parse_args()
-
-    if args.backend == "cuda" and "cuda" not in trusty.capabilities():
-        raise SystemExit("CUDA backend not available in this build")
 
     label = f"{args.num_beams} beams @ {args.modes} handles ({args.backend})"
     world, bodies, hexes = build_world(

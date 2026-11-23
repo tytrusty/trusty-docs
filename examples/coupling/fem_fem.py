@@ -23,7 +23,7 @@ def shifted_hex_mesh(size, res, translate):
     V = np.asarray(m.vertices).copy()
     V = V - V.min(axis=0)                 # base corner at origin
     V = V + np.asarray(translate, dtype=np.float64)
-    return trusty.make_hex_mesh(V, np.asarray(m.hexes))
+    return trusty.make_hex_mesh(V, np.asarray(m.elements))
 
 
 def build_world(backend: str):

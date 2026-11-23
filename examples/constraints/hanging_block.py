@@ -86,7 +86,7 @@ def run_polyscope(backend):
         world, body, pin, mesh, top = build_world(10.0 ** state["log_k"], backend)
         hang(world)
         x = np.asarray(trusty.fem.read_positions(world, body))
-        ps.register_volume_mesh("block", x, hexes=np.asarray(mesh.hexes)).set_edge_width(1.0)
+        ps.register_volume_mesh("block", x, hexes=np.asarray(mesh.elements)).set_edge_width(1.0)
         ps.register_point_cloud("targets", np.asarray(mesh.vertices)[top], radius=0.006)
         gap, forces, total = measure(world, body, pin, mesh, top)
         nodes = ps.register_point_cloud("pinned nodes", x[top], radius=0.004)

@@ -49,7 +49,7 @@ def build_world(basis_kind: str, modes: int, backend: str):
     V = np.asarray(ball.vertices, dtype=np.float64)
     V = (V - V.mean(axis=0)) * (RADIUS / np.abs(V[:, 0]).max())
     V += slope_normal() * (RADIUS + 2e-3)
-    mesh = trusty.make_tet_mesh(np.ascontiguousarray(V), np.asarray(ball.tets))
+    mesh = trusty.make_tet_mesh(np.ascontiguousarray(V), np.asarray(ball.elements))
     material = trusty.StableNeoHookean(youngs_modulus=2e5, poisson_ratio=0.4)
 
     pc_world = trusty.World()
@@ -83,7 +83,7 @@ def slope_quad(extent=6.0, width=1.0):
 def run_viewer(world, body, mesh, steps: int):
     ps = init_polyscope(headless=False)
     ps_ball = ps.register_volume_mesh("ball", np.asarray(mesh.vertices),
-                                      tets=np.asarray(mesh.tets))
+                                      tets=np.asarray(mesh.elements))
     ps.register_surface_mesh("slope", *slope_quad())
     state = {"i": 0, "simulate": False}
 

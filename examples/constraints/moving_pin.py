@@ -79,7 +79,7 @@ def drive(world, right_pin, right_targets_init, step: int):
 def _register_visuals(ps, world, body):
     mesh = trusty.fem.read_mesh(world, body)
     verts = np.asarray(mesh.vertices).copy()
-    hexes = np.asarray(mesh.hexes)
+    hexes = np.asarray(mesh.elements)
     ps_mesh = ps.register_volume_mesh("bar", verts, hexes=hexes)
     ps_mesh.set_edge_width(1.0)
 

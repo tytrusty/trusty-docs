@@ -94,13 +94,13 @@ def punch_mesh(z0: float) -> trusty.HexMesh:
     over = np.clip(np.hypot(v[:, 0], v[:, 1]) - (PUNCH_R - PUNCH_NOSE), 0.0, PUNCH_NOSE)
     lift = PUNCH_NOSE - np.sqrt(PUNCH_NOSE**2 - over**2)
     v[:, 2] += lift * (PUNCH_H - v[:, 2]) / PUNCH_H + z0
-    return trusty.make_hex_mesh(v, np.asarray(mesh.hexes))
+    return trusty.make_hex_mesh(v, np.asarray(mesh.elements))
 
 
 def blank_mesh(z0: float) -> trusty.HexMesh:
     mesh = trusty.make_beam_hex_mesh(size=BLANK_SIZE, res=BLANK_RES)
     v = np.asarray(mesh.vertices) + (-BLANK_SIZE[0] / 2.0, -BLANK_SIZE[1] / 2.0, z0)
-    return trusty.make_hex_mesh(v, np.asarray(mesh.hexes))
+    return trusty.make_hex_mesh(v, np.asarray(mesh.elements))
 
 
 def build_scene(backend: str) -> Scene:

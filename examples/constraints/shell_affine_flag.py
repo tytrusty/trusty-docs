@@ -77,14 +77,14 @@ def build_world(backend: str = "auto"):
 
     world = trusty.World(backend=backend, timestep=0.01, newton=trusty.NewtonConfig(max_iters=50))
 
-    # -- Anchor: near-rigid affine pole, hinged to the world at x = 0. ----
+    # -- Target body: near-rigid affine pole, hinged to the world at x = 0. --
     bar_V, bar_F = make_box((BAR_LEN / 2, 0.0, Z0), (BAR_LEN / 2, BAR_HALF, BAR_HALF))
     pole = trusty.affine.add_affine_body(
         world, bar_V, bar_F, density=1000.0, stiffness=1e8)
     trusty.affine.add_revolute_joint(
         world, pole, (0.0, -BAR_HALF, Z0), (0.0, BAR_HALF, Z0), stiffness=1e8)
 
-    # -- Follower: shell flag hanging off the pole tip, root edge at x = 1. --
+    # -- Pinned body: shell flag hanging off the pole tip, root edge at x = 1. --
     V, F = make_sheet(BAR_LEN, BAR_LEN + FLAG_LEN, -FLAG_HALF, FLAG_HALF,
                       Z0, FLAG_RESX, FLAG_RESY)
     sh_cfg = trusty.shells.ShellConfig()

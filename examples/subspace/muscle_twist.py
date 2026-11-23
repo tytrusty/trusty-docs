@@ -71,7 +71,7 @@ def build_world(modes, muscle_stiffness, twist_rate, backend="cpu"):
     beam = trusty.make_beam_hex_mesh(size=(1.0, 0.3, 0.3), res=(14, 4, 4))
     material = trusty.StableNeoHookean(youngs_modulus=1e6, poisson_ratio=0.3)
     rest = np.asarray(beam.vertices).copy()
-    hexes = np.asarray(beam.hexes)
+    hexes = np.asarray(beam.elements)
     axis_yz = (rest[:, 1].mean(), rest[:, 2].mean())
     fiber = helical_fiber_field(rest, hexes, axis_yz, twist_rate)
 
@@ -180,9 +180,6 @@ def main():
     p.add_argument("--period", type=int, default=90, help="sinusoid period (steps)")
     p.add_argument("--no-viewer", action="store_true")
     args = p.parse_args()
-    if args.backend == "cuda" and "cuda" not in trusty.capabilities():
-        raise SystemExit("CUDA backend not available in this build")
-
     world, muscle, mus, rest, hexes, fiber, axis_yz, wall = build_world(
         args.modes, args.muscle_stiffness, args.twist_rate, args.backend)
 

@@ -86,7 +86,7 @@ def _command(world, cable, mode: str, tension_max: float, rest_length: float,
 def _register(ps, world, finger, cable):
     mesh = trusty.fem.read_tet_mesh(world, finger)
     ps_mesh = ps.register_volume_mesh("finger", np.asarray(mesh.vertices).copy(),
-                                      tets=np.asarray(mesh.tets))
+                                      tets=np.asarray(mesh.elements))
     ps.set_transparency_mode("pretty")  # the tendon runs inside
     ps_mesh.set_transparency(0.3)
     pts = np.asarray(actuators.cable_points(world, cable))

@@ -96,7 +96,7 @@ def _beam(size, res, offset, crosswise: bool):
     if crosswise:
         V[:, 0], V[:, 1] = -V[:, 1].copy(), V[:, 0].copy()
     V += np.asarray(offset, dtype=np.float64)
-    return trusty.make_hex_mesh(V, np.asarray(mesh.hexes, dtype=np.int32))
+    return trusty.make_hex_mesh(V, np.asarray(mesh.elements, dtype=np.int32))
 
 
 def build_sim(backend: str, want_stencils: bool):
@@ -167,7 +167,7 @@ def run_polyscope(world, obs, bodies, steps: int):
         mesh = trusty.fem.read_mesh(world, body)
         v = ps.register_volume_mesh(name,
                                     np.asarray(mesh.vertices).copy(),
-                                    hexes=np.asarray(mesh.hexes))
+                                    hexes=np.asarray(mesh.elements))
         v.set_color((0.55, 0.7, 0.9) if name == "lower" else (0.95, 0.6, 0.35))
         v.set_transparency(0.6)
         volumes.append((body, v))

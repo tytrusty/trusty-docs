@@ -59,7 +59,7 @@ def smooth_weights(V, T, m, clamped):
 def build_world(num_weights: int, backend: str = "auto"):
     """The reduced beam, clamped at x = 0 through its weights."""
     mesh, material = make_beam()
-    V, T = np.asarray(mesh.vertices), np.asarray(mesh.tets)
+    V, T = np.asarray(mesh.vertices), np.asarray(mesh.elements)
     W = smooth_weights(V, T, num_weights, clamped=V[:, 0] < 1e-9)   # (N, m)
     basis = trusty.subspace.Basis.skinning_eigenmodes(W)
     world = trusty.World(backend=backend)
@@ -104,7 +104,7 @@ def run_polyscope(world, beam, steps: int):
     ps = init_polyscope(headless=False)
     mesh, _ = make_beam()
     ps_mesh = ps.register_volume_mesh(
-        "beam", np.asarray(mesh.vertices), tets=np.asarray(mesh.tets))
+        "beam", np.asarray(mesh.vertices), tets=np.asarray(mesh.elements))
     ps_mesh.set_edge_width(1.0)
     state = {"i": 0, "simulate": False}
 
@@ -138,9 +138,6 @@ def main():
     p.add_argument("--no-viewer", action="store_true",
                    help="run headless and print the tip sag")
     args = p.parse_args()
-
-    if args.backend == "cuda" and "cuda" not in trusty.capabilities():
-        raise SystemExit("CUDA backend not available in this build")
 
     world, beam = build_world(args.weights, args.backend)
     if args.no_viewer:

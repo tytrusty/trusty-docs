@@ -112,7 +112,7 @@ def run_polyscope(world, beam, steps: int):
     ps = init_polyscope(headless=False)
     mesh, _ = make_beam()
     ps_mesh = ps.register_volume_mesh(
-        "beam", np.asarray(mesh.vertices), hexes=np.asarray(mesh.hexes))
+        "beam", np.asarray(mesh.vertices), hexes=np.asarray(mesh.elements))
     ps_mesh.set_edge_width(1.0)
     state = {"i": 0, "simulate": False}
 
@@ -153,9 +153,6 @@ def main():
     p.add_argument("--no-viewer", action="store_true",
                    help="run headless and print the tip sag")
     args = p.parse_args()
-
-    if args.backend == "cuda" and "cuda" not in trusty.capabilities():
-        raise SystemExit("CUDA backend not available in this build")
 
     if args.basis_file:
         basis = load_or_precompute(args.basis_file, args.basis, args.modes)

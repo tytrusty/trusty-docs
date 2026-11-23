@@ -62,7 +62,7 @@ def build_world(lagged_iterations: int, backend: str = "auto", y: float = 0.0,
     mesh = trusty.make_beam_hex_mesh(size=(0.1, 0.1, 0.1), res=(2, 2, 2))
     V = np.asarray(mesh.vertices) + [0.0, y, 0.005]   # lands within the first step
     block = trusty.fem.add_hex_solid(
-        world, trusty.make_hex_mesh(V, np.asarray(mesh.hexes)),
+        world, trusty.make_hex_mesh(V, np.asarray(mesh.elements)),
         trusty.StableNeoHookean(youngs_modulus=1e8, poisson_ratio=0.3), density=1000.0,
         friction_mu=MU)
     trusty.fem.set_velocity(world, block, np.tile([V_TANGENT, 0.0, -V_NORMAL], (len(V), 1)))

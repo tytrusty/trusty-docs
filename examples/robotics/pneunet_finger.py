@@ -10,8 +10,7 @@ against each other above the thicker base, so the finger curls toward it.
 
 The root end is pinned and the pressure ramps from zero to `--pressure`
 over `--steps` steps via `set_cavity_pressure`; `cavity_volume` reads back
-the enclosed volume each step. Quasi-static stepping by default, not
-`static`: a `static` solve of this finger fails by about 1 kPa.
+the enclosed volume each step. Quasi-static stepping by default.
 
 Usage:
     python examples/robotics/pneunet_finger.py             # polyscope
@@ -121,7 +120,7 @@ def advance(world, cavity, step, steps, p_max):
 def _register(ps, world, body):
     mesh = trusty.fem.read_mesh(world, body)
     verts = np.asarray(mesh.vertices)
-    ps_mesh = ps.register_volume_mesh("finger", verts.copy(), hexes=np.asarray(mesh.hexes))
+    ps_mesh = ps.register_volume_mesh("finger", verts.copy(), hexes=np.asarray(mesh.elements))
     ps_mesh.set_edge_width(1.0)
     # Side view (z up), framed for the curl toward -z.
     ps.set_up_dir("z_up")

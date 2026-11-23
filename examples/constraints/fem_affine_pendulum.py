@@ -56,7 +56,7 @@ def build_world(backend: str = "auto"):
 
     world = trusty.World(backend=backend, timestep=0.01, newton=trusty.NewtonConfig(max_iters=50))
 
-    # -- Anchor: near-rigid affine bar, hinged to the world at x = 0. -----
+    # -- Target body: near-rigid affine bar, hinged to the world at x = 0. --
     bar_V, bar_F = make_box((BAR_LEN / 2, 0.0, Z0), (BAR_LEN / 2, BAR_HALF, BAR_HALF))
     bar = trusty.affine.add_affine_body(
         world, bar_V, bar_F, density=1000.0, stiffness=1e8)
@@ -65,7 +65,7 @@ def build_world(backend: str = "auto"):
     trusty.affine.add_revolute_joint(
         world, bar, (0.0, -BAR_HALF, Z0), (0.0, BAR_HALF, Z0), stiffness=1e8)
 
-    # -- Follower: soft FEM beam continuing the arm from x = 1 to x = 2. -----
+    # -- Pinned body: soft FEM beam continuing the arm from x = 1 to x = 2. --
     # Match the bar's 0.2 x 0.2 cross-section so the two align at the tip.
     tm   = trusty.make_beam_tet_mesh(
         size=(BEAM_LEN, 2 * BAR_HALF, 2 * BAR_HALF), res=BEAM_RES)
@@ -74,7 +74,7 @@ def build_world(backend: str = "auto"):
     V[:, 0] += BAR_LEN
     V[:, 1] += -BAR_HALF
     V[:, 2] += Z0 - BAR_HALF
-    tm    = trusty.make_tet_mesh(V, np.asarray(tm.tets))
+    tm    = trusty.make_tet_mesh(V, np.asarray(tm.elements))
     soft  = trusty.StableNeoHookean(youngs_modulus=5e4, poisson_ratio=0.4)
     beam  = trusty.fem.add_tet_solid(world, tm, soft, density=1000.0)
 
@@ -92,7 +92,7 @@ def _register_visuals(ps, world, bar, beam):
                                       np.asarray(bar_F), color=(0.55, 0.55, 0.6))
     tm = trusty.fem.read_tet_mesh(world, beam)
     ps_beam = ps.register_volume_mesh(
-        "soft_beam", np.asarray(tm.vertices).copy(), tets=np.asarray(tm.tets))
+        "soft_beam", np.asarray(tm.vertices).copy(), tets=np.asarray(tm.elements))
     ps_beam.set_color((0.9, 0.5, 0.2))
     ps_beam.set_edge_width(1.0)
     return ps_bar, ps_beam

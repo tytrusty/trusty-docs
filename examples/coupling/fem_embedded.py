@@ -43,7 +43,7 @@ def shifted_hex_mesh(size, res, translate):
     m = trusty.make_beam_hex_mesh(size=size, res=res)
     V = np.asarray(m.vertices).copy()
     V = V - V.min(axis=0) + np.asarray(translate, dtype=np.float64)
-    return trusty.make_hex_mesh(V, np.asarray(m.hexes))
+    return trusty.make_hex_mesh(V, np.asarray(m.elements))
 
 
 def build_world(backend: str):
@@ -97,7 +97,7 @@ def run_polyscope(world, emb, beam, steps: int):
     hexes = trusty.fem.read_mesh(world, beam)
     beam_mesh = ps.register_volume_mesh(
         "fem beam", np.asarray(hexes.vertices).copy(),
-        hexes=np.asarray(hexes.hexes))
+        hexes=np.asarray(hexes.elements))
 
     state = {"i": 0, "playing": False}   # play starts OFF
 

@@ -61,7 +61,7 @@ def build_world(modes: int, muscle_stiffness: float, fiber_angle: float,
     beam = trusty.make_beam_hex_mesh(size=(0.8, 0.2, 0.2), res=(8, 2, 2))
     material = trusty.StableNeoHookean(youngs_modulus=1e6, poisson_ratio=0.3)
     rest = np.asarray(beam.vertices).copy()
-    hexes = np.asarray(beam.hexes)
+    hexes = np.asarray(beam.elements)
     fiber = curved_fiber_field(rest, hexes, fiber_angle)
 
     # Muscle-aware skinning-eigenmode basis: the weight eigenproblem folds in the
@@ -191,9 +191,6 @@ def main():
     p.add_argument("--steps", type=int, default=120)
     p.add_argument("--no-viewer", action="store_true")
     args = p.parse_args()
-    if args.backend == "cuda" and "cuda" not in trusty.capabilities():
-        raise SystemExit("CUDA backend not available in this build")
-
     world, muscle, mus, basis, rest, hexes, fiber, base, forearm = build_world(
         args.modes, args.muscle_stiffness, args.fiber_angle, args.activated,
         args.backend)

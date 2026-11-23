@@ -2,21 +2,15 @@
 
 A block of MPM fluid particles stands against one end of a box. Gravity pulls
 it down and it floods across the floor, runs up the far wall and sloshes back.
-The box is a static wall the particles collide with; with --noslip the fluid
-also sticks to it instead of sliding along it. With --material
-stable_neohookean the column is an elastic block instead, which slumps and
-bounces but keeps its shape.
+The box is a static wall the particles collide with.
 
 Usage:
     python examples/mpm/dam_break.py                     # polyscope viewer
     python examples/mpm/dam_break.py --no-viewer         # print the flow front
-    python examples/mpm/dam_break.py --noslip            # fluid sticks to the walls
     python examples/mpm/dam_break.py --scheme lite       # the other MPM scheme
-    python examples/mpm/dam_break.py --material stable_neohookean  # an elastic block
     python examples/mpm/dam_break.py --sample uniform    # particles on a lattice
     python examples/mpm/dam_break.py --spacing 0.025 --cell-size 0.05  # finer
     python examples/mpm/dam_break.py --spacing 0.01 --cell-size 0.02    # ~37k particles
-    python examples/mpm/dam_break.py --backend accelerate  # faster on macOS
     python examples/mpm/dam_break.py --backend cuda      # on the GPU
 """
 
@@ -36,12 +30,13 @@ from utils import init_polyscope  # noqa: E402
 
 BOX = np.array([1.0, 0.4, 0.8])       # open box: floor at z = 0, open on top
 COLUMN = np.array([0.32, 0.4, 0.52])  # the water column, in the -x end
+WALL_RES = 0.1                        # wall triangle size (m)
 
 
 def open_box(size, res):
     """Floor and four side walls of a box with its lower corner at the origin,
     as one welded triangle mesh. Each face is split into squares of about
-    `res`, which the no-slip wall needs (see `--wall-res`)."""
+    `res`."""
     X, Y, Z = size
     faces = [  # (origin, u, v): the face spans origin + s*u + t*v, s, t in [0, 1]
         ((0, 0, 0), (X, 0, 0), (0, Y, 0)),   # floor
@@ -87,7 +82,7 @@ def build_world(args, newton=None):
     if newton is None:
         newton = trusty.NewtonConfig(tolerance=1e-4, max_iters=25)
 
-    world = trusty.World(backend=args.backend, timestep=args.dt, newton=newton)
+    world = trusty.World(backend=args.backend, timestep=1.0 / 240.0, newton=newton)
     trusty.contact.enable(world, trusty.contact.Config(dhat=5e-3))  # particles collide with the box
 
     # Water: dense, stiff in volume, with no shear stiffness.
@@ -95,31 +90,17 @@ def build_world(args, newton=None):
         model=trusty.MaterialModel.QuadraticVolume,
         density=1000.0,   # kg/m³
         lam=args.bulk)    # bulk modulus (Pa)
-    if args.material == "stable_neohookean":
-        # An elastic block instead, which keeps its shape.
-        lame = trusty.LameParams.from_young_poisson(args.youngs_modulus,
-                                                    args.poisson_ratio)
-        material = trusty.mpm.MpmMaterial(
-            model=trusty.MaterialModel.StableNeoHookean,
-            density=1000.0, mu=lame.mu, lam=lame.lam)
     trusty.mpm.add_mpm_particles(
         world, positions, particle_volume, material,
         scheme=args.scheme,            # "cdpi" or "lite"
         cell_size=args.cell_size)      # background grid spacing (m)
 
     # The box the water is poured into.
-    box_V, box_F = open_box(BOX, args.wall_res)
+    box_V, box_F = open_box(BOX, WALL_RES)
     trusty.contact.add_wall(world, "box", box_V, box_F)
 
-    if args.noslip:
-        noslip = trusty.mpm.WallNoSlipConfig()
-        noslip.beta = args.beta    # how firmly the fluid sticks
-        noslip.quad_order = 2      # 3 points per wall triangle
-        trusty.mpm.attach_wall_noslip(world, noslip)
-
     print(f"[dam_break] {len(positions)} particles ({args.sample}, spacing "
-          f"{args.spacing}), cell size {args.cell_size}, scheme {args.scheme}, "
-          f"no-slip {'on' if args.noslip else 'off'}")
+          f"{args.spacing}), cell size {args.cell_size}, scheme {args.scheme}")
     return world
 
 
@@ -164,7 +145,7 @@ def run_polyscope(world, steps):
     ps = init_polyscope(headless=False)
     import polyscope.imgui as psim
 
-    box_V, box_F = open_box(BOX, 0.1)
+    box_V, box_F = open_box(BOX, WALL_RES)
     ps.register_surface_mesh("box", box_V, box_F, color=(0.85, 0.85, 0.95),
                              transparency=0.25)
     X = np.asarray(trusty.mpm.read_particles(world))
@@ -208,25 +189,8 @@ def make_parser():
                    help="grid cell size, m (default %(default)s)")
     p.add_argument("--sample", choices=("uniform", "poisson"), default="poisson",
                    help="particle layout (default %(default)s)")
-    p.add_argument("--material", choices=("quadratic_volume", "stable_neohookean"),
-                   default="quadratic_volume",
-                   help="quadratic_volume: water (the default); stable_neohookean: "
-                        "an elastic block that keeps its shape (cdpi scheme "
-                        "only)")
     p.add_argument("--bulk", type=float, default=1e5,
                    help="bulk modulus of the water, Pa (default %(default)g)")
-    p.add_argument("--youngs-modulus", type=float, default=1e5,
-                   help="Young's modulus of the elastic block, Pa (default %(default)g)")
-    p.add_argument("--poisson-ratio", type=float, default=0.3,
-                   help="Poisson's ratio of the elastic block (default %(default)s)")
-    p.add_argument("--noslip", action="store_true",
-                   help="make the water stick to the walls")
-    p.add_argument("--beta", type=float, default=1e7,
-                   help="no-slip stiffness (default %(default)g)")
-    p.add_argument("--wall-res", type=float, default=0.1,
-                   help="wall triangle size, m (default %(default)s)")
-    p.add_argument("--dt", type=float, default=1.0 / 240.0,
-                   help="timestep, s (default 1/240)")
     p.add_argument("--steps", type=int, default=240)
     p.add_argument("--no-viewer", action="store_true",
                    help="run headless and print the flow front instead of the viewer")

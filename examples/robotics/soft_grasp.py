@@ -48,7 +48,7 @@ def plush_mesh(center, axes, res):
     ball = u * np.sqrt(1 - 0.5 * np.c_[y2 + z2, z2 + x2, x2 + y2]
                        + np.c_[y2 * z2, z2 * x2, x2 * y2] / 3)
     V = np.ascontiguousarray(ball * axes + np.asarray(center, float))
-    return trusty.make_hex_mesh(V, np.asarray(mesh.hexes))
+    return trusty.make_hex_mesh(V, np.asarray(mesh.elements))
 
 
 def simulate(args, body):

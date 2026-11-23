@@ -50,7 +50,7 @@ def _register_visuals(ps, world, beam, order):
     if order == ORDER.Linear:
         mesh = trusty.fem.read_mesh(world, beam)
         ps_mesh = ps.register_volume_mesh(
-            "beam", np.asarray(mesh.vertices).copy(), hexes=np.asarray(mesh.hexes))
+            "beam", np.asarray(mesh.vertices).copy(), hexes=np.asarray(mesh.elements))
         ps_mesh.set_edge_width(1.0)
         read = lambda: np.asarray(trusty.fem.read_mesh(world, beam).vertices)
     else:

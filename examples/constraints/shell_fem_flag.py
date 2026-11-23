@@ -6,9 +6,9 @@ pole, where there are no mesh nodes. Those root vertices are pinned to the
 pole: they carry no degrees of freedom of their own and follow the pole's
 motion. Under gravity the flag droops and its weight sways the pole.
 
-Any FEM body can anchor a pin (tet or hex, linear or quadratic), as can an
-embedded, affine or shell body; see fem_embedded_flag.py and
-shell_affine_flag.py for the other anchors.
+Any FEM body can be a pin's target body (tet or hex, linear or quadratic), as
+can an embedded, affine or shell body; see fem_embedded_flag.py and
+shell_affine_flag.py for the other target bodies.
 
 Usage:
     python examples/constraints/shell_fem_flag.py               # polyscope
@@ -57,7 +57,7 @@ def build_world(backend: str = "auto"):
     trusty.check_capabilities("shells")
     world = trusty.World(backend=backend, timestep=0.01)
 
-    # -- Anchor: a soft Q2 hex pole, clamped at z = 0, centred on the z axis. --
+    # -- Target body: a soft Q2 hex pole, clamped at z = 0, centred on the z axis. --
     mesh = trusty.transform_mesh(
         trusty.make_beam_hex_mesh(size=(POLE_WIDTH, POLE_WIDTH, POLE_HEIGHT), res=(1, 1, 8)),
         t=(-POLE_WIDTH / 2, -POLE_WIDTH / 2, 0.0))
@@ -67,7 +67,7 @@ def build_world(backend: str = "auto"):
     X = np.asarray(trusty.fem.read_positions(world, pole))
     trusty.constraints.add_pin(world, pole, np.flatnonzero(np.abs(X[:, 2]) < 1e-6).tolist())
 
-    # -- Follower: a shell flag whose x = 0 edge lies on the pole's axis. --
+    # -- Pinned body: a shell flag whose x = 0 edge lies on the pole's axis. --
     V, F = make_sheet(0.0, FLAG_LEN, POLE_HEIGHT - FLAG_HEIGHT, POLE_HEIGHT, *FLAG_RES)
     cfg = trusty.shells.ShellConfig()
     cfg.youngs_modulus = 5e5

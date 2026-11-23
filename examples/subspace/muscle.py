@@ -88,7 +88,7 @@ def run_polyscope(world, beam, muscle, mesh, axis, steps, period):
 
     ps      = init_polyscope(headless=False)
     rest    = np.asarray(mesh.vertices).copy()
-    hexes   = np.asarray(mesh.hexes)
+    hexes   = np.asarray(mesh.elements)
     ps_mesh = ps.register_volume_mesh("muscle_beam", rest, hexes=hexes)
     ps_mesh.set_edge_width(1.0)
     state = {"i": 0, "simulate": True}
@@ -130,9 +130,6 @@ def main():
     p.add_argument("--no-viewer", action="store_true",
                    help="run headless and print the contraction")
     args = p.parse_args()
-    if args.backend == "cuda" and "cuda" not in trusty.capabilities():
-        raise SystemExit("CUDA backend not available in this build")
-
     axis = DIRECTIONS[args.direction]
     world, beam, muscle, mesh, rest_verts = build_world(
         args.modes, axis, args.stiffness, args.backend)

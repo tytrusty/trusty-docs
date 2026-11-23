@@ -51,11 +51,11 @@ def make_mesh(element: str, mesh_path: Path | None):
         m = (load_hex_mesh(mesh_path, target_extent=max(BEAM_SIZE)) if mesh_path
              else trusty.make_beam_hex_mesh(size=BEAM_SIZE, res=BEAM_RES))
         return trusty.make_hex_mesh(beam_vertices(np.asarray(m.vertices)),
-                                    np.asarray(m.hexes))
+                                    np.asarray(m.elements))
     m = (load_tet_mesh(mesh_path, target_extent=max(BEAM_SIZE)) if mesh_path
          else trusty.make_beam_tet_mesh(size=BEAM_SIZE, res=BEAM_RES))
     return trusty.make_tet_mesh(beam_vertices(np.asarray(m.vertices)),
-                                np.asarray(m.tets))
+                                np.asarray(m.elements))
 
 
 def build_world(backend: str = "auto", element: str = "hex",

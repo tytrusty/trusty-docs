@@ -46,7 +46,7 @@ def build_world(backend: str):
     m         = trusty.make_beam_hex_mesh(size=(0.8, 0.8, slab_h), res=(3, 3, 1))
     Vs        = np.asarray(m.vertices).copy()
     Vs        = Vs - Vs.min(axis=0) + np.array([-0.4, -0.4, slab_z0])
-    slab_mesh = trusty.make_hex_mesh(Vs, np.asarray(m.hexes))
+    slab_mesh = trusty.make_hex_mesh(Vs, np.asarray(m.elements))
     material  = trusty.StableNeoHookean(youngs_modulus=2e5, poisson_ratio=0.40)
     world     = trusty.World(backend=backend,
                              timestep=0.01,
@@ -95,7 +95,7 @@ def run_polyscope(world, slab, cube, steps: int):
     ps.set_up_dir("z_up")
     slab_mesh = trusty.fem.read_mesh(world, slab)
     vm = ps.register_volume_mesh("slab", np.asarray(slab_mesh.vertices).copy(),
-                                 hexes=np.asarray(slab_mesh.hexes))
+                                 hexes=np.asarray(slab_mesh.elements))
     Vc, Fc = trusty.affine.surface(world, cube)
     cm = ps.register_surface_mesh("cube", np.asarray(Vc), np.asarray(Fc))
     state = {"i": 0, "playing": True}

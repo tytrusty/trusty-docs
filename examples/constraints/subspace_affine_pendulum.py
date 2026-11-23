@@ -53,17 +53,17 @@ def build_world(stiffness: float, backend: str = "cpu"):
     world = trusty.World(backend=backend, timestep=0.01,
                          newton=trusty.NewtonConfig(max_iters=50))
 
-    # -- Anchor: near-rigid affine bar, hinged to the world at x = 0. -----
+    # -- Target body: near-rigid affine bar, hinged to the world at x = 0. --
     bar_V, bar_F = make_bar_trimesh((BAR_LEN, 2 * BAR_HALF, 2 * BAR_HALF), res=(1, 1, 1),
                                     origin=(0.0, -BAR_HALF, Z0 - BAR_HALF))
     bar = trusty.affine.add_affine_body(world, bar_V, bar_F, density=1000.0, stiffness=1e8)
     trusty.affine.add_revolute_joint(
         world, bar, (0.0, -BAR_HALF, Z0), (0.0, BAR_HALF, Z0), stiffness=1e8)
 
-    # -- Follower: soft reduced beam continuing the arm from x = 1 to x = 2. --
+    # -- Pinned body: soft reduced beam continuing the arm from x = 1 to x = 2. --
     m = trusty.make_beam_hex_mesh(size=(BEAM_LEN, 2 * BAR_HALF, 2 * BAR_HALF), res=BEAM_RES)
     V = np.asarray(m.vertices) + (BAR_LEN, -BAR_HALF, Z0 - BAR_HALF)
-    mesh = trusty.make_hex_mesh(np.ascontiguousarray(V), np.asarray(m.hexes))
+    mesh = trusty.make_hex_mesh(np.ascontiguousarray(V), np.asarray(m.elements))
     soft = trusty.StableNeoHookean(youngs_modulus=5e4, poisson_ratio=0.4)
     beam = trusty.subspace.add_hex_body(world, mesh, soft, density=1000.0,
                                         basis=make_beam_basis(mesh, soft))
@@ -85,9 +85,9 @@ def pin_gap(world, bar, bar_rest, beam_rest, beam, root):
     # The bar moves affinely: fit x_now = A x_rest + p to its surface vertices.
     X = np.hstack([bar_rest, np.ones((len(bar_rest), 1))])
     Ap, *_ = np.linalg.lstsq(X, bar_now, rcond=None)
-    anchor = np.hstack([beam_rest[root], np.ones((len(root), 1))]) @ Ap
+    target = np.hstack([beam_rest[root], np.ones((len(root), 1))]) @ Ap
     x = np.asarray(trusty.subspace.deformed_positions(world, body=beam))
-    return float(np.linalg.norm(x[root] - anchor, axis=1).max())
+    return float(np.linalg.norm(x[root] - target, axis=1).max())
 
 
 def run_polyscope(world, bar, beam, mesh, steps: int):
@@ -96,7 +96,7 @@ def run_polyscope(world, bar, beam, mesh, steps: int):
     ps_bar = ps.register_surface_mesh("affine_bar", np.asarray(bar_V), np.asarray(bar_F),
                                       color=(0.55, 0.55, 0.6))
     ps_beam = ps.register_volume_mesh("soft_beam", np.asarray(mesh.vertices).copy(),
-                                      hexes=np.asarray(mesh.hexes))
+                                      hexes=np.asarray(mesh.elements))
     ps_beam.set_color((0.9, 0.5, 0.2))
     ps_beam.set_edge_width(1.0)
     state = {"i": 0, "playing": False}

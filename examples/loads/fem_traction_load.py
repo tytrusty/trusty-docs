@@ -78,8 +78,8 @@ def ramp(world, load, step: int, steps: int):
 
 def _register(ps, world, body, mesh, element):
     x = np.asarray(trusty.fem.read_positions(world, body)).copy()
-    cells = {"hexes": np.asarray(mesh.hexes)} if element == "hex" else \
-        {"tets": np.asarray(mesh.tets)}
+    cells = {"hexes": np.asarray(mesh.elements)} if element == "hex" else \
+        {"tets": np.asarray(mesh.elements)}
     ps_mesh = ps.register_volume_mesh("bar", x, **cells)
     ps_mesh.set_edge_width(1.0)
     return ps_mesh

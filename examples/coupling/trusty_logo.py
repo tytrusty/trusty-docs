@@ -288,7 +288,7 @@ def topology(world, b, letters):
             "u_triangles": letters["u"]["triangles"],
             "t_hexes": letters["t"]["hexes"],
             "y_triangles": np.asarray(trusty.embedded.surface_triangles(world, b["y"])),
-            "y_grid_hexes": np.asarray(trusty.fem.read_mesh(world, b["y"]).hexes)}
+            "y_grid_hexes": np.asarray(trusty.fem.read_mesh(world, b["y"]).elements)}
 
 
 def letter_points(s, ch):

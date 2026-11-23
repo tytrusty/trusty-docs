@@ -92,8 +92,8 @@ def main():
                                         density=CUP_DENSITY, stiffness=fr.BODY_STIFFNESS,
                                         friction_mu=CUP_MU)
     trusty.control.track(world, cup, frame_points(make_T(t=source0)))
-    trusty.contact.add_wall(world, "target cup", np.asfortranarray(Vc + target0), np.asfortranarray(Fc),
-                            friction_mu=CUP_MU)
+    # Only the water touches the target cup, and water slides on glass.
+    trusty.contact.add_wall(world, "target cup", np.asfortranarray(Vc + target0), np.asfortranarray(Fc))
 
     # Particles start clear of the walls: inside the contact barrier the energy is infinite.
     r_in = CUP_R - CUP_WALL - 0.5 * spacing - 3e-4

@@ -33,7 +33,7 @@ CUBE_X = {"lands": 0.15, "passes the shelf": 0.3, "passes everything": 0.45}
 def offset_hex_mesh(size, res, lo):
     m = trusty.make_beam_hex_mesh(size=size, res=res)
     V = np.asarray(m.vertices, dtype=np.float64)
-    return trusty.make_hex_mesh(V - V.min(axis=0) + np.asarray(lo), np.asarray(m.hexes))
+    return trusty.make_hex_mesh(V - V.min(axis=0) + np.asarray(lo), np.asarray(m.elements))
 
 
 def build_world(backend: str = "auto"):

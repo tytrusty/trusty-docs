@@ -68,7 +68,7 @@ def ball_mesh():
     V = (V - V.mean(axis=0)) * (RADIUS / np.abs(V[:, 0]).max())
     (x0, z0), _ = RAMPS[0]
     V += np.array([x0 + 0.15, 0.0, z0 + DROP])
-    return trusty.make_tet_mesh(np.ascontiguousarray(V), np.asarray(ball.tets))
+    return trusty.make_tet_mesh(np.ascontiguousarray(V), np.asarray(ball.elements))
 
 
 def build_world(basis_kind: str, modes: int, handles: int, backend: str):
@@ -109,7 +109,7 @@ def squash(x):
 def run_viewer(world, body, mesh, steps: int):
     ps = init_polyscope(headless=False)
     ps_ball = ps.register_volume_mesh("ball", np.asarray(mesh.vertices),
-                                      tets=np.asarray(mesh.tets))
+                                      tets=np.asarray(mesh.elements))
     for i, (high, low) in enumerate(RAMPS):
         ps.register_surface_mesh(f"ramp{i}", *ramp_mesh(high, low), color=(0.6, 0.6, 0.6))
     state = {"i": 0, "simulate": False}

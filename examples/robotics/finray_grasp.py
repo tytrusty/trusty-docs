@@ -2,7 +2,7 @@
 
 A Fin Ray finger is mounted under each of the hand's fingers, its front flank
 facing the other's. The hand reaches down around a ball, squeezes it with a set
-force and lifts it. Pressed by the ball, each flank pushes its ribs back and
+force, lifts it and carries it sideways. Pressed by the ball, each flank pushes its ribs back and
 curls in again below the ball, so the finger wraps it, where a solid finger
 would bend away furthest at its tip. Each Fin Ray is a reduced body: a floating
 frame carries it with the hand, and a few displacement modes describe how it
@@ -52,7 +52,8 @@ SQUEEZE_TIME = 0.6          # s, grip force ramp from zero
 PRE_GAP = 0.0015            # m, flank to ball on each side before the squeeze
 TIP_CLEAR = 0.003           # m, Fin Ray tips above the table at the grasp
 HOVER = 0.08                # m, approach height above the grasp
-LIFT = 0.09                 # m
+LIFT = 0.12                 # m
+CARRY = 0.20                # m, sideways across the table
 
 
 def finray_mesh(franka, world, link):
@@ -154,7 +155,8 @@ def main():
     ball_center = lambda: np.asarray(trusty.affine.surface(world, ball)[0]).mean(axis=0)
 
     grasp_z = TABLE_Z + TIP_CLEAR + fingers[0]["length"] + fingers[0]["bottom"]
-    at = lambda dz: make_T(franka.tcp[:3, :3], [*BALL_CENTER, grasp_z + dz])
+    at = lambda dz, dy=0.0: make_T(franka.tcp[:3, :3],
+                                   [BALL_CENTER[0], BALL_CENTER[1] + dy, grasp_z + dz])
     waypoints = [Waypoint(0.3, name="settle"),
                  Waypoint(1.5, at(HOVER), fr.GRIPPER_OPEN, "approach"),
                  Waypoint(1.0, at(0.0), name="descend"),
@@ -162,6 +164,7 @@ def main():
                  Waypoint(SQUEEZE_TIME, name="squeeze"),
                  Waypoint(0.3, name="settle_grip"),
                  Waypoint(1.0, at(LIFT), name="lift"),
+                 Waypoint(1.5, at(LIFT, CARRY), name="carry"),
                  Waypoint(0.8, name="hold")]
     trajectory = Trajectory(franka.tcp, 2 * franka.finger0).add(waypoints)
     controller = HandController(world, franka)
@@ -189,7 +192,7 @@ def main():
         state["t"] = state["t"] + args.dt if phase == state["phase"] else args.dt
         state["phase"] = phase
         controller.command(T)
-        if phase in ("squeeze", "settle_grip", "lift", "hold"):
+        if phase in ("squeeze", "settle_grip", "lift", "carry", "hold"):
             ramp = min_jerk(state["t"] / SQUEEZE_TIME) if phase == "squeeze" else 1.0
             force = args.force * ramp
             width = opening() - 2.0 * force / fr.FINGER_GAIN
@@ -203,7 +206,7 @@ def main():
         stats["iters"] = max(stats["iters"], report.iterations)
         stats["unconverged"] += not report.converged
 
-        if phase in ("lift", "hold"):
+        if phase in ("lift", "carry", "hold"):
             Th = controller.pose()
             c = Th[:3, :3].T @ (ball_center() - Th[:3, 3])
             state["held"] = c if state["held"] is None else state["held"]

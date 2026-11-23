@@ -73,10 +73,6 @@ BAR_FACE_RES  = (4, 4, 4)
 # MPM grid
 CELL_SIZE = 0.1
 
-# Walls
-NOSLIP_ENABLED = False # no-slip needs non-zero wall velocities; off for now
-NOSLIP_BETA    = 1e7
-
 # Sim
 DT           = 1.0 / 240.0
 NEWTON_ITERS = 25
@@ -165,12 +161,6 @@ def build_world(mesh_path: Path | None, backend: str = "auto",
     box_V, box_F = make_open_box(BOX_LO, BOX_HI)
     trusty.contact.add_wall(world, "box_walls", box_V, box_F)
 
-    if NOSLIP_ENABLED:
-        wcfg = trusty.mpm.WallNoSlipConfig()
-        wcfg.beta       = NOSLIP_BETA
-        wcfg.quad_order = 2
-        trusty.mpm.attach_wall_noslip(world, wcfg)
-
     if log:
         world.set_observer(trusty.LoggingObserver())
     return world, body
@@ -231,7 +221,7 @@ def _register_visuals(ps, world, body, show_hexes: bool = True):
         ps_hex = ps.register_volume_mesh(
             "voxel hexes",
             np.asarray(hex_mesh.vertices),
-            hexes=np.asarray(hex_mesh.hexes))
+            hexes=np.asarray(hex_mesh.elements))
         ps_hex.set_color((0.45, 0.6, 0.85))
         ps_hex.set_edge_width(1.0)
         ps_hex.set_transparency(0.55)

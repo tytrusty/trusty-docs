@@ -32,7 +32,7 @@ def shifted_hex_mesh(size, res, translate):
     V = np.asarray(m.vertices).copy()
     V = V - V.min(axis=0)                      # base corner at origin
     V = V + np.asarray(translate, dtype=np.float64)
-    return trusty.make_hex_mesh(V, np.asarray(m.hexes))
+    return trusty.make_hex_mesh(V, np.asarray(m.elements))
 
 
 def build_world(backend: str):
@@ -119,7 +119,7 @@ def run_polyscope(world, slab, floor_z, steps: int):
     slab_mesh = trusty.fem.read_mesh(world, slab)
     ps_slab = ps.register_volume_mesh(
         "fem slab", np.asarray(slab_mesh.vertices).copy(),
-        hexes=np.asarray(slab_mesh.hexes), color=(0.30, 0.55, 0.85))
+        hexes=np.asarray(slab_mesh.elements), color=(0.30, 0.55, 0.85))
 
     X0 = np.asarray(trusty.mpm.read_particles(world))
     pcloud = ps.register_point_cloud("mpm particles", X0,

@@ -1,29 +1,7 @@
-"""One cantilever beam per constitutive model, side by side in one world.
+"""One cantilever per material model, side by side.
 
-Each ``trusty.MaterialModel`` gets a beam at the same E/nu, density and mesh,
-pinned at x=0 and left to sag under gravity, so the row reads as a direct
-comparison of the laws themselves. The model is a per-body property
-(the ``Material`` a body is built from), so all of them are solved together by a
-single ``world.step()``.
-
-A large timestep with velocity zeroed after each step drives every beam into
-its gravity equilibrium and holds it there, so the tip sag is a settled
-comparison rather than a snapshot of a swinging transient:
-
-    stable_fung        0.667 m   neo-Hookean plus an exponential hardening
-                                 term, so it stiffens as it stretches
-                                 (``fung_bar_pull.py`` isolates that effect)
-    corotational       0.701 m   linear elasticity in the rotated frame
-    neohookean_bw      0.702 m   log(J) energy; stiff near inversion
-    hencky             0.707 m   quadratic in the log strain
-    stable_neohookean  0.737 m   the default; inversion-safe
-    arap               0.766 m   shear only, no volume term, so it also thins
-
-``QuadraticVolume`` is volumetric-only, and the default row leaves it out.
-Its energy is volume only, with no shear resistance at all, so a cantilever
-of it is a mechanism: it falls a steady ~0.6 m per step. It exists to be
-composed -- it is the law MPM bodies run. ``--models ... quadratic_volume``
-puts it in the row.
+Each beam has the same stiffness, density and mesh, is clamped at one end and
+sags under gravity.
 
 Usage:
     python examples/fem/material_models.py               # polyscope
@@ -52,8 +30,8 @@ DENSITY   = 1000.0
 GAP       = 0.2      # y offset between neighbouring beams (render only)
 
 # Every elastic model the FEM path supports, at the same E/nu. Each is its own
-# class taking its own parameters, so StableFung states the hardening pair the
-# others have no equivalent of.
+# class taking its own parameters, so StableFung states the hardening pair and
+# FiberReinforced the fibers along the beam that the others have no equivalent of.
 MODELS = {
     "stable_neohookean": lambda: trusty.StableNeoHookean(
                              youngs_modulus=E, poisson_ratio=NU),
@@ -70,10 +48,14 @@ MODELS = {
                              youngs_modulus=E, poisson_ratio=NU),
     "hencky":            lambda: trusty.Hencky(
                              youngs_modulus=E, poisson_ratio=NU),
+    # A soft matrix and fibers along the beam that together match E along it.
+    "fiber_reinforced":  lambda: trusty.FiberReinforced(
+                             youngs_modulus=0.1 * E, poisson_ratio=NU,
+                             fiber_modulus=0.9 * E, fiber_direction=np.array([[1.0, 0.0, 0.0]])),
 }
 
-# QuadraticVolume has no shear energy, so its beam never settles -- see the
-# module docstring. Ask for it by name to put it in the row.
+# QuadraticVolume has no shear energy, so its beam never settles. Ask for it by
+# name to put it in the row.
 DEFAULT_MODELS = [n for n in MODELS if n != "quadratic_volume"]
 
 
@@ -122,7 +104,7 @@ def _register_visuals(ps, world, beams):
         m = trusty.fem.read_mesh(world, body)
         verts = np.asarray(m.vertices).copy()
         verts[:, 1] += i * GAP
-        pm = ps.register_volume_mesh(name, verts, hexes=np.asarray(m.hexes))
+        pm = ps.register_volume_mesh(name, verts, hexes=np.asarray(m.elements))
         pm.set_edge_width(1.0)
         ps_meshes.append(pm)
     return ps_meshes

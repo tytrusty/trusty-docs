@@ -106,7 +106,7 @@ def run_viewer(press, fraction: float, steps: int):
     ps = init_polyscope(headless=False)
     m = ps.register_volume_mesh(
         "block", trusty.fem.read_positions(press.world, press.body),
-        hexes=np.asarray(press.mesh.hexes))
+        hexes=np.asarray(press.mesh.elements))
     m.set_edge_width(1.0)
 
     def refresh():

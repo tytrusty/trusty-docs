@@ -4,7 +4,7 @@ An embedded (voxelized) cube acts as a stiff post: its back face is clamped to
 the world. A soft FEM beam ("flag") reaches out in +x; its root cap sits
 inside the post's hex grid and is pinned to it, so the root vertices
 move exactly with the post, as if they were points of it. Under gravity the
-flag cantilevers off the anchored post and sags.
+flag cantilevers off the clamped post and sags.
 
 Usage:
     python examples/constraints/fem_embedded_flag.py                # polyscope
@@ -42,7 +42,7 @@ def build_world(backend: str = "auto"):
                             newton=trusty.NewtonConfig(max_iters=50))
     material = trusty.StableNeoHookean(youngs_modulus=1e5, poisson_ratio=0.3)
 
-    # -- Anchor: stiff embedded post, back (x = min) face clamped. ---------
+    # -- Target body: stiff embedded post, back (x = min) face clamped. ----
     stiff  = trusty.StableNeoHookean(youngs_modulus=1e6, poisson_ratio=0.3)
     pV, pF = make_bar_trimesh(POST_SIZE, res=(4, 4, 4), origin=POST_ORIGIN)
     post   = trusty.embedded.add_embedded_solid(
@@ -53,13 +53,13 @@ def build_world(backend: str = "auto"):
     trusty.constraints.add_pin(
         world, post, np.flatnonzero(np.abs(grid[:, 0] - POST_ORIGIN[0]) < 0.06).tolist())
 
-    # -- Follower: soft FEM flag reaching out in +x, root at x = 0. ----------
+    # -- Pinned body: soft FEM flag reaching out in +x, root at x = 0. ------
     tm = trusty.make_beam_tet_mesh(size=FLAG_SIZE, res=FLAG_RES)
     V  = np.asarray(tm.vertices).copy()
     # Centre the flag's y/z on the post so its root cap sits inside the cage.
     V[:, 1] += -FLAG_SIZE[1] / 2
     V[:, 2] += (POST_ORIGIN[2] + POST_SIZE[2] / 2) - FLAG_SIZE[2] / 2
-    tm   = trusty.make_tet_mesh(V, np.asarray(tm.tets))
+    tm   = trusty.make_tet_mesh(V, np.asarray(tm.elements))
     flag = trusty.fem.add_tet_solid(world, tm, material, density=1000.0)
 
     # Root cap = flag vertices on the x = 0 face; pin them to the post.
@@ -77,7 +77,7 @@ def _register_visuals(ps, world, post, flag):
                                        np.asarray(pF), color=(0.55, 0.55, 0.6))
     tm = trusty.fem.read_tet_mesh(world, flag)
     ps_flag = ps.register_volume_mesh(
-        "soft_flag", np.asarray(tm.vertices).copy(), tets=np.asarray(tm.tets))
+        "soft_flag", np.asarray(tm.vertices).copy(), tets=np.asarray(tm.elements))
     ps_flag.set_color((0.9, 0.5, 0.2))
     ps_flag.set_edge_width(1.0)
     return ps_post, ps_flag

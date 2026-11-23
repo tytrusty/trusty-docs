@@ -41,7 +41,7 @@ def build_world(dhat: float, kappa: float = 1e5, density: float = 2000.0,
     V = np.asarray(m.vertices, dtype=np.float64)
     V = V - V.min(axis=0) + np.array([x - CUBE / 2, -CUBE / 2, 1.5 * dhat])
     cube = trusty.fem.add_hex_solid(
-        world, trusty.make_hex_mesh(V, np.asarray(m.hexes)),
+        world, trusty.make_hex_mesh(V, np.asarray(m.elements)),
         trusty.StableNeoHookean(youngs_modulus=1e6, poisson_ratio=0.3), density)
     floor = np.array([[x - 0.3, -0.3, 0], [x + 0.3, -0.3, 0],
                       [x + 0.3, 0.3, 0], [x - 0.3, 0.3, 0]], dtype=np.float64)

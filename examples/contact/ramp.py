@@ -59,7 +59,7 @@ def block_mesh(y):
     m = trusty.make_beam_hex_mesh(size=(BLOCK,) * 3, res=(2, 2, 2))
     V = np.asarray(m.vertices, dtype=np.float64)
     V = V - V.mean(axis=0) + np.array([-RAMP_LENGTH + 0.12, y, BLOCK / 2 + 2e-3])
-    return trusty.make_hex_mesh(slope_frame().apply(V), np.asarray(m.hexes))
+    return trusty.make_hex_mesh(slope_frame().apply(V), np.asarray(m.elements))
 
 
 def build_world(backend: str = "auto", mu: float = 0.4):

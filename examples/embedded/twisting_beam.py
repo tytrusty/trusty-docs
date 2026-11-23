@@ -150,7 +150,7 @@ def run(
             ps_hex = ps.register_volume_mesh(
                 "voxel hexes",
                 np.asarray(hex_mesh.vertices),
-                hexes=np.asarray(hex_mesh.hexes))
+                hexes=np.asarray(hex_mesh.elements))
             ps_hex.set_color((0.45, 0.6, 0.85))
             ps_hex.set_edge_width(1.0)
             ps_hex.set_transparency(0.55)

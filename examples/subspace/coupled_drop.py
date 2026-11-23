@@ -51,7 +51,7 @@ def add_beam(world, z_offset: float, basis=None):
     src   = trusty.make_beam_hex_mesh(size=BEAM_SIZE, res=BEAM_RES)
     verts = np.asarray(src.vertices, dtype=np.float64).copy()
     verts[:, 2] += z_offset
-    mesh = trusty.make_hex_mesh(verts, np.asarray(src.hexes, dtype=np.int32))
+    mesh = trusty.make_hex_mesh(verts, np.asarray(src.elements, dtype=np.int32))
     material = trusty.StableNeoHookean(youngs_modulus=1e6, poisson_ratio=0.3)
     if basis is not None:
         body = trusty.subspace.add_hex_body(
@@ -71,7 +71,7 @@ def build_world(modes: int, backend: str = "auto"):
     body_sub, mesh = add_beam(world, z_offset=2 * DROP_HEIGHT, basis=basis)
     body_fem, _    = add_beam(world, z_offset=DROP_HEIGHT)
     trusty.add_floor_plane(world, FLOOR_Z)
-    return world, body_sub, body_fem, np.asarray(mesh.hexes)
+    return world, body_sub, body_fem, np.asarray(mesh.elements)
 
 
 def positions(world, body_sub, body_fem):
@@ -132,9 +132,6 @@ def main():
     p.add_argument("--no-viewer", action="store_true",
                    help="run headless and print where the beams end up")
     args = p.parse_args()
-
-    if args.backend == "cuda" and "cuda" not in trusty.capabilities():
-        raise SystemExit("CUDA backend not available in this build")
 
     world, body_sub, body_fem, hexes = build_world(args.modes, args.backend)
     if args.no_viewer:

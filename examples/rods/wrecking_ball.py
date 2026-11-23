@@ -1,9 +1,9 @@
 """Wrecking ball: a heavy near-rigid sphere swinging on an elastic rod.
 
-A rod hangs horizontally from a fixed anchor (its first vertex pinned). A heavy
+A rod hangs horizontally from a fixed pivot (its first vertex pinned). A heavy
 near-rigid affine sphere sits at the far end, and the rod's last vertex is
 pinned to the sphere, so it moves with it. Released from horizontal, the
-sphere swings down about the anchor and the rod holds it like a chain.
+sphere swings down about the pivot and the rod holds it like a chain.
 
 Usage:
     python examples/rods/wrecking_ball.py                # polyscope
@@ -23,8 +23,8 @@ import trusty
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from utils import init_polyscope  # noqa: E402
 
-ANCHOR_Z  = 3.0
-ARM_LEN   = 2.0     # horizontal rod length (anchor -> ball)
+PIVOT_Z   = 3.0
+ARM_LEN   = 2.0     # horizontal rod length (pivot -> ball)
 N_CHAIN   = 14      # rod vertices
 ROD_R     = 0.05
 BALL_R    = 0.35
@@ -70,17 +70,17 @@ def build_world(backend: str = "auto"):
     trusty.check_capabilities("rods", "affine")
     world = trusty.World(backend=backend, timestep=0.005, newton=trusty.NewtonConfig(max_iters=60))
 
-    # Rod chain: horizontal from the anchor to the ball, first vertex pinned.
-    ball_c = np.array([ARM_LEN, 0.0, ANCHOR_Z])
+    # Rod chain: horizontal from the pivot to the ball, first vertex pinned.
+    ball_c = np.array([ARM_LEN, 0.0, PIVOT_Z])
     X = np.zeros((N_CHAIN, 3))
     X[:, 0] = np.linspace(0.0, ARM_LEN, N_CHAIN)
-    X[:, 2] = ANCHOR_Z
+    X[:, 2] = PIVOT_Z
     mat = trusty.rods.RodMaterial()
     mat.youngs_modulus = 1e8
     mat.radius = ROD_R
     mat.density = 1000.0
     rod = trusty.rods.add_rod(world, X, mat)
-    trusty.constraints.add_pin(world, rod, [0])          # anchor to the world
+    trusty.constraints.add_pin(world, rod, [0])          # the pivot, held in place
 
     # Heavy affine sphere at the rod's far end.
     ball_V, ball_F = icosphere(BALL_R, ball_c, subdiv=1)
@@ -92,7 +92,7 @@ def build_world(backend: str = "auto"):
 
     mass = BALL_RHO * (4.0 / 3.0) * np.pi * BALL_R ** 3
     print(f"Rod chain ({N_CHAIN} verts) + affine ball (~{mass:.0f} kg); "
-          f"last rod vertex pinned to the ball, anchor pinned.")
+          f"last rod vertex pinned to the ball, pivot pinned.")
 
     return world, rod, ball
 

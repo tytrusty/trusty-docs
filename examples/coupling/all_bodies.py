@@ -79,7 +79,7 @@ def shifted_hex(size, res, translate):
     m = trusty.make_beam_hex_mesh(size=size, res=res)
     V = np.asarray(m.vertices).copy()
     V = V - V.min(axis=0) + np.asarray(translate, dtype=np.float64)
-    return trusty.make_hex_mesh(V, np.asarray(m.hexes))
+    return trusty.make_hex_mesh(V, np.asarray(m.elements))
 
 
 def square_sheet(side, res, center):
@@ -236,7 +236,7 @@ def run_polyscope(world, bodies, sub_mesh, steps: int):
     fem_mesh = trusty.fem.read_mesh(world, bodies["fem"])
     ps_fem = ps.register_volume_mesh(
         "fem", np.asarray(fem_mesh.vertices).copy(),
-        hexes=np.asarray(fem_mesh.hexes), color=(0.30, 0.55, 0.85))
+        hexes=np.asarray(fem_mesh.elements), color=(0.30, 0.55, 0.85))
 
     emb = bodies["embedded"]
     ps_emb = ps.register_surface_mesh(
@@ -248,7 +248,7 @@ def run_polyscope(world, bodies, sub_mesh, steps: int):
     emb_hex = trusty.fem.read_mesh(world, emb)
     ps_emb_hex = ps.register_volume_mesh(
         "embedded hex", np.asarray(emb_hex.vertices).copy(),
-        hexes=np.asarray(emb_hex.hexes), color=(0.20, 0.50, 0.30))
+        hexes=np.asarray(emb_hex.elements), color=(0.20, 0.50, 0.30))
 
     shell = bodies["shell"]
     ps_shell = ps.register_surface_mesh(
@@ -258,7 +258,7 @@ def run_polyscope(world, bodies, sub_mesh, steps: int):
 
     ps_sub = ps.register_volume_mesh(
         "subspace", np.asarray(sub_mesh.vertices).copy(),
-        hexes=np.asarray(sub_mesh.hexes), color=(0.60, 0.45, 0.80))
+        hexes=np.asarray(sub_mesh.elements), color=(0.60, 0.45, 0.80))
 
     state = {"i": 0, "playing": False}  # opens paused -- step/play to advance
 

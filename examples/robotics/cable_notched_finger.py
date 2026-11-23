@@ -157,7 +157,7 @@ def run_polyscope(world, finger, cable, steps):
     rest_length = actuators.cable_length(world, cable)
     mesh = trusty.fem.read_mesh(world, finger)
     ps_mesh = ps.register_volume_mesh("finger", np.asarray(mesh.vertices).copy(),
-                                      hexes=np.asarray(mesh.hexes))
+                                      hexes=np.asarray(mesh.elements))
     ps_mesh.set_edge_width(1.0)
     pts = np.asarray(actuators.cable_points(world, cable))
     edges = np.stack([np.arange(len(pts) - 1), np.arange(1, len(pts))], axis=1)

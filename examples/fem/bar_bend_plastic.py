@@ -77,7 +77,7 @@ def _register_visuals(ps, world, bars):
         m = trusty.fem.read_mesh(world, body)
         verts = np.asarray(m.vertices).copy()
         verts[:, 1] += i * GAP
-        pm = ps.register_volume_mesh(label, verts, hexes=np.asarray(m.hexes))
+        pm = ps.register_volume_mesh(label, verts, hexes=np.asarray(m.elements))
         pm.set_edge_width(1.0)
         ps_meshes.append(pm)
     return ps_meshes

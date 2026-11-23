@@ -58,7 +58,7 @@ def build_world(backend: str = "auto"):
                          newton=trusty.NewtonConfig(max_iters=50))
     material = trusty.StableNeoHookean(youngs_modulus=6e5, poisson_ratio=0.45)
     finger = voxel_hex_mesh(finger_voxels(NUM_CHAMBERS))
-    V, hexes = np.asarray(finger.vertices), np.asarray(finger.hexes)
+    V, hexes = np.asarray(finger.vertices), np.asarray(finger.elements)
     width, height = V[:, 1].max(), V[:, 2].max()
 
     # The hub turns about the vertical through its centre, driven by an actuator.
@@ -117,7 +117,7 @@ def run_polyscope(world, hub, actuator, fingers, cavities, steps, p_max):
     for i, body in enumerate(fingers):
         mesh = trusty.fem.read_mesh(world, body)
         m = ps.register_volume_mesh(f"finger_{i}", np.asarray(mesh.vertices).copy(),
-                                    hexes=np.asarray(mesh.hexes))
+                                    hexes=np.asarray(mesh.elements))
         m.set_edge_width(1.0)
         meshes.append(m)
     ps.look_at((0.18, -0.24, 0.08), (0.0, 0.0, -0.03))

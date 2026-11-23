@@ -67,13 +67,13 @@ def build_world_and_basis(basis_kind: str, element: str, modes: int,
         base_mesh    = trusty.make_beam_hex_mesh(size=(0.5, 0.5, 0.5), res=(6, 6, 6))
         fem_add      = trusty.fem.add_hex_solid
         subspace_add = trusty.subspace.add_hex_body
-        cells        = np.asarray(base_mesh.hexes)
+        cells        = np.asarray(base_mesh.elements)
         wrap_mesh    = trusty.make_hex_mesh
     elif element == "tet":
         base_mesh    = trusty.make_beam_tet_mesh(size=(0.5, 0.5, 0.5), res=(6, 6, 6))
         fem_add      = trusty.fem.add_tet_solid
         subspace_add = trusty.subspace.add_tet_body
-        cells        = np.asarray(base_mesh.tets)
+        cells        = np.asarray(base_mesh.elements)
         wrap_mesh    = trusty.make_tet_mesh
     else:
         raise ValueError(f"unknown element kind {element!r}")
@@ -182,11 +182,6 @@ def main():
     p.add_argument("--no-viewer", action="store_true",
                    help="run headless and print where the block lands")
     args = p.parse_args()
-
-    if args.backend == "cuda" and "cuda" not in trusty.capabilities():
-        raise SystemExit(
-            "This build does not include CUDA support; "
-            "run with --backend cpu.")
 
     world, beam, mesh, rest_verts, cells, basis = build_world_and_basis(
         args.basis, args.element, args.modes, args.backend)

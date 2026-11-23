@@ -73,7 +73,7 @@ def reduced_finger(world, mesh, modes: np.ndarray, cubature: bool):
     if cubature:
         rule = subspace.fit_cubature(world, body)
         subspace.set_cubature(world, body, rule)
-        print(f"cubature: {len(rule.elements)} of {len(np.asarray(mesh.hexes))} elements")
+        print(f"cubature: {len(rule.elements)} of {len(np.asarray(mesh.elements))} elements")
     return body, loads.add_pressure_cavity(world, body, cavity_faces(world, body))
 
 
@@ -136,7 +136,7 @@ def run_headless(sim):
 def run_polyscope(sim, modes: int):
     ps = init_polyscope(headless=False)
     ps.set_up_dir("z_up")
-    hexes = np.asarray(sim.mesh.hexes)
+    hexes = np.asarray(sim.mesh.elements)
     reduced = ps.register_volume_mesh(f"reduced, {modes} modes", sim.rest, hexes=hexes,
                                       color=(0.95, 0.55, 0.25))
     if sim.full is None:
@@ -175,8 +175,7 @@ def main():
     parser.add_argument("--modes", type=int, default=5,
                         help="displacement modes, the reduced finger's coordinates")
     parser.add_argument("--snapshots", type=int, default=40,
-                        help="full-solid inflation steps recorded as snapshots; the "
-                             "pressure may rise by about 1 kPa per step")
+                        help="full-solid inflation steps recorded as snapshots")
     parser.add_argument("--no-cubature", dest="cubature", action="store_false",
                         help="evaluate elasticity on every element instead of a fitted rule")
     parser.add_argument("--reduced-only", action="store_true",

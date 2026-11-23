@@ -37,7 +37,7 @@ def build_world(mesh_path: Path = DATA / "ball.msh", backend: str = "auto"):
     # Your own tet mesh, from a Gmsh .msh file (format 2.2) ...
     loaded = trusty.read_tet_msh(str(mesh_path))
     # ... or from NumPy arrays, e.g. produced by TetGen, fTetWild or meshio.
-    loaded = trusty.make_tet_mesh(loaded.vertices, loaded.tets)
+    loaded = trusty.make_tet_mesh(loaded.vertices, loaded.elements)
 
     # Place each mesh before adding it: rotate with A, translate with t.
     tet_mesh = trusty.transform_mesh(tet_mesh, t=(0.0, 0.0, -0.3))
@@ -59,8 +59,8 @@ def run_viewer(world, bodies, meshes, steps: int):
     shown = {}
     for name, body in bodies.items():
         mesh = meshes[name]
-        cells = {"hexes": np.asarray(mesh.hexes)} if hasattr(mesh, "hexes") \
-            else {"tets": np.asarray(mesh.tets)}
+        cells = {"hexes": np.asarray(mesh.elements)} if hasattr(mesh, "hexes") \
+            else {"tets": np.asarray(mesh.elements)}
         m = ps.register_volume_mesh(name, trusty.fem.read_positions(world, body), **cells)
         m.set_color(COLORS[name])
         m.set_edge_width(1.0)

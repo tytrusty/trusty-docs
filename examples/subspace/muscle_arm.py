@@ -130,7 +130,7 @@ def run_polyscope(world, muscle, mus, bone_base, bone_fore, steps, ramp):
         meshes.append((bone, ps.register_surface_mesh(
             name, np.asarray(V), np.asarray(F))))
     beam_hexes = np.asarray(
-        trusty.make_beam_hex_mesh(size=(0.8, 0.2, 0.2), res=(8, 2, 2)).hexes)
+        trusty.make_beam_hex_mesh(size=(0.8, 0.2, 0.2), res=(8, 2, 2)).elements)
     mverts = ps.register_volume_mesh(
         "muscle", np.asarray(trusty.subspace.deformed_positions(world, body=muscle)),
         hexes=beam_hexes)
@@ -169,9 +169,6 @@ def main():
     p.add_argument("--steps", type=int, default=120)
     p.add_argument("--no-viewer", action="store_true")
     args = p.parse_args()
-    if args.backend == "cuda" and "cuda" not in trusty.capabilities():
-        raise SystemExit("CUDA backend not available in this build")
-
     world, muscle, mus, bone_base, bone_fore = build_world(
         args.modes, args.muscle_stiffness, args.backend)
 

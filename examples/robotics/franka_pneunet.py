@@ -47,7 +47,7 @@ def build_world(backend: str = "auto"):
 
     material = trusty.StableNeoHookean(youngs_modulus=6e5, poisson_ratio=0.45)
     finger = voxel_hex_mesh(finger_voxels(NUM_CHAMBERS))
-    V, hexes = np.asarray(finger.vertices), np.asarray(finger.hexes)
+    V, hexes = np.asarray(finger.vertices), np.asarray(finger.elements)
     R, origin = franka.hand_pose[:3, :3], franka.hand_pose[:3, 3]
     fingers, cavities = [], []
     for side in (1.0, -1.0):
@@ -101,7 +101,7 @@ def run_polyscope(world, franka, fingers, cavities, steps, p_max):
     for i, body in enumerate(fingers):
         mesh = trusty.fem.read_mesh(world, body)
         m = ps.register_volume_mesh(f"finger_{i}", np.asarray(mesh.vertices).copy(),
-                                    hexes=np.asarray(mesh.hexes), color=(0.95, 0.55, 0.25))
+                                    hexes=np.asarray(mesh.elements), color=(0.95, 0.55, 0.25))
         m.set_edge_width(0.5)
         soft.append(m)
     ps.look_at((0.95, -0.2, 0.6), (0.3, 0.0, 0.45))

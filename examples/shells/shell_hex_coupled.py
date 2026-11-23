@@ -82,7 +82,7 @@ def build_world(backend: str = "auto"):
 def _register_visuals(ps, world, beam, sheet):
     beam_mesh = trusty.fem.read_mesh(world, beam)
     bv = np.asarray(beam_mesh.vertices).copy()
-    bh = np.asarray(beam_mesh.hexes)
+    bh = np.asarray(beam_mesh.elements)
     ps_beam = ps.register_volume_mesh("beam", bv, hexes=bh)
     ps_beam.set_edge_width(1.0)
 

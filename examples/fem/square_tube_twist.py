@@ -54,7 +54,7 @@ def tube_mesh() -> trusty.HexMesh:
     """A beam mesh, centred on the origin, with the inner cells of its cross-section removed."""
     beam = trusty.make_beam_hex_mesh(size=(LENGTH, WIDTH, WIDTH), res=(SEGMENTS, CELLS, CELLS))
     V = np.asarray(beam.vertices) - (LENGTH / 2.0, WIDTH / 2.0, WIDTH / 2.0)
-    H = np.asarray(beam.hexes)
+    H = np.asarray(beam.elements)
     centres = np.abs(V[H].mean(axis=1)[:, 1:])
     H = H[(centres > WIDTH / 2.0 - WIDTH / CELLS).any(axis=1)]
     used, H = np.unique(H, return_inverse=True)
