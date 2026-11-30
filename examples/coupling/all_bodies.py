@@ -107,7 +107,6 @@ def build_subspace_basis(size, res, num_handles):
 
 
 def build_world(backend: str = "auto"):
-    trusty.check_capabilities("contact", "affine", "embedded", "subspace", "shells")
     soft  = trusty.StableNeoHookean(youngs_modulus=1e5, poisson_ratio=0.40)
     world = trusty.World(backend=backend,
                          timestep=0.01,
@@ -141,7 +140,7 @@ def build_world(backend: str = "auto"):
     # surface bulges instead of staying faceted between 8 corners.
     ez = z + half
     Ve, Fe = box_tris((0.0, 0.0, ez), half, n=4)
-    bodies["embedded"] = trusty.embedded.add_embedded_solid(
+    bodies["embedded"] = trusty.fem.add_embedded_solid(
         world, Ve, Fe, voxel_size=0.05, material=soft, density=1000.0)
     z = ez + half + gap
 
@@ -179,7 +178,7 @@ def build_world(backend: str = "auto"):
     trusty.add_floor_plane(world, 0.0, friction_mu=FRICTION_MU)
 
     n_fem = np.asarray(fem_mesh.vertices).shape[0]
-    n_emb = np.asarray(trusty.fem.read_mesh(world, bodies["embedded"]).vertices).shape[0]
+    n_emb = np.asarray(trusty.fem.positions(world, bodies["embedded"])).shape[0]
     print(f"degrees of freedom per body: affine=12  fem={3 * n_fem}  embedded={3 * n_emb}  "
           f"subspace={12 * n_handles} (reduced)  shell={3 * Vshell.shape[0]} "
           f"(cube+cloth)")
@@ -198,9 +197,9 @@ def run_headless(world, bodies, steps: int):
             print(f"  step {i + 1:4d}  iters={r.iterations}  "
                   f"res={r.final_residual:.2e}")
     centres = {
-        "affine": np.asarray(trusty.affine.surface(world, bodies["affine"])[0]),
-        "fem": np.asarray(trusty.fem.read_positions(world, bodies["fem"])),
-        "embedded": np.asarray(trusty.embedded.read_embedded_surface(world, bodies["embedded"])),
+        "affine": np.asarray(trusty.affine.surface_positions(world, bodies["affine"])),
+        "fem": np.asarray(trusty.fem.positions(world, bodies["fem"])),
+        "embedded": np.asarray(trusty.fem.surface_positions(world, bodies["embedded"])),
         "subspace": np.asarray(trusty.subspace.deformed_positions(world, body=bodies["subspace"])),
     }
     off = {n: float(np.linalg.norm(x[:, :2].mean(axis=0))) for n, x in centres.items()}
@@ -229,31 +228,32 @@ def run_polyscope(world, bodies, sub_mesh, steps: int):
     ps.register_surface_mesh("floor", floor_v, floor_f, color=(0.85, 0.85, 0.85))
 
     # One renderable per body type, each read back through its own surface/mesh API.
-    Va, Fa = trusty.affine.surface(world, bodies["affine"])
+    Va = trusty.affine.surface_positions(world, bodies["affine"])
+    _, Fa = trusty.surface.mesh(world, bodies["affine"])
     ps_aff = ps.register_surface_mesh(
         "affine", np.asarray(Va), np.asarray(Fa), color=(0.85, 0.35, 0.30))
 
-    fem_mesh = trusty.fem.read_mesh(world, bodies["fem"])
     ps_fem = ps.register_volume_mesh(
-        "fem", np.asarray(fem_mesh.vertices).copy(),
-        hexes=np.asarray(fem_mesh.elements), color=(0.30, 0.55, 0.85))
+        "fem", np.asarray(trusty.fem.positions(world, bodies["fem"])).copy(),
+        hexes=np.asarray(trusty.fem.elements(world, bodies["fem"])), color=(0.30, 0.55, 0.85))
 
     emb = bodies["embedded"]
+    _, emb_F = trusty.surface.mesh(world, emb)
     ps_emb = ps.register_surface_mesh(
-        "embedded", np.asarray(trusty.embedded.read_embedded_surface(world, emb)),
-        np.asarray(trusty.embedded.surface_triangles(world, emb)),
+        "embedded", np.asarray(trusty.fem.surface_positions(world, emb)),
+        emb_F,
         color=(0.40, 0.75, 0.45), smooth_shade=False)
     # The hex grid behind the embedded surface (what deforms), shown by
     # default like the other embedded examples.
-    emb_hex = trusty.fem.read_mesh(world, emb)
     ps_emb_hex = ps.register_volume_mesh(
-        "embedded hex", np.asarray(emb_hex.vertices).copy(),
-        hexes=np.asarray(emb_hex.elements), color=(0.20, 0.50, 0.30))
+        "embedded hex", np.asarray(trusty.fem.positions(world, emb)).copy(),
+        hexes=np.asarray(trusty.fem.elements(world, emb)), color=(0.20, 0.50, 0.30))
 
     shell = bodies["shell"]
+    _, shell_F = trusty.surface.mesh(world, shell)
     ps_shell = ps.register_surface_mesh(
-        "shell", np.asarray(trusty.shells.read_positions(world, shell)),
-        np.asarray(trusty.shells.read_triangles(world, shell)),
+        "shell", np.asarray(trusty.shells.positions(world, shell)),
+        shell_F,
         color=(0.90, 0.75, 0.25), smooth_shade=False)
 
     ps_sub = ps.register_volume_mesh(
@@ -268,15 +268,15 @@ def run_polyscope(world, bodies, sub_mesh, steps: int):
         if (psim.Button("step") or state["playing"]) and state["i"] < steps:
             world.step()
             state["i"] += 1
-            ps_aff.update_vertex_positions(np.asarray(trusty.affine.surface(world, bodies["affine"])[0]))
+            ps_aff.update_vertex_positions(np.asarray(trusty.affine.surface_positions(world, bodies["affine"])))
             ps_fem.update_vertex_positions(
-                np.asarray(trusty.fem.read_mesh(world, bodies["fem"]).vertices))
+                np.asarray(trusty.fem.positions(world, bodies["fem"])))
             ps_emb.update_vertex_positions(
-                np.asarray(trusty.embedded.read_embedded_surface(world, emb)))
+                np.asarray(trusty.fem.surface_positions(world, emb)))
             ps_emb_hex.update_vertex_positions(
-                np.asarray(trusty.fem.read_mesh(world, emb).vertices))
+                np.asarray(trusty.fem.positions(world, emb)))
             ps_shell.update_vertex_positions(
-                np.asarray(trusty.shells.read_positions(world, shell)))
+                np.asarray(trusty.shells.positions(world, shell)))
             ps_sub.update_vertex_positions(
                 np.asarray(trusty.subspace.deformed_positions(world, body=bodies["subspace"])))
         psim.Text(f"step {state['i']} / {steps}")

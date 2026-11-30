@@ -53,7 +53,6 @@ def box(lo, hi):
 
 
 def build_world(backend: str = "auto"):
-    trusty.check_capabilities("affine")
     world = trusty.World(backend=backend, time_stepping="quasi_static",
                          newton=trusty.NewtonConfig(max_iters=50))
     material = trusty.StableNeoHookean(youngs_modulus=6e5, poisson_ratio=0.45)
@@ -95,7 +94,7 @@ def drive(world, actuator, cavities, step, steps, p_max):
 
 
 def run_headless(world, actuator, fingers, cavities, steps, p_max):
-    rest = [np.asarray(trusty.fem.read_positions(world, f)).copy() for f in fingers]
+    rest = [np.asarray(trusty.fem.positions(world, f)).copy() for f in fingers]
     tips = [np.abs(r[:, 0]) > np.abs(r[:, 0]).max() - 1e-9 for r in rest]
     for i in range(steps):
         p, _ = drive(world, actuator, cavities, i + 1, steps, p_max)
@@ -104,20 +103,20 @@ def run_headless(world, actuator, fingers, cavities, steps, p_max):
               f"p (kPa) {p[0] / 1e3:5.1f} {p[1] / 1e3:5.1f}  "
               f"hub {np.degrees(trusty.actuators.joint_position(world, actuator)):5.1f} deg  "
               "tip drop (mm) " + " ".join(
-                  f"{1e3 * (r[t, 2].mean() - np.asarray(trusty.fem.read_positions(world, f))[t, 2].mean()):5.1f}"
+                  f"{1e3 * (r[t, 2].mean() - np.asarray(trusty.fem.positions(world, f))[t, 2].mean()):5.1f}"
                   for f, r, t in zip(fingers, rest, tips)))
 
 
 def run_polyscope(world, hub, actuator, fingers, cavities, steps, p_max):
     ps = init_polyscope(headless=False)
-    V, F = trusty.affine.surface(world, hub)
+    V = trusty.affine.surface_positions(world, hub)
+    _, F = trusty.surface.mesh(world, hub)
     ps_hub = ps.register_surface_mesh("hub", np.asarray(V), np.asarray(F),
                                       color=(0.85, 0.85, 0.88))
     meshes = []
     for i, body in enumerate(fingers):
-        mesh = trusty.fem.read_mesh(world, body)
-        m = ps.register_volume_mesh(f"finger_{i}", np.asarray(mesh.vertices).copy(),
-                                    hexes=np.asarray(mesh.elements))
+        m = ps.register_volume_mesh(f"finger_{i}", np.asarray(trusty.fem.positions(world, body)).copy(),
+                                    hexes=np.asarray(trusty.fem.elements(world, body)))
         m.set_edge_width(1.0)
         meshes.append(m)
     ps.look_at((0.18, -0.24, 0.08), (0.0, 0.0, -0.03))
@@ -131,9 +130,9 @@ def run_polyscope(world, hub, actuator, fingers, cavities, steps, p_max):
             state["i"] += 1
             drive(world, actuator, cavities, state["i"], steps, p_max)
             world.step()
-            ps_hub.update_vertex_positions(np.asarray(trusty.affine.surface(world, hub)[0]))
+            ps_hub.update_vertex_positions(np.asarray(trusty.affine.surface_positions(world, hub)))
             for m, body in zip(meshes, fingers):
-                m.update_vertex_positions(np.asarray(trusty.fem.read_positions(world, body)))
+                m.update_vertex_positions(np.asarray(trusty.fem.positions(world, body)))
         psim.Text(f"step {state['i']} / {steps}")
 
     ps.set_user_callback(callback)

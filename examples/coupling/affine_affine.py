@@ -34,7 +34,6 @@ def make_box(center, half):
 
 
 def build_world(backend: str):
-    trusty.check_capabilities("contact")
     half = 0.12
     world = trusty.World(backend=backend,
                          timestep=0.01,
@@ -58,10 +57,10 @@ def run_headless(world, top_cube, steps: int):
         world.step()
         r = world.last_report()
         if (i + 1) % 20 == 0:
-            top_z = float(trusty.affine.surface(world, top_cube)[0][:, 2].min())
+            top_z = float(trusty.affine.surface_positions(world, top_cube)[:, 2].min())
             print(f"  step {i + 1:4d}  top_cube_min_z={top_z:+.4f}  "
                   f"iters={r.iterations}  res={r.final_residual:.2e}")
-    top_z = float(trusty.affine.surface(world, top_cube)[0][:, 2].min())
+    top_z = float(trusty.affine.surface_positions(world, top_cube)[:, 2].min())
     print(f"Done. top cube min_z={top_z:+.4f}.")
 
 

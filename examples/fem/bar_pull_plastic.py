@@ -62,7 +62,7 @@ def build_world(backend: str):
     for label, material in materials:
         body = trusty.fem.add_hex_solid(world, mesh, material, density=1000.0)
         trusty.constraints.add_pin(world, body, fixed)
-        triangles = np.asarray(trusty.fem.read_surface_triangles(world, body))
+        _, triangles = trusty.surface.mesh(world, body)
         pulled_faces = np.flatnonzero(verts[triangles][:, :, 0].min(axis=1) > x_max - 1e-9).tolist()
         face_rest = verts[np.unique(triangles[pulled_faces])].copy()
         pin = trusty.constraints.add_pin(
@@ -89,7 +89,7 @@ def axial_stress(world, pin) -> float:
 
 def axial_strain(world, body, rest: np.ndarray) -> float:
     """Log strain over an interior stretch of the bar, away from the pinned faces."""
-    x = np.asarray(trusty.fem.read_positions(world, body))
+    x = np.asarray(trusty.fem.positions(world, body))
     lo, hi = 0.50 * BAR_SIZE[0], 0.75 * BAR_SIZE[0]
     at_lo = np.abs(rest[:, 0] - lo) < 1e-9
     at_hi = np.abs(rest[:, 0] - hi) < 1e-9
@@ -99,10 +99,9 @@ def axial_strain(world, body, rest: np.ndarray) -> float:
 def _register_visuals(ps, world, bars):
     ps_meshes = []
     for i, bar in enumerate(bars):
-        m = trusty.fem.read_mesh(world, bar.body)
-        verts = np.asarray(m.vertices).copy()
+        verts = np.asarray(trusty.fem.positions(world, bar.body)).copy()
         verts[:, 1] += i * GAP
-        pm = ps.register_volume_mesh(bar.label, verts, hexes=np.asarray(m.elements))
+        pm = ps.register_volume_mesh(bar.label, verts, hexes=np.asarray(trusty.fem.elements(world, bar.body)))
         pm.set_edge_width(1.0)
         ps_meshes.append(pm)
     return ps_meshes
@@ -110,11 +109,11 @@ def _register_visuals(ps, world, bars):
 
 def _update_visuals(ps_meshes, world, bars):
     for i, (pm, bar) in enumerate(zip(ps_meshes, bars)):
-        verts = np.asarray(trusty.fem.read_positions(world, bar.body)).copy()
+        verts = np.asarray(trusty.fem.positions(world, bar.body)).copy()
         verts[:, 1] += i * GAP
         pm.update_vertex_positions(verts)
     ps_meshes[1].add_scalar_quantity(
-        "plastic strain", np.asarray(trusty.fem.read_plastic_strain(world, bars[1].body)),
+        "plastic strain", np.asarray(trusty.fem.plastic_strain(world, bars[1].body)),
         defined_on="vertices", cmap="viridis", enabled=True)
 
 
@@ -126,7 +125,7 @@ def _report(world, bars, rest):
 def run_polyscope(backend: str, steps: int):
     ps = init_polyscope(headless=False)
     world, bars, face_rest = build_world(backend)
-    rest = np.asarray(trusty.fem.read_positions(world, bars[0].body))
+    rest = np.asarray(trusty.fem.positions(world, bars[0].body))
     ps_meshes = _register_visuals(ps, world, bars)
     state = {"i": 0, "playing": False}
 
@@ -153,7 +152,7 @@ def run_screenshots(backend: str, n_steps: int, out_dir: Path):
     ps = init_polyscope(headless=True)
     out_dir.mkdir(parents=True, exist_ok=True)
     world, bars, face_rest = build_world(backend)
-    rest = np.asarray(trusty.fem.read_positions(world, bars[0].body))
+    rest = np.asarray(trusty.fem.positions(world, bars[0].body))
     ps_meshes = _register_visuals(ps, world, bars)
     ps.reset_camera_to_home_view()
 

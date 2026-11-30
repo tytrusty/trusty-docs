@@ -54,7 +54,7 @@ def build_world(backend: str = "auto"):
         body = trusty.fem.add_tet_solid(world, placed, material, density=DENSITY)
         X = np.asarray(placed.vertices)
         trusty.constraints.add_pin(world, body, np.flatnonzero(X[:, 0] < 1e-9).tolist())
-        triangles = np.asarray(trusty.fem.read_surface_triangles(world, body))
+        _, triangles = trusty.surface.mesh(world, body)
         end_faces = np.flatnonzero(X[triangles][:, :, 0].min(axis=1) > LENGTH - 1e-9)
         end = np.unique(triangles[end_faces])
         handle = trusty.constraints.add_pin(world, body, faces=end_faces.tolist(),
@@ -75,12 +75,12 @@ def step(world, strips, i: int) -> float:
 def end_offset(world, strip) -> float:
     """How far the strip's free end has moved along it (m)."""
     body, _, end, _ = strip
-    return float(np.asarray(trusty.fem.read_positions(world, body))[end, 0].mean() - LENGTH)
+    return float(np.asarray(trusty.fem.positions(world, body))[end, 0].mean() - LENGTH)
 
 
 def fiber_lines(world, body) -> np.ndarray:
     """Segments joining neighbouring nodes along the fibers; each row of nodes along x is one fiber."""
-    X = np.asarray(trusty.fem.read_positions(world, body))
+    X = np.asarray(trusty.fem.positions(world, body))
     order = np.lexsort((X[:, 0], X[:, 2].round(9), X[:, 1].round(9)))
     same_fiber = np.all(np.isclose(X[order[1:], 1:], X[order[:-1], 1:]), axis=1)
     return np.stack([order[:-1], order[1:]], axis=1)[same_fiber]
@@ -90,17 +90,18 @@ def run_viewer(world, strips, steps: int):
     ps = init_polyscope(headless=False)
     meshes = {}
     for label, (body, _, _, _) in strips.items():
+        _, F = trusty.surface.mesh(world, body)
         meshes[label] = ps.register_surface_mesh(
-            label, trusty.fem.read_positions(world, body),
-            trusty.fem.read_surface_triangles(world, body),
+            label, trusty.fem.positions(world, body),
+            F,
             color=(0.8, 0.8, 0.8), transparency=0.25)
     body = strips["fibers"][0]
     edges = fiber_lines(world, body)
 
     def draw():
         for label, (b, _, _, _) in strips.items():
-            meshes[label].update_vertex_positions(trusty.fem.read_positions(world, b))
-        x = np.asarray(trusty.fem.read_positions(world, body))
+            meshes[label].update_vertex_positions(trusty.fem.positions(world, b))
+        x = np.asarray(trusty.fem.positions(world, body))
         stretch = np.linalg.norm(x[edges[:, 1]] - x[edges[:, 0]], axis=1) / CELL
         fibers = ps.register_curve_network("fiber field", x, edges, radius=0.002)
         fibers.add_scalar_quantity("fiber stretch", stretch, defined_on="edges",

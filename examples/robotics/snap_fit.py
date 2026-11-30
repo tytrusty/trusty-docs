@@ -188,7 +188,6 @@ def main():
                    help="clip Young's modulus (Pa); lowering it lets the arms bend further")
     args = p.parse_args()
 
-    trusty.check_capabilities("affine", "contact", "fem")
     world = trusty.World(backend=args.backend, timestep=args.dt, time_stepping="bdf2",
                          newton=trusty.NewtonConfig(max_iters=50))
     trusty.contact.enable(world, fr.grasp_contact_config(
@@ -207,7 +206,7 @@ def main():
         world, trusty.make_hex_mesh(V, H),
         trusty.StableNeoHookean(youngs_modulus=args.youngs, poisson_ratio=CLIP_NU),
         density=CLIP_RHO, friction_mu=CLIP_MU)
-    clip_F = trusty.fem.read_surface_triangles(world, clip)
+    _, clip_F = trusty.surface.mesh(world, clip)
     mass = CLIP_RHO * signed_volume(V, clip_F)
     bottom = np.flatnonzero(V[:, 2] < V[:, 2].min() + 1e-9)          # arm-tip nodes
     rest_spread = float(np.mean(V[tip_r, 0]) - np.mean(V[tip_l, 0]))
@@ -218,7 +217,7 @@ def main():
           f"{grip_force:.2f} N per pad")
 
     def positions():
-        return np.asarray(trusty.fem.read_positions(world, clip))
+        return np.asarray(trusty.fem.positions(world, clip))
 
     def tip_center(X):
         return X[bottom].mean(axis=0)
@@ -228,7 +227,7 @@ def main():
 
     R = franka.tcp[:3, :3]
     finger_below = franka.tcp[2, 3] - min(
-        float(np.asarray(trusty.affine.surface(world, franka.bodies[n])[0])[:, 2].min())
+        float(np.asarray(trusty.affine.surface_positions(world, franka.bodies[n]))[:, 2].min())
         for n in fr.FINGER_LINKS)
     shoulder = ARM_LEN + BASE_H + finger_below   # arm tips to TCP, fingertips just above the base
     clip0 = np.array([CLIP_XY[0], CLIP_XY[1], TABLE_Z])

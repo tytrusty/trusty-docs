@@ -63,7 +63,6 @@ def _right_face_verts(V: np.ndarray, F: np.ndarray, right_faces):
 
 
 def build_world(backend: str):
-    trusty.check_capabilities("embedded")
 
     V, F = make_bar_trimesh(BAR_SIZE, BAR_FACE_RES)
     left_faces, right_faces = _end_face_indices(V, F)
@@ -81,7 +80,7 @@ def build_world(backend: str):
                          gravity=(0.0, 0.0, 0.0),
                          newton=trusty.NewtonConfig(max_iters=80, tolerance=1e-6))
     mat   = trusty.StableNeoHookean(youngs_modulus=YOUNGS, poisson_ratio=0.4)
-    body  = trusty.embedded.add_embedded_solid(
+    body  = trusty.fem.add_embedded_solid(
         world, V, F, voxel_size=voxel_size, material=mat, density=1000.0)
 
     stiffness = YOUNGS / GLUE_THICKNESS
@@ -109,7 +108,7 @@ def prescribed_targets(step: int, V_rest: np.ndarray, right_verts):
 
 
 def _register_visuals(ps, world, body, F, V, right_verts):
-    surf = np.asarray(trusty.embedded.read_embedded_surface(world, body)).copy()
+    surf = np.asarray(trusty.fem.surface_positions(world, body)).copy()
     ps_mesh = ps.register_surface_mesh("beam", surf, F, smooth_shade=False)
     ps_mesh.set_color((0.85, 0.55, 0.25))
     ps_mesh.set_edge_width(1.0)
@@ -137,7 +136,7 @@ def run_polyscope(backend: str, n_steps: int):
                 world.step()
                 state["i"] += 1
                 ps_mesh.update_vertex_positions(np.asarray(
-                    trusty.embedded.read_embedded_surface(world, body)))
+                    trusty.fem.surface_positions(world, body)))
                 ps_target.update_point_positions(targets)
         psim.Text(f"step {state['i']} / {n_steps}")
         rep = world.last_report()
@@ -171,7 +170,7 @@ def run_screenshots(backend: str, n_steps: int, out_dir: Path):
         trusty.constraints.set_pin_targets(world, right_pin, targets)
         world.step()
         ps_mesh.update_vertex_positions(np.asarray(
-            trusty.embedded.read_embedded_surface(world, body)))
+            trusty.fem.surface_positions(world, body)))
         ps_target.update_point_positions(targets)
         snapshot(i + 1)
 

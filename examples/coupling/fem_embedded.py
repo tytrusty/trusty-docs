@@ -47,8 +47,6 @@ def shifted_hex_mesh(size, res, translate):
 
 
 def build_world(backend: str):
-    trusty.check_capabilities("contact")
-    trusty.check_capabilities("embedded")
 
     floor_z = 0.0
     mat     = trusty.StableNeoHookean(youngs_modulus=3e5, poisson_ratio=0.40)
@@ -59,7 +57,7 @@ def build_world(backend: str):
 
     # Embedded voxel solid resting on the floor.
     Ve, Fe = box_tris((0.0, 0.0, 0.15 + 0.01), 0.15)
-    emb = trusty.embedded.add_embedded_solid(
+    emb = trusty.fem.add_embedded_solid(
         world, Ve, Fe, voxel_size=0.08, material=mat, density=1000.0)
 
     # Soft fem beam dropped onto the embedded box.
@@ -80,24 +78,23 @@ def run_headless(world, emb, beam, steps: int):
         r = world.last_report()
         if (i + 1) % 20 == 0:
             ez = float(np.asarray(
-                trusty.embedded.read_embedded_surface(world, emb))[:, 2].min())
+                trusty.fem.surface_positions(world, emb))[:, 2].min())
             print(f"  step {i + 1:4d}  emb_min_z={ez:+.4f}  "
                   f"iters={r.iterations}  res={r.final_residual:.2e}")
     ez = float(np.asarray(
-        trusty.embedded.read_embedded_surface(world, emb))[:, 2].min())
+        trusty.fem.surface_positions(world, emb))[:, 2].min())
     print(f"Done. embedded min_z={ez:+.4f}.")
 
 
 def run_polyscope(world, emb, beam, steps: int):
     ps = init_polyscope(headless=False)
-    read_V = trusty.embedded.read_embedded_surface
+    _, emb_F = trusty.surface.mesh(world, emb)
     emb_mesh = ps.register_surface_mesh(
-        "embedded box", np.asarray(read_V(world, emb)),
-        np.asarray(trusty.embedded.surface_triangles(world, emb)))
-    hexes = trusty.fem.read_mesh(world, beam)
+        "embedded box", trusty.fem.surface_positions(world, emb),
+        emb_F)
     beam_mesh = ps.register_volume_mesh(
-        "fem beam", np.asarray(hexes.vertices).copy(),
-        hexes=np.asarray(hexes.elements))
+        "fem beam", np.asarray(trusty.fem.positions(world, beam)).copy(),
+        hexes=np.asarray(trusty.fem.elements(world, beam)))
 
     state = {"i": 0, "playing": False}   # play starts OFF
 
@@ -107,11 +104,11 @@ def run_polyscope(world, emb, beam, steps: int):
         if (psim.Button("step") or state["playing"]) and state["i"] < steps:
             world.step()
             state["i"] += 1
-            emb_mesh.update_vertex_positions(np.asarray(read_V(world, emb)))
+            emb_mesh.update_vertex_positions(trusty.fem.surface_positions(world, emb))
             beam_mesh.update_vertex_positions(
-                np.asarray(trusty.fem.read_mesh(world, beam).vertices))
+                np.asarray(trusty.fem.positions(world, beam)))
         psim.Text(f"step {state['i']} / {steps}")
-        ez = float(np.asarray(read_V(world, emb))[:, 2].min())
+        ez = float(trusty.fem.surface_positions(world, emb)[:, 2].min())
         psim.Text(f"embedded min_z {ez:+.4f}")
         rep = world.last_report()
         psim.Text(f"iters={rep.iterations}  res={rep.final_residual:.2e}")

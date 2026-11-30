@@ -51,7 +51,6 @@ BALL = 1.5           # wrecking-ball cube size
 
 
 def build_world(grid: int, mu: float, backend: str):
-    trusty.check_capabilities("affine", "contact")
     wall_mid_z = grid * SPACING / 2.0
     chain_len  = N_LINKS * LINK_LEN
     z_pivot    = chain_len + BALL / 2 + wall_mid_z + 0.5
@@ -122,7 +121,7 @@ def run_headless(world, ball, steps: int):
         world.step()
         r = world.last_report()
         if (i + 1) % 10 == 0:
-            c = np.asarray(trusty.affine.surface(world, ball)[0]).mean(0)
+            c = np.asarray(trusty.affine.surface_positions(world, ball)).mean(0)
             print(f"  step {i + 1:4d}  ball=({c[0]:+.2f},{c[1]:+.2f},{c[2]:+.2f}) "
                   f"iters={r.iterations} res={r.final_residual:.2e}")
     print("Done.")
@@ -144,12 +143,14 @@ def run_polyscope(world, ball, blocks, links, steps: int):
     rng = np.random.default_rng(0)
     # Chain + ball in red; blocks in earthy tones.
     for i, body in enumerate(blocks):
-        V, F = trusty.affine.surface(world, body)
+        V = trusty.affine.surface_positions(world, body)
+        _, F = trusty.surface.mesh(world, body)
         m = ps.register_surface_mesh(f"block_{i}", np.asarray(V), np.asarray(F))
         m.set_color(tuple(rng.uniform(0.45, 0.8, size=3)))
         meshes.append((body, m))
     for i, body in enumerate(links + [ball]):
-        V, F = trusty.affine.surface(world, body)
+        V = trusty.affine.surface_positions(world, body)
+        _, F = trusty.surface.mesh(world, body)
         m = ps.register_surface_mesh(f"chain_{i}", np.asarray(V), np.asarray(F))
         m.set_color((0.85, 0.2, 0.15))
         meshes.append((body, m))
@@ -162,7 +163,7 @@ def run_polyscope(world, ball, blocks, links, steps: int):
             state["i"] += 1
             for body, m in meshes:
                 m.update_vertex_positions(
-                    np.asarray(trusty.affine.surface(world, body)[0]))
+                    np.asarray(trusty.affine.surface_positions(world, body)))
 
     def callback():
         _, state["playing"] = psim.Checkbox("play", state["playing"])

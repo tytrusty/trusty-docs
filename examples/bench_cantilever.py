@@ -62,7 +62,7 @@ def _make_body(family, nx, world_kwargs, consistent_mass=True):
         mesh = trusty.make_beam_tet_mesh(size=SIZE, res=res)
         body = trusty.fem.add_tet_solid(world, mesh, material, 1000.0, order=order,
                                         consistent_mass=consistent_mass)
-    X = np.asarray(trusty.fem.read_positions(world, body))
+    X = np.asarray(trusty.fem.positions(world, body))
     trusty.constraints.add_pin(world, body, np.flatnonzero(np.abs(X[:, 0]) < 1e-6).tolist())
     return world, body
 
@@ -72,7 +72,7 @@ def run_one(family, nx, backend, consistent, timing_steps):
     base = dict(backend=backend, timestep=1.0 / 60.0)
     world, body = _make_body(family, nx, dict(base, time_stepping="static"))
     world.step()
-    verts = np.asarray(trusty.fem.read_positions(world, body))
+    verts = np.asarray(trusty.fem.positions(world, body))
     tip = verts[:, 0] > verts[:, 0].max() - 1e-3
     deflection = float(-verts[tip, 2].max())
 

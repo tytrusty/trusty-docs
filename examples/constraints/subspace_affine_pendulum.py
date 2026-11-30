@@ -48,7 +48,6 @@ def make_beam_basis(mesh, material):
 
 
 def build_world(stiffness: float, backend: str = "cpu"):
-    trusty.check_capabilities("affine", "subspace")
 
     world = trusty.World(backend=backend, timestep=0.01,
                          newton=trusty.NewtonConfig(max_iters=50))
@@ -81,7 +80,7 @@ def build_world(stiffness: float, backend: str = "cpu"):
 
 def pin_gap(world, bar, bar_rest, beam_rest, beam, root):
     """Largest distance between a pinned node and the bar point it is tied to."""
-    bar_now = np.asarray(trusty.affine.surface(world, bar)[0])
+    bar_now = np.asarray(trusty.affine.surface_positions(world, bar))
     # The bar moves affinely: fit x_now = A x_rest + p to its surface vertices.
     X = np.hstack([bar_rest, np.ones((len(bar_rest), 1))])
     Ap, *_ = np.linalg.lstsq(X, bar_now, rcond=None)
@@ -92,7 +91,8 @@ def pin_gap(world, bar, bar_rest, beam_rest, beam, root):
 
 def run_polyscope(world, bar, beam, mesh, steps: int):
     ps = init_polyscope(headless=False)
-    bar_V, bar_F = trusty.affine.surface(world, bar)
+    bar_V = trusty.affine.surface_positions(world, bar)
+    _, bar_F = trusty.surface.mesh(world, bar)
     ps_bar = ps.register_surface_mesh("affine_bar", np.asarray(bar_V), np.asarray(bar_F),
                                       color=(0.55, 0.55, 0.6))
     ps_beam = ps.register_volume_mesh("soft_beam", np.asarray(mesh.vertices).copy(),
@@ -108,7 +108,7 @@ def run_polyscope(world, bar, beam, mesh, steps: int):
         if (psim.Button("step") or state["playing"]) and state["i"] < steps:
             world.step()
             state["i"] += 1
-            ps_bar.update_vertex_positions(np.asarray(trusty.affine.surface(world, bar)[0]))
+            ps_bar.update_vertex_positions(np.asarray(trusty.affine.surface_positions(world, bar)))
             ps_beam.update_vertex_positions(
                 np.asarray(trusty.subspace.deformed_positions(world, body=beam)))
         psim.Text(f"step {state['i']} / {steps}")
@@ -121,7 +121,7 @@ def run_polyscope(world, bar, beam, mesh, steps: int):
 
 def run_headless(world, bar, beam, mesh, root, steps: int):
     print(f"Running {steps} steps headless...")
-    bar_rest = np.asarray(trusty.affine.surface(world, bar)[0]).copy()
+    bar_rest = np.asarray(trusty.affine.surface_positions(world, bar)).copy()
     beam_rest = np.asarray(mesh.vertices)
     worst = 0.0
     for i in range(steps):

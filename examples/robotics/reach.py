@@ -41,7 +41,6 @@ def main():
     p.add_argument("--edge-time", type=float, default=1.5, help="seconds per edge")
     args = p.parse_args()
 
-    trusty.check_capabilities("affine", "contact")
     world = trusty.World(backend=args.backend, timestep=args.dt, time_stepping="bdf2",
                          newton=trusty.NewtonConfig(max_iters=50))
     trusty.contact.enable(world, trusty.contact.Config(

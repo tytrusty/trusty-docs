@@ -106,13 +106,13 @@ def activation_at(step: int, ramp: int) -> float:
 def run_headless(world, muscle, mus, bone_fore, steps, ramp):
     for _ in range(5):
         world.step()
-    rest_fore = np.asarray(trusty.affine.surface(world, bone_fore)[0]).copy()
+    rest_fore = np.asarray(trusty.affine.surface_positions(world, bone_fore)).copy()
 
     for s in range(1, steps + 1):
         trusty.actuators.set_muscle_activation(world, mus, activation_at(s, ramp))
         world.step()
 
-    fore = np.asarray(trusty.affine.surface(world, bone_fore)[0])
+    fore = np.asarray(trusty.affine.surface_positions(world, bone_fore))
     disp = float(np.linalg.norm(fore - rest_fore, axis=1).mean())
     tip_dz = float(fore[:, 2].mean() - rest_fore[:, 2].mean())
     print(f"forearm mean displacement = {disp:.4f}")
@@ -126,7 +126,8 @@ def run_polyscope(world, muscle, mus, bone_base, bone_fore, steps, ramp):
     ps.set_ground_plane_mode("none")
     meshes = []
     for name, bone in (("bone_base", bone_base), ("bone_forearm", bone_fore)):
-        V, F = trusty.affine.surface(world, bone)
+        V = trusty.affine.surface_positions(world, bone)
+        _, F = trusty.surface.mesh(world, bone)
         meshes.append((bone, ps.register_surface_mesh(
             name, np.asarray(V), np.asarray(F))))
     beam_hexes = np.asarray(
@@ -146,7 +147,7 @@ def run_polyscope(world, muscle, mus, bone_base, bone_fore, steps, ramp):
             world.step()
             for bone, m in meshes:
                 m.update_vertex_positions(
-                    np.asarray(trusty.affine.surface(world, bone)[0]))
+                    np.asarray(trusty.affine.surface_positions(world, bone)))
             mverts.update_vertex_positions(
                 np.asarray(trusty.subspace.deformed_positions(world, body=muscle)))
             psim.Text(f"step {state['i']}/{steps}   activation = {a:.2f}")
@@ -156,7 +157,6 @@ def run_polyscope(world, muscle, mus, bone_base, bone_fore, steps, ramp):
 
 
 def main():
-    trusty.check_capabilities("subspace", "affine")
 
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("--backend", choices=["auto", "cpu", "cuda", "accelerate"],

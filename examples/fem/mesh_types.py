@@ -61,7 +61,7 @@ def run_viewer(world, bodies, meshes, steps: int):
         mesh = meshes[name]
         cells = {"hexes": np.asarray(mesh.elements)} if hasattr(mesh, "hexes") \
             else {"tets": np.asarray(mesh.elements)}
-        m = ps.register_volume_mesh(name, trusty.fem.read_positions(world, body), **cells)
+        m = ps.register_volume_mesh(name, trusty.fem.positions(world, body), **cells)
         m.set_color(COLORS[name])
         m.set_edge_width(1.0)
         shown[name] = (m, body)
@@ -77,7 +77,7 @@ def run_viewer(world, bodies, meshes, steps: int):
             world.step()
             state["i"] += 1
             for m, body in shown.values():
-                m.update_vertex_positions(trusty.fem.read_positions(world, body))
+                m.update_vertex_positions(trusty.fem.positions(world, body))
         psim.Text(f"step {state['i']} / {steps}")
 
     ps.set_user_callback(callback)

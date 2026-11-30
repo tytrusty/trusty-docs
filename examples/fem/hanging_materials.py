@@ -62,7 +62,7 @@ def build_world(backend: str = "auto"):
 
 
 def hanging_length(world, body) -> float:
-    z = np.asarray(trusty.fem.read_positions(world, body))[:, 2]
+    z = np.asarray(trusty.fem.positions(world, body))[:, 2]
     return float(LENGTH - z.min())
 
 
@@ -70,8 +70,8 @@ def run_viewer(world, columns, steps: int):
     ps = init_polyscope(headless=False)
     meshes = {}
     for k, (name, body) in enumerate(columns.items()):
-        m = ps.register_surface_mesh(name, trusty.fem.read_positions(world, body),
-                                     trusty.fem.read_surface_triangles(world, body))
+        _, F = trusty.surface.mesh(world, body)
+        m = ps.register_surface_mesh(name, trusty.fem.positions(world, body), F)
         m.set_color(COLORS[k])
         meshes[name] = (m, body)
     ps.reset_camera_to_home_view()
@@ -86,7 +86,7 @@ def run_viewer(world, columns, steps: int):
             world.step()
             state["i"] += 1
             for m, body in meshes.values():
-                m.update_vertex_positions(trusty.fem.read_positions(world, body))
+                m.update_vertex_positions(trusty.fem.positions(world, body))
         psim.Text(f"step {state['i']} / {steps}")
         for name, (_, body) in meshes.items():
             psim.Text(f"{name:<17} {hanging_length(world, body):.3f} m")

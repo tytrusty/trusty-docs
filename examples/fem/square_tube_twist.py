@@ -68,7 +68,7 @@ def build_scene(backend: str) -> Scene:
     # Quadratic hexes: each wall is one element thick and has to bend.
     tube = trusty.fem.add_hex_solid(world, tube_mesh(), steel, density=7850.0,
                                     order=trusty.fem.ElementOrder.QuadraticSerendipity)
-    rest = np.asarray(trusty.fem.read_positions(world, tube))
+    rest = np.asarray(trusty.fem.positions(world, tube))
     grips = []
     for side in (-1, 1):
         nodes = np.flatnonzero(side * rest[:, 0] > LENGTH / 2.0 - GRIP)
@@ -124,8 +124,9 @@ def advance(s: Scene, step: int) -> None:
 def run_viewer(backend: str, steps: int) -> None:
     ps = init_polyscope(headless=False)
     s = build_scene(backend)
-    m = ps.register_surface_mesh("tube", np.asarray(trusty.fem.read_positions(s.world, s.tube)),
-                                 np.asarray(trusty.fem.read_surface_triangles(s.world, s.tube)))
+    _, tube_F = trusty.surface.mesh(s.world, s.tube)
+    m = ps.register_surface_mesh("tube", np.asarray(trusty.fem.positions(s.world, s.tube)),
+                                 tube_F)
     state = {"i": 0, "playing": False}
 
     def callback():
@@ -135,9 +136,9 @@ def run_viewer(backend: str, steps: int) -> None:
         if (psim.Button("step") or state["playing"]) and state["i"] < steps:
             advance(s, state["i"])
             state["i"] += 1
-            m.update_vertex_positions(np.asarray(trusty.fem.read_positions(s.world, s.tube)))
+            m.update_vertex_positions(np.asarray(trusty.fem.positions(s.world, s.tube)))
             m.add_scalar_quantity("plastic strain",
-                                  np.asarray(trusty.fem.read_plastic_strain(s.world, s.tube)),
+                                  np.asarray(trusty.fem.plastic_strain(s.world, s.tube)),
                                   cmap="viridis", enabled=True)
         psim.Text(f"step {state['i']} / {steps}")
 
@@ -150,12 +151,12 @@ def run_headless(backend: str, steps: int) -> None:
     held = None
     for i in range(steps):
         advance(s, i)
-        eps = np.asarray(trusty.fem.read_plastic_strain(s.world, s.tube))
+        eps = np.asarray(trusty.fem.plastic_strain(s.world, s.tube))
         print(f"step {i:3d}  peak plastic strain {eps.max():.3f}")
         if i == TWIST_STEPS + BEND_STEPS - 1:
-            held = np.asarray(trusty.fem.read_positions(s.world, s.tube))[s.grips[1].nodes]
+            held = np.asarray(trusty.fem.positions(s.world, s.tube))[s.grips[1].nodes]
     if held is not None and steps > TWIST_STEPS + BEND_STEPS:
-        x = np.asarray(trusty.fem.read_positions(s.world, s.tube))[s.grips[1].nodes]
+        x = np.asarray(trusty.fem.positions(s.world, s.tube))[s.grips[1].nodes]
         print(f"springback of the released end: "
               f"{1e3 * np.linalg.norm(x - held, axis=1).mean():.1f} mm")
 

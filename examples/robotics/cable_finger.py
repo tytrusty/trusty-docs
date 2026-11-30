@@ -43,7 +43,7 @@ actuators = trusty.actuators
 FINGER_SIZE = (0.08, 0.02, 0.015)  # length x width x thickness (m)
 FINGER_RES = (24, 4, 6)
 TENDON_DEPTH = 0.25                # interior tendon height, fraction of thickness
-CABLE_STIFFNESS = 1e4              # N/m, axial EA / L0 of the tendon (length mode)
+CABLE_AXIAL_STIFFNESS = 600.0      # N, length mode: EA of a 0.5 mm nylon tendon (E ≈ 3 GPa)
 # N, the fully-ramped tension; the surface tendon has twice the lever arm.
 TENSION_MAX = {"interior": 6.0, "surface": 3.0}
 PULL_MAX = 0.01                    # m, the fully-ramped pull-in (length mode)
@@ -67,7 +67,7 @@ def build_world(backend: str = "auto", anchor: str = "interior", mode: str = "te
     y_mid = 0.5 * (verts[:, 1].min() + verts[:, 1].max())
     z = z_min + TENDON_DEPTH * (z_max - z_min) if anchor == "interior" else z_min
     points = np.stack([xs, np.full_like(xs, y_mid), np.full_like(xs, z)], axis=1)
-    drive = (actuators.LengthDrive(stiffness=CABLE_STIFFNESS) if mode == "length"
+    drive = (actuators.LengthDrive(law=actuators.LinearCable(CABLE_AXIAL_STIFFNESS)) if mode == "length"
              else actuators.TensionDrive())
     cable = actuators.add_cable(world, finger, points, drive)
     return world, finger, cable
@@ -84,9 +84,8 @@ def _command(world, cable, mode: str, tension_max: float, rest_length: float,
 
 
 def _register(ps, world, finger, cable):
-    mesh = trusty.fem.read_tet_mesh(world, finger)
-    ps_mesh = ps.register_volume_mesh("finger", np.asarray(mesh.vertices).copy(),
-                                      tets=np.asarray(mesh.elements))
+    ps_mesh = ps.register_volume_mesh("finger", np.asarray(trusty.fem.positions(world, finger)).copy(),
+                                      tets=np.asarray(trusty.fem.elements(world, finger)))
     ps.set_transparency_mode("pretty")  # the tendon runs inside
     ps_mesh.set_transparency(0.3)
     pts = np.asarray(actuators.cable_points(world, cable))
@@ -99,7 +98,7 @@ def _register(ps, world, finger, cable):
 
 
 def _update(world, finger, cable, ps_mesh, ps_cable):
-    ps_mesh.update_vertex_positions(np.asarray(trusty.fem.read_positions(world, finger)))
+    ps_mesh.update_vertex_positions(np.asarray(trusty.fem.positions(world, finger)))
     ps_cable.update_node_positions(np.asarray(actuators.cable_points(world, cable)))
 
 

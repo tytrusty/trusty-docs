@@ -135,7 +135,8 @@ def run_polyscope(world, free_bar, act_free, limited_bar, act_limited,
               ("limited", limited_bar, (0.3, 0.55, 0.85))]
     meshes = []
     for name, body, color in styled:
-        V, F = trusty.affine.surface(world, body)
+        V = trusty.affine.surface_positions(world, body)
+        _, F = trusty.surface.mesh(world, body)
         m = ps.register_surface_mesh(name, np.asarray(V), np.asarray(F))
         m.set_color(color)
         meshes.append((body, m))
@@ -159,7 +160,7 @@ def run_polyscope(world, free_bar, act_free, limited_bar, act_limited,
             state["free_prev"], state["lim_prev"] = free, lim
             for body, m in meshes:
                 m.update_vertex_positions(
-                    np.asarray(trusty.affine.surface(world, body)[0]))
+                    np.asarray(trusty.affine.surface_positions(world, body)))
 
     def callback():
         _, state["playing"] = psim.Checkbox("play", state["playing"])
@@ -179,7 +180,6 @@ def run_polyscope(world, free_bar, act_free, limited_bar, act_limited,
 
 
 def main():
-    trusty.check_capabilities("affine")
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("--omega-max", type=float, default=3.0,
                    help="joint angular velocity cap (rad/s)")

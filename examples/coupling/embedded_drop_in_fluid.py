@@ -92,9 +92,6 @@ DUMP_EVERY = 4
 
 def build_world(mesh_path: Path | None, backend: str = "auto",
                 log: bool = False):
-    caps = ("mpm", "contact", "embedded")
-    trusty.check_capabilities(*(("cuda",) + caps if backend == "cuda" else caps))
-
     world = trusty.World(backend=backend,
                          timestep=DT,
                          newton=trusty.NewtonConfig(tolerance=NEWTON_TOL, max_iters=NEWTON_ITERS))
@@ -110,12 +107,8 @@ def build_world(mesh_path: Path | None, backend: str = "auto",
     print(f"[embedded_drop] sampled {len(fluid_xyz)} fluid particles "
           f"(mode={SAMPLE_MODE}, spacing={PARTICLE_SPACING})")
     particle_volume = PARTICLE_SPACING ** 3
-    fluid_mat = trusty.mpm.MpmMaterial()
-    fluid_mat.density = FLUID_DENSITY
-    fluid_mat.lam     = FLUID_LAM
-    fluid_mat.mu      = 0.0
-    fluid_mat.model   = trusty.MaterialModel.QuadraticVolume
-    trusty.mpm.add_mpm_particles(world, fluid_xyz, particle_volume, fluid_mat,
+    fluid = trusty.QuadraticVolume(bulk_modulus=FLUID_LAM)
+    trusty.mpm.add_mpm_particles(world, fluid_xyz, particle_volume, fluid, density=FLUID_DENSITY,
                                  cell_size=CELL_SIZE,
                                  cdpi_domain_scale=0.5)
 
@@ -151,7 +144,7 @@ def build_world(mesh_path: Path | None, backend: str = "auto",
           f"(factor={VOXEL_FACTOR})")
 
     solid_mat = trusty.StableNeoHookean(youngs_modulus=YOUNGS, poisson_ratio=0.4)
-    body = trusty.embedded.add_embedded_solid(
+    body = trusty.fem.add_embedded_solid(
         world, V, F, voxel_size=voxel_size,
         material=solid_mat, density=SOLID_DENSITY, order=ELEMENT_ORDER)
 
@@ -181,7 +174,7 @@ _CELL_EDGE_SUBS = np.array(
 
 
 def _grid_curve_network(world):
-    ijk, cs = trusty.mpm.read_grid_cells(world)
+    ijk, cs = trusty.mpm.grid_cells(world)
     ijk = np.asarray(ijk)
     if ijk.size == 0:
         return None, None
@@ -201,14 +194,14 @@ def _register_visuals(ps, world, body, show_hexes: bool = True):
                              transparency=0.25,
                              smooth_shade=False)
 
-    X0 = np.asarray(trusty.mpm.read_particles(world))
+    X0 = np.asarray(trusty.mpm.particles(world))
     pcloud = ps.register_point_cloud("particles", X0,
                                      radius=0.010,
                                      point_render_mode="sphere")
     pcloud.add_scalar_quantity("z", X0[:, 2], enabled=True)
 
-    Vb = np.asarray(trusty.embedded.read_embedded_surface(world, body))
-    Fb = np.asarray(trusty.embedded.surface_triangles(world, body))
+    Vb = np.asarray(trusty.fem.surface_positions(world, body))
+    _, Fb = trusty.surface.mesh(world, body)
     ps_body = ps.register_surface_mesh("body", Vb, Fb,
                                        color=(0.85, 0.55, 0.25),
                                        smooth_shade=False,
@@ -217,11 +210,10 @@ def _register_visuals(ps, world, body, show_hexes: bool = True):
 
     ps_hex = None
     if show_hexes:
-        hex_mesh = trusty.fem.read_mesh(world, body)
         ps_hex = ps.register_volume_mesh(
             "voxel hexes",
-            np.asarray(hex_mesh.vertices),
-            hexes=np.asarray(hex_mesh.elements))
+            np.asarray(trusty.fem.positions(world, body)),
+            hexes=np.asarray(trusty.fem.elements(world, body)))
         ps_hex.set_color((0.45, 0.6, 0.85))
         ps_hex.set_edge_width(1.0)
         ps_hex.set_transparency(0.55)
@@ -247,14 +239,14 @@ def _refresh_grid(ps, world):
 
 
 def _update_visuals(ps, pcloud, ps_body, ps_hex, world, body):
-    X = np.asarray(trusty.mpm.read_particles(world))
+    X = np.asarray(trusty.mpm.particles(world))
     pcloud.update_point_positions(X)
     pcloud.add_scalar_quantity("z", X[:, 2], enabled=True)
     ps_body.update_vertex_positions(
-        np.asarray(trusty.embedded.read_embedded_surface(world, body)))
+        np.asarray(trusty.fem.surface_positions(world, body)))
     if ps_hex is not None:
         ps_hex.update_vertex_positions(
-            np.asarray(trusty.fem.read_mesh(world, body).vertices))
+            np.asarray(trusty.fem.positions(world, body)))
     _refresh_grid(ps, world)
 
 
@@ -311,8 +303,8 @@ def run_screenshots(world, body, steps: int, out_dir: Path,
         _update_visuals(ps, pcloud, ps_body, ps_hex, world, body)
         snapshot(s)
         if s % DUMP_EVERY == 0 or s == steps:
-            X = np.asarray(trusty.mpm.read_particles(world))
-            Vb = np.asarray(trusty.embedded.read_embedded_surface(world, body))
+            X = np.asarray(trusty.mpm.particles(world))
+            Vb = np.asarray(trusty.fem.surface_positions(world, body))
             rep = world.last_report()
             print(f"{s:>5}  {X[:, 2].min():>11.4f}  {Vb[:, 2].min():>10.4f}  "
                   f"{rep.iterations:5d}  {rep.final_residual:.2e}")

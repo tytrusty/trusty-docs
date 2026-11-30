@@ -92,7 +92,6 @@ def make_uv_sphere(center, radius: float, n_lat: int = 12, n_lon: int = 24):
 
 
 def build_world(backend: str = "auto"):
-    trusty.check_capabilities("shells", "contact")
 
     V_sh, F_sh = make_square_sheet(SIDE, RES, DROP_Z)
     world  = trusty.World(backend=backend,
@@ -113,8 +112,8 @@ def build_world(backend: str = "auto"):
 
 
 def _register_visuals(ps, world, body, sphere):
-    V = np.asarray(trusty.shells.read_positions(world, body))
-    F = np.asarray(trusty.shells.read_triangles(world, body))
+    V = np.asarray(trusty.shells.positions(world, body))
+    _, F = trusty.surface.mesh(world, body)
     ps_sheet = ps.register_surface_mesh("shell", V, F, smooth_shade=False)
     ps_sheet.set_edge_width(1.0)
     V_sp, F_sp = sphere
@@ -132,7 +131,7 @@ def run_polyscope(world, body, sphere, steps: int):
             world.step()
             state["i"] += 1
             ps_mesh.update_vertex_positions(
-                np.asarray(trusty.shells.read_positions(world, body)))
+                np.asarray(trusty.shells.positions(world, body)))
 
     def callback():
         import polyscope.imgui as psim
@@ -166,7 +165,7 @@ def main():
     if args.no_viewer:
         for _ in range(args.steps):
             world.step()
-        x = trusty.shells.read_positions(world, body)
+        x = trusty.shells.positions(world, body)
         top = SPHERE_CENTER[2] + SPHERE_RADIUS
         print(f"after {args.steps} steps: the sheet rests at z = {x[:, 2].max():.4f} m "
               f"on the sphere's top at {top:.4f} m; its corners hang down to "

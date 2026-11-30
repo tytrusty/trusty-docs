@@ -58,7 +58,6 @@ def make_square_sheet(side: float, res: int, y0: float = 0.0):
 
 def build_plate(thickness: float, y0: float = 0.0, backend: str = "auto"):
     """One plate, clamped along x = 0, in a world of its own."""
-    trusty.check_capabilities("shells")
     world = trusty.World(backend=backend,
                          time_stepping="static",   # each step solves equilibrium
                          newton=trusty.NewtonConfig(max_iters=100))
@@ -87,7 +86,7 @@ def build_worlds(backend: str = "auto"):
 
 def tip_sag(world, plate, V) -> float:
     """How far the free edge (x = SIDE at rest) has dropped, on average."""
-    x = trusty.shells.read_positions(world, plate)    # (num_verts, 3)
+    x = trusty.shells.positions(world, plate)    # (num_verts, 3)
     free_edge = V[:, 0] == SIDE                       # rows match V
     sag = -x[free_edge, 2].mean()
     return float(sag)
@@ -107,9 +106,10 @@ def run_viewer(plates, steps: int):
     ps = init_polyscope(headless=False)
     meshes = {}
     for k, (t, (world, plate, _)) in enumerate(plates.items()):
+        _, plate_F = trusty.surface.mesh(world, plate)
         m = ps.register_surface_mesh(
-            f"{t * 1e3:g} mm", trusty.shells.read_positions(world, plate),
-            trusty.shells.read_triangles(world, plate), color=COLORS[k])
+            f"{t * 1e3:g} mm", trusty.shells.positions(world, plate),
+            plate_F, color=COLORS[k])
         m.set_edge_width(1.0)
         meshes[t] = m
     ps.reset_camera_to_home_view()
@@ -124,7 +124,7 @@ def run_viewer(plates, steps: int):
             for t, (world, plate, _) in plates.items():
                 world.step()
                 meshes[t].update_vertex_positions(
-                    trusty.shells.read_positions(world, plate))
+                    trusty.shells.positions(world, plate))
         psim.Text(f"step {state['i']} / {steps}")
         for t, (world, plate, V) in plates.items():
             psim.Text(f"{t * 1e3:4.0f} mm: sag {tip_sag(world, plate, V):.3f} m")

@@ -41,7 +41,7 @@ def build_world(stiffness: float, backend: str = "auto"):
     body = trusty.fem.add_hex_solid(world, mesh, material, density=DENSITY)
 
     X = np.asarray(mesh.vertices)
-    triangles = np.asarray(trusty.fem.read_surface_triangles(world, body))
+    _, triangles = trusty.surface.mesh(world, body)
     top = np.flatnonzero(X[triangles][:, :, 2].min(axis=1) > SIZE[2] - 1e-9).tolist()
     pin = trusty.constraints.add_pin(world, body, faces=top, stiffness=stiffness)
     return world, body, pin, mesh, np.unique(triangles[top])
@@ -54,7 +54,7 @@ def hang(world):
 
 def measure(world, body, pin, mesh, top):
     """The pin's gap below its targets (m), and its reaction force (N)."""
-    x = np.asarray(trusty.fem.read_positions(world, body))
+    x = np.asarray(trusty.fem.positions(world, body))
     rest = np.asarray(mesh.vertices)
     gap = float(np.mean(rest[top, 2] - x[top, 2]))
     forces = trusty.constraints.reaction_forces(world, pin)  # one row per pinned node
@@ -85,7 +85,7 @@ def run_polyscope(backend):
     def refresh():
         world, body, pin, mesh, top = build_world(10.0 ** state["log_k"], backend)
         hang(world)
-        x = np.asarray(trusty.fem.read_positions(world, body))
+        x = np.asarray(trusty.fem.positions(world, body))
         ps.register_volume_mesh("block", x, hexes=np.asarray(mesh.elements)).set_edge_width(1.0)
         ps.register_point_cloud("targets", np.asarray(mesh.vertices)[top], radius=0.006)
         gap, forces, total = measure(world, body, pin, mesh, top)

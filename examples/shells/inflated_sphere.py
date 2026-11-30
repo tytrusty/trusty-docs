@@ -90,7 +90,6 @@ def equator_ring(V, F):
 
 
 def build_world(backend: str = "auto", bending: str = "discrete_shell", subdiv: int = SUBDIV):
-    trusty.check_capabilities("shells")
     V, F = icosphere(RADIUS, subdiv)
     # Quasi-static: each step relaxes to equilibrium at that step's pressure. No
     # gravity, so with no pressure the ball has nothing to respond to.
@@ -131,8 +130,9 @@ def advance(world, cavity, step: int, steps: int):
 
 
 def run_headless(world, body, cavity, ring, steps: int, bending: str):
-    V0 = np.asarray(trusty.shells.read_positions(world, body)).copy()
-    num_edges = 3 * len(np.asarray(trusty.shells.read_triangles(world, body))) // 2
+    V0 = np.asarray(trusty.shells.positions(world, body)).copy()
+    _, F = trusty.surface.mesh(world, body)
+    num_edges = 3 * len(F) // 2
     unknowns = 3 * len(V0) + (num_edges if bending == "bac" else 0)
     print(f"{bending}: {len(V0)} vertices, {unknowns} unknowns, "
           f"{len(ring)} vertices pinned around the equator")
@@ -148,7 +148,7 @@ def run_headless(world, body, cavity, ring, steps: int, bending: str):
             volume = trusty.loads.cavity_volume(world, cavity)
             print(f"{i:5d}  {pressure_at(i, steps) / 1e3:14.2f}  {report.iterations:6d}  "
                   f"{times[-1] * 1e3:14.1f}  {volume * 1e3:10.4f}")
-    x = np.asarray(trusty.shells.read_positions(world, body))
+    x = np.asarray(trusty.shells.positions(world, body))
     r = np.linalg.norm(x, axis=1)
     print(f"mean step {np.mean(times) * 1e3:.1f} ms, {np.mean(iters):.1f} Newton iterations "
           f"per step ({sum(iters)} total)")
@@ -158,9 +158,9 @@ def run_headless(world, body, cavity, ring, steps: int, bending: str):
 
 def run_polyscope(world, body, cavity, steps: int):
     ps = init_polyscope(headless=False)
-    F = np.asarray(trusty.shells.read_triangles(world, body))
+    _, F = trusty.surface.mesh(world, body)
     mesh = ps.register_surface_mesh(
-        "shell", np.asarray(trusty.shells.read_positions(world, body)), F, smooth_shade=True)
+        "shell", np.asarray(trusty.shells.positions(world, body)), F, smooth_shade=True)
     mesh.set_edge_width(0.5)
     state = {"i": 0, "playing": False}
 
@@ -171,7 +171,7 @@ def run_polyscope(world, body, cavity, steps: int):
         if (psim.Button("step") or state["playing"]) and state["i"] < steps:
             advance(world, cavity, state["i"], steps)
             state["i"] += 1
-            mesh.update_vertex_positions(np.asarray(trusty.shells.read_positions(world, body)))
+            mesh.update_vertex_positions(np.asarray(trusty.shells.positions(world, body)))
         if state["i"]:
             volume = trusty.loads.cavity_volume(world, cavity)
             psim.Text(f"step {state['i']} / {steps}   "

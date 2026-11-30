@@ -177,12 +177,11 @@ def universal(world, scene, o, bend=math.radians(30.0)):
 
 
 def build(backend):
-    trusty.check_capabilities("affine", "actuators")
     world = trusty.World(backend=backend, timestep=DT)
     scene = dict(world=world, bodies={}, fixed={}, drives={})
     for x, add in zip((0.0, 1.2, 2.4, 3.75), (hinge, slider, ball, universal)):
         add(world, scene, np.array([x, 0.0, 1.0]))
-    scene["rest"] = {b: np.asarray(trusty.affine.surface(world, b)[0])
+    scene["rest"] = {b: np.asarray(trusty.affine.surface_positions(world, b))
                      for b in scene["bodies"].values()}
     print("Left to right: hinge (revolute), slider (prismatic), ball (spherical), "
           "drive shafts (universal).")
@@ -200,7 +199,7 @@ def advance(scene, step):
 def rotation(scene, body):
     """The body's current linear map, fitted from its rest to current surface."""
     rest = scene["rest"][body]
-    now = np.asarray(trusty.affine.surface(scene["world"], body)[0])
+    now = np.asarray(trusty.affine.surface_positions(scene["world"], body))
     M, *_ = np.linalg.lstsq(np.hstack([rest, np.ones((len(rest), 1))]), now, rcond=None)
     return M[:3].T
 
@@ -210,7 +209,7 @@ def readout(scene):
     b = scene["bodies"]
     door = rotation(scene, b["hinge"]) @ EX
     hinge = math.degrees(math.atan2(door[1], door[0]))
-    slide = float(np.mean(np.asarray(trusty.affine.surface(scene["world"], b["slider"])[0])
+    slide = float(np.mean(np.asarray(trusty.affine.surface_positions(scene["world"], b["slider"]))
                           - scene["rest"][b["slider"]], axis=0)[0])
     tilt = math.degrees(math.acos(np.clip(rotation(scene, b["ball"])[2, 2], -1.0, 1.0)))
     c = scene["cross"]
@@ -257,7 +256,8 @@ def run_polyscope(scene, steps):
         ps.register_surface_mesh(name, V, F).set_color(SLOT if name == "slider slot" else STEEL)
     meshes = []
     for name, body in scene["bodies"].items():
-        V, F = trusty.affine.surface(world, body)
+        V = trusty.affine.surface_positions(world, body)
+        _, F = trusty.surface.mesh(world, body)
         m = ps.register_surface_mesh(name, np.asarray(V), np.asarray(F))
         m.set_color(COLORS[name])
         meshes.append((body, m))
@@ -272,7 +272,7 @@ def run_polyscope(scene, steps):
             state["i"] += 1
             advance(scene, state["i"])
             for body, m in meshes:
-                m.update_vertex_positions(np.asarray(trusty.affine.surface(world, body)[0]))
+                m.update_vertex_positions(np.asarray(trusty.affine.surface_positions(world, body)))
             cross.update_node_positions(cross_points(scene))
 
     def callback():

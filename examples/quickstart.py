@@ -31,6 +31,6 @@ for _ in range(60):  # one second
 
 ps.init()
 ps.set_up_dir("z_up")
-sagged = trusty.fem.read_mesh(world, beam)
-ps.register_volume_mesh("beam", sagged.vertices, hexes=sagged.elements)
+ps.register_volume_mesh("beam", trusty.fem.positions(world, beam),
+                        hexes=trusty.fem.elements(world, beam))
 ps.show()

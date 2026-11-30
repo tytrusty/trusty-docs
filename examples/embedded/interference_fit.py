@@ -3,7 +3,7 @@
 Two embedded solids in contact. The sleeve's bore is *smaller* than the
 core, so seating it directly would start interpenetrating, and contact needs
 a start without overlap. Instead the sleeve is inflated off its rest
-shape with `initial_linear_map` in `embedded.add_embedded_solid(...)`: its
+shape with `initial_linear_map` in `fem.add_embedded_solid(...)`: its
 starting positions scale up, its rest shape does not. It therefore begins
 contact-free but strained, and quasi-static relaxation pulls it back toward its
 unchanged rest, gripping the core through contact and friction.
@@ -15,9 +15,9 @@ The core's top cap is held by a pin that acts on the smooth input surface
 rather than on the hex nodes. The pin is compliant, like a thin layer of glue
 between the cap and where it started.
 
-Readouts come back on the *input* surface, not the hex grid: strain energy
-density is computed per node and mapped onto the input surface with
-`embedded.interpolate_nodal_field`.
+Readouts come back on the *input* surface, not the hex grid: equivalent
+strain is computed per node and mapped onto the input surface with
+`fem.interpolate_to_surface`.
 
 Usage:
     python examples/embedded/interference_fit.py
@@ -135,7 +135,6 @@ def tube_trimesh(r_inner, wall, length, n_theta=N_THETA, n_z=4, z0=0.0):
 
 
 def build_world(args):
-    trusty.check_capabilities("embedded", "contact")
 
     V_core, F_core = cylinder_trimesh(CORE_RADIUS, CORE_HEIGHT)
     # Bore is undersized by `interference` (a fraction of the core radius), so
@@ -153,14 +152,14 @@ def build_world(args):
     core_mat = trusty.StableNeoHookean(youngs_modulus=CORE_E, poisson_ratio=CORE_NU)
     slv_mat = trusty.StableNeoHookean(youngs_modulus=SLEEVE_E, poisson_ratio=SLEEVE_NU)
 
-    core = trusty.embedded.add_embedded_solid(
+    core = trusty.fem.add_embedded_solid(
         world, V_core, F_core, voxel_size=VOXEL_CORE,
         material=core_mat, density=CORE_RHO, friction_mu=MU)
     # Inflate the sleeve off its rest shape so it starts clear of the core:
     # its starting positions scale radially, its rest shape does not. The
     # relaxation then drives it back onto that (unchanged) undersized rest.
     clearance = (CORE_RADIUS + 2.0 * args.clearance_margin) / r_bore
-    sleeve = trusty.embedded.add_embedded_solid(
+    sleeve = trusty.fem.add_embedded_solid(
         world, V_slv, F_slv, voxel_size=VOXEL_SLEEVE,
         material=slv_mat, density=SLEEVE_RHO, friction_mu=MU,
         initial_linear_map=np.diag([clearance, clearance, 1.0]))
@@ -178,13 +177,12 @@ def build_world(args):
     return world, core, sleeve
 
 
-def surface_energy(world, body):
-    """Strain energy density (unit material) on the body's input surface."""
+def surface_strain(world, body):
+    """Equivalent strain on the body's input surface."""
     # One value per hex node ...
-    nodal = trusty.fem.read_strain_energy_density(world, body,
-                                                  unit_material=True)
+    nodal = trusty.fem.equivalent_strain(world, body)
     # ... interpolated to one value per vertex of the input surface.
-    return trusty.embedded.interpolate_nodal_field(world, body, nodal)
+    return trusty.fem.interpolate_to_surface(world, body, nodal)
 
 
 def fit_radii(world, core, sleeve):
@@ -201,8 +199,8 @@ def fit_radii(world, core, sleeve):
     measured, and it reports a crossing when the surfaces are still millimetres
     apart.
     """
-    Vc = np.asarray(trusty.embedded.read_embedded_surface(world, core))
-    Vs = np.asarray(trusty.embedded.read_embedded_surface(world, sleeve))
+    Vc = np.asarray(trusty.fem.surface_positions(world, core))
+    Vs = np.asarray(trusty.fem.surface_positions(world, sleeve))
     band = (Vc[:, 2] > Vs[:, 2].min()) & (Vc[:, 2] < Vs[:, 2].max())
     if not band.any():
         return float("nan"), float("nan")
@@ -237,7 +235,7 @@ def step_once(world, core, sleeve, state):
               f"res={rep.final_residual:.2e}  "
               f"core r={r_core * 1e3:6.2f} mm  "
               f"gap={(r_bore - r_core) * 1e3:+5.2f} mm  "
-              f"core psi_max={surface_energy(world, core).max():.4g}")
+              f"core strain_max={surface_strain(world, core).max():.4g}")
     state["i"] += 1
 
 
@@ -255,19 +253,20 @@ def report_grip(world, core, sleeve):
 
 def run_polyscope(world, core, sleeve, args):
     ps = init_polyscope(headless=False)
-    read_V = trusty.embedded.read_embedded_surface
-    read_F = trusty.embedded.surface_triangles
+    _, core_F = trusty.surface.mesh(world, core)
     m_core = ps.register_surface_mesh(
-        "core", np.asarray(read_V(world, core)), np.asarray(read_F(world, core)))
+        "core", trusty.fem.surface_positions(world, core), core_F)
+    _, sleeve_F = trusty.surface.mesh(world, sleeve)
     m_slv = ps.register_surface_mesh(
-        "sleeve", np.asarray(read_V(world, sleeve)), np.asarray(read_F(world, sleeve)))
+        "sleeve", trusty.fem.surface_positions(world, sleeve),
+        sleeve_F)
 
     def refresh():
-        m_core.update_vertex_positions(np.asarray(read_V(world, core)))
-        m_slv.update_vertex_positions(np.asarray(read_V(world, sleeve)))
-        m_core.add_scalar_quantity("strain energy", surface_energy(world, core),
+        m_core.update_vertex_positions(trusty.fem.surface_positions(world, core))
+        m_slv.update_vertex_positions(trusty.fem.surface_positions(world, sleeve))
+        m_core.add_scalar_quantity("equivalent strain", surface_strain(world, core),
                                    enabled=True, cmap="turbo")
-        m_slv.add_scalar_quantity("strain energy", surface_energy(world, sleeve),
+        m_slv.add_scalar_quantity("equivalent strain", surface_strain(world, sleeve),
                                   enabled=True, cmap="turbo")
 
     state = {"i": 0, "playing": False}   # play starts OFF

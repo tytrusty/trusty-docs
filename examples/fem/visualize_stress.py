@@ -1,20 +1,21 @@
-"""Von Mises vs strain energy density on a block squeezed between two plates.
+"""Von Mises, strain energy density and equivalent strain on a squeezed block.
 
 A soft, nearly incompressible block (E = 500 kPa, nu = 0.45) is clamped at its
 bottom face and its top face is pushed down 30% by a moving pin. The clamped
 faces cannot spread sideways, so the block bulges at mid-height and the stress
 varies through it: highest in the bulging middle band, lowest under the plate
 centres, where the material is squeezed almost equally from every side. The
-two readouts measure different things:
+three readouts measure different things:
 
   * **von Mises** is *deviatoric*: it discards the hydrostatic (pressure) part
     of the stress. It is the measure for yielding and failure.
   * **strain energy density** includes the volumetric term, so it also counts
     how hard the material is being squeezed.
+  * **equivalent strain** is the deviatoric log strain, read from the
+    deformation alone, so soft and stiff regions are directly comparable.
 
-Both take `nodal=` (True: a smooth per-node field; False: raw per-element
-values) and `unit_material=` (evaluate at mu = lam = 1, a stiffness-independent
-strain measure, so soft and stiff regions are directly comparable).
+All three take `nodal=` (True: a smooth per-node field; False: raw per-element
+values).
 
 Usage:
     python examples/fem/visualize_stress.py              # live polyscope
@@ -40,18 +41,15 @@ RES = 10                        # hexes per edge
 E, NU = 5.0e5, 0.45             # soft and nearly incompressible
 PLATE_STIFFNESS = 1e8           # N/m^3 of pressed face; stiff enough to act as a rigid plate
 
-FIELDS = ("von Mises (Pa)", "strain energy (J/m^3)",
-          "von Mises (unit material)", "strain energy (unit material)")
+FIELDS = ("von Mises (Pa)", "strain energy (J/m^3)", "equivalent strain")
 
 
 def read_fields(world, body):
-    """Every combination the two readouts offer, for one body."""
-    vm, psi = trusty.fem.read_von_mises, trusty.fem.read_strain_energy_density
+    """The three readouts, per node, for one body."""
     return {
-        FIELDS[0]: np.asarray(vm(world, body, nodal=True)),
-        FIELDS[1]: np.asarray(psi(world, body, nodal=True)),
-        FIELDS[2]: np.asarray(vm(world, body, nodal=True, unit_material=True)),
-        FIELDS[3]: np.asarray(psi(world, body, nodal=True, unit_material=True)),
+        FIELDS[0]: np.asarray(trusty.fem.von_mises(world, body, nodal=True)),
+        FIELDS[1]: np.asarray(trusty.fem.strain_energy_density(world, body, nodal=True)),
+        FIELDS[2]: np.asarray(trusty.fem.equivalent_strain(world, body, nodal=True)),
     }
 
 
@@ -73,7 +71,7 @@ class Press:
         X = np.asarray(mesh.vertices)
         trusty.constraints.add_pin(
             self.world, self.body, np.flatnonzero(np.abs(X[:, 2]) < 1e-6).tolist())
-        triangles = np.asarray(trusty.fem.read_surface_triangles(self.world, self.body))
+        _, triangles = trusty.surface.mesh(self.world, self.body)
         top = np.flatnonzero(X[triangles][:, :, 2].min(axis=1) > SIZE - 1e-9).tolist()
         self.top = np.unique(triangles[top])
         self.top_rest = X[self.top].copy()
@@ -95,7 +93,7 @@ class Press:
 
 def report(press):
     width = max(len(f) for f in FIELDS)
-    x = np.asarray(trusty.fem.read_positions(press.world, press.body))
+    x = np.asarray(trusty.fem.positions(press.world, press.body))
     print(f"height {x[press.top, 2].mean():.3f} m (rest {SIZE} m), "
           f"width {x[:, 0].max() - x[:, 0].min():.3f} m (rest {SIZE} m)")
     for name, values in read_fields(press.world, press.body).items():
@@ -105,12 +103,12 @@ def report(press):
 def run_viewer(press, fraction: float, steps: int):
     ps = init_polyscope(headless=False)
     m = ps.register_volume_mesh(
-        "block", trusty.fem.read_positions(press.world, press.body),
+        "block", trusty.fem.positions(press.world, press.body),
         hexes=np.asarray(press.mesh.elements))
     m.set_edge_width(1.0)
 
     def refresh():
-        m.update_vertex_positions(trusty.fem.read_positions(press.world, press.body))
+        m.update_vertex_positions(trusty.fem.positions(press.world, press.body))
         for name, values in read_fields(press.world, press.body).items():
             m.add_scalar_quantity(name, values, defined_on="vertices",
                                   cmap="viridis", enabled=(name == FIELDS[0]))

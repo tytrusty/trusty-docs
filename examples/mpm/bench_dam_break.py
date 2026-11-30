@@ -49,7 +49,7 @@ def main():
         pcg_tolerance=args.pcg_tol)
 
     world = dam_break.build_world(args, newton)
-    n_particles = len(np.asarray(trusty.mpm.read_particles(world)))
+    n_particles = len(np.asarray(trusty.mpm.particles(world)))
 
     print(f"[bench] {args.warmup} warm-up steps, then timing {args.steps}")
     for _ in range(args.warmup):

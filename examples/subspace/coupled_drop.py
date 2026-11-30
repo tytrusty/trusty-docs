@@ -76,7 +76,7 @@ def build_world(modes: int, backend: str = "auto"):
 
 def positions(world, body_sub, body_fem):
     return (trusty.subspace.deformed_positions(world, body_sub),
-            trusty.fem.read_positions(world, body_fem))
+            trusty.fem.positions(world, body_fem))
 
 
 def run_headless(world, body_sub, body_fem, steps: int):
@@ -121,7 +121,6 @@ def run_polyscope(world, body_sub, body_fem, hexes, steps: int):
 
 
 def main():
-    trusty.check_capabilities("subspace", "contact", "fem")
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("--backend", choices=["auto", "cpu", "cuda", "accelerate"],
                    default="auto", help="solver backend (default: auto)")

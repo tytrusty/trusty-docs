@@ -110,7 +110,6 @@ def run_polyscope(world, beam, muscle, mesh, axis, steps, period):
 
 
 def main():
-    trusty.check_capabilities("subspace")
 
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("--backend", choices=["auto", "cpu", "cuda", "accelerate"],

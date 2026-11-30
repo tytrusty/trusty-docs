@@ -74,12 +74,12 @@ def voxel_hex_mesh(solid: np.ndarray):
 
 def cavity_faces(world, body) -> list[int]:
     """Boundary triangles of the internal void: the component off the outer skin."""
-    tris = np.asarray(trusty.fem.read_surface_triangles(world, body))
+    _, tris = trusty.surface.mesh(world, body)
     label = np.asarray(trusty.triangle_components(tris))
     if label.max() != 1:
         raise RuntimeError(f"expected the outer skin plus one void, got {label.max() + 1} "
                            "surface components")
-    verts = np.asarray(trusty.fem.read_positions(world, body))
+    verts = np.asarray(trusty.fem.positions(world, body))
     skin_corner = int(np.argmin(verts.sum(axis=1)))  # the (0, 0, 0) corner
     outer = label[np.flatnonzero((tris == skin_corner).any(axis=1))[0]]
     return [int(f) for f in np.flatnonzero(label != outer)]
@@ -107,7 +107,7 @@ def pressure_at(step: int, steps: int, p_max: float) -> float:
 
 def tip_deflection(world, body, rest) -> float:
     """Mean -z displacement of the free end's nodes (m); > 0 curls toward the base."""
-    x = np.asarray(trusty.fem.read_positions(world, body))
+    x = np.asarray(trusty.fem.positions(world, body))
     tip = rest[:, 0] > rest[:, 0].max() - 1e-9
     return float(rest[tip, 2].mean() - x[tip, 2].mean())
 
@@ -118,9 +118,8 @@ def advance(world, cavity, step, steps, p_max):
 
 
 def _register(ps, world, body):
-    mesh = trusty.fem.read_mesh(world, body)
-    verts = np.asarray(mesh.vertices)
-    ps_mesh = ps.register_volume_mesh("finger", verts.copy(), hexes=np.asarray(mesh.elements))
+    verts = np.asarray(trusty.fem.positions(world, body))
+    ps_mesh = ps.register_volume_mesh("finger", verts.copy(), hexes=np.asarray(trusty.fem.elements(world, body)))
     ps_mesh.set_edge_width(1.0)
     # Side view (z up), framed for the curl toward -z.
     ps.set_up_dir("z_up")
@@ -141,7 +140,7 @@ def run_polyscope(world, body, cavity, steps, p_max):
         if (psim.Button("step") or state["playing"]) and state["i"] < steps:
             advance(world, cavity, state["i"], steps, p_max)
             state["i"] += 1
-            ps_mesh.update_vertex_positions(np.asarray(trusty.fem.read_positions(world, body)))
+            ps_mesh.update_vertex_positions(np.asarray(trusty.fem.positions(world, body)))
         if state["i"]:
             p = pressure_at(state["i"] - 1, steps, p_max)
             v = trusty.loads.cavity_volume(world, cavity)
@@ -157,7 +156,7 @@ def run_screenshots(world, body, cavity, steps, p_max, out_dir: Path):
     out_dir.mkdir(parents=True, exist_ok=True)
     ps_mesh = _register(ps, world, body)
     ps.screenshot(str(out_dir / "finger_0000.png"), transparent_bg=False)
-    rest = np.asarray(trusty.fem.read_positions(world, body)).copy()
+    rest = np.asarray(trusty.fem.positions(world, body)).copy()
     for i in range(steps):
         advance(world, cavity, i, steps, p_max)
         report = world.last_report()
@@ -165,7 +164,7 @@ def run_screenshots(world, body, cavity, steps, p_max, out_dir: Path):
               f"newton {report.iterations:2d}  "
               f"V = {trusty.loads.cavity_volume(world, cavity) * 1e6:7.3f} cm^3  "
               f"tip -dz = {tip_deflection(world, body, rest) * 1e3:7.2f} mm")
-        ps_mesh.update_vertex_positions(np.asarray(trusty.fem.read_positions(world, body)))
+        ps_mesh.update_vertex_positions(np.asarray(trusty.fem.positions(world, body)))
         ps.screenshot(str(out_dir / f"finger_{i + 1:04d}.png"), transparent_bg=False)
     print(f"Wrote {steps + 1} screenshots to {out_dir}/")
 

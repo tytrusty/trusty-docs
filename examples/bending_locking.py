@@ -5,7 +5,7 @@ side, all pinned at x=0 and sagging under gravity. Linear Q1/P1 elements lock
 (under-deflect) on a coarse mesh; the quadratic P2 tet and Q2 hexes bend much
 more freely. Quadratic bodies are rendered via the same linear sub-triangle
 tessellation of their curved surface that contact uses
-(`fem.read_surface_triangles`).
+(the triangles of `surface.mesh(world, body)`).
 
 Usage:
     python examples/bending_locking.py                # live polyscope
@@ -55,7 +55,7 @@ def build_world(size, res, backend="auto"):
         # Shift in +y only, so the x=0 pin still lands on the fixed face.
         mesh = trusty.transform_mesh(mesh, t=(0.0, k * spacing, 0.0))
         body = add_body(world, kind, order, mesh, material, 1000.0)
-        X = np.asarray(trusty.fem.read_positions(world, body))
+        X = np.asarray(trusty.fem.positions(world, body))
         trusty.constraints.add_pin(world, body, np.flatnonzero(np.abs(X[:, 0]) < 1e-6).tolist())
         bodies[family] = body
 
@@ -63,7 +63,7 @@ def build_world(size, res, backend="auto"):
 
 
 def tip_deflection(world, body):
-    verts = np.asarray(trusty.fem.read_positions(world, body))
+    verts = np.asarray(trusty.fem.positions(world, body))
     tip = verts[:, 0] > verts[:, 0].max() - 1e-3
     return float(-verts[tip, 2].max())  # downward deflection (+ = down)
 
@@ -86,7 +86,7 @@ def main():
         print(f"Cantilever {size} at corner res {tuple(args.res)}, {args.steps} steps")
         print(f"{'family':<20} {'nodes':>7} {'tip deflection (m)':>20}")
         for family, body in bodies.items():
-            n = np.asarray(trusty.fem.read_positions(world, body)).shape[0]
+            n = np.asarray(trusty.fem.positions(world, body)).shape[0]
             print(f"{family:<20} {n:>7} {tip_deflection(world, body):>20.5e}")
         return
 
@@ -97,8 +97,8 @@ def run_viewer(world, bodies, steps):
     ps = init_polyscope(headless=False)
     meshes = {}
     for family, body in bodies.items():
-        V = np.asarray(trusty.fem.read_positions(world, body)).copy()
-        F = np.asarray(trusty.fem.read_surface_triangles(world, body))
+        V = np.asarray(trusty.fem.positions(world, body)).copy()
+        _, F = trusty.surface.mesh(world, body)
         m = ps.register_surface_mesh(family, V, F)
         m.set_color(FAMILIES[family][2])
         meshes[family] = (m, body)
@@ -114,7 +114,7 @@ def run_viewer(world, bodies, steps):
             world.step()
             state["i"] += 1
             for _family, (m, body) in meshes.items():
-                m.update_vertex_positions(np.asarray(trusty.fem.read_positions(world, body)))
+                m.update_vertex_positions(np.asarray(trusty.fem.positions(world, body)))
         psim.Text(f"step {state['i']} / {steps}")
         report = world.last_report()
         psim.Text(f"last solve: iters={report.iterations}  "

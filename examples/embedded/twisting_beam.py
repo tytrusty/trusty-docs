@@ -85,7 +85,6 @@ def run(
     show_hexes: bool = True,
     quiet: bool = False,
 ) -> None:
-    trusty.check_capabilities("embedded")
     V, F = make_bar_trimesh(BAR_SIZE, BAR_RES,
                             origin=(0.0, -BAR_SIZE[1] / 2, -BAR_SIZE[2] / 2))
     Ly, Lz = BAR_SIZE[1], BAR_SIZE[2]
@@ -112,7 +111,7 @@ def run(
                          newton=trusty.NewtonConfig(max_iters=80, tolerance=1e-4))
     # NeohookeanBW: its log(J) energy is stiff, which the large rotation tests.
     mat = trusty.NeohookeanBW(youngs_modulus=E_modulus, poisson_ratio=nu)
-    body  = trusty.embedded.add_embedded_solid(
+    body  = trusty.fem.add_embedded_solid(
         world, V, F, voxel_size=voxel_size, material=mat, density=1000.0)
     if not quiet:
         print(f"[{backend}] voxel_size={voxel_size:.4f}  "
@@ -146,11 +145,10 @@ def run(
         ps_mesh.set_color((0.45, 0.6, 0.85))
 
         if show_hexes:
-            hex_mesh = trusty.fem.read_mesh(world, body)
             ps_hex = ps.register_volume_mesh(
                 "voxel hexes",
-                np.asarray(hex_mesh.vertices),
-                hexes=np.asarray(hex_mesh.elements))
+                np.asarray(trusty.fem.positions(world, body)),
+                hexes=np.asarray(trusty.fem.elements(world, body)))
             ps_hex.set_color((0.45, 0.6, 0.85))
             ps_hex.set_edge_width(1.0)
             ps_hex.set_transparency(0.55)
@@ -185,7 +183,7 @@ def run(
         # Observed twist on the right face: mean angle change in (y, z)
         # relative to the pivot, unwrapped against the previous observation
         # so it keeps accumulating past +-pi.
-        x_surf = np.asarray(trusty.embedded.read_embedded_surface(world, body))
+        x_surf = np.asarray(trusty.fem.surface_positions(world, body))
         state["x_surf"] = x_surf
         rest = V[right_verts][:, 1:3] - right_pivot[1:3]
         cur  = x_surf[right_verts][:, 1:3] - right_pivot[1:3]
@@ -214,7 +212,7 @@ def run(
         ps_mesh.update_vertex_positions(state["x_surf"])
         if ps_hex is not None:
             ps_hex.update_vertex_positions(
-                np.asarray(trusty.fem.read_mesh(world, body).vertices))
+                np.asarray(trusty.fem.positions(world, body)))
 
     every = max(1, n_steps // 60)
 
@@ -229,7 +227,7 @@ def run(
                     transparent_bg=False)
     elif ps is not None:
         state["x_surf"] = np.asarray(
-            trusty.embedded.read_embedded_surface(world, body))
+            trusty.fem.surface_positions(world, body))
         refresh()
 
         def cb():

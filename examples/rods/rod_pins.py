@@ -43,7 +43,6 @@ def add_straight_rod(world, y: float):
 
 
 def build_world(backend: str = "auto"):
-    trusty.check_capabilities("rods")
     world = trusty.World(backend=backend,
                          timestep=1.0,                  # large steps with no carried-over
                          time_stepping="quasi_static",  # velocity: each one heads for rest
@@ -72,7 +71,7 @@ def run_viewer(world, rods, steps: int):
     edges = np.array([[i, i + 1] for i in range(N - 1)])
     for k, (name, rod) in enumerate(rods.items()):
         net = ps.register_curve_network(
-            name, np.asarray(trusty.rods.read_positions(world, rod)), edges)
+            name, np.asarray(trusty.rods.positions(world, rod)), edges)
         net.set_radius(RADIUS, relative=False)
         net.set_color(COLORS[k])
         nets[name] = net
@@ -87,7 +86,7 @@ def run_viewer(world, rods, steps: int):
             state["i"] += 1
             for name, rod in rods.items():
                 nets[name].update_node_positions(
-                    np.asarray(trusty.rods.read_positions(world, rod)))
+                    np.asarray(trusty.rods.positions(world, rod)))
         psim.Text(f"step {state['i']} / {steps}")
 
     ps.set_user_callback(callback)
@@ -108,7 +107,7 @@ def main():
             world.step()
         print(f"after {args.steps} steps:")
         for name, rod in rods.items():
-            x = np.asarray(trusty.rods.read_positions(world, rod))
+            x = np.asarray(trusty.rods.positions(world, rod))
             print(f"  {name:<7} lowest point z = {x[:, 2].min():+.3f} m, "
                   f"far end at x = {x[-1, 0]:.3f} m")
         return

@@ -39,7 +39,6 @@ def make_box(center, half):
 
 
 def build_chain(n_links: int, stiffness: float, backend: str):
-    trusty.check_capabilities("affine")
     L = 1.0           # bar length (x)
     r = 0.12          # bar half-thickness
     z0 = float(n_links)   # start high so the chain can swing freely
@@ -76,7 +75,7 @@ def run_headless(world, bars, steps: int):
         world.step()
         if (i + 1) % 25 == 0:
             # Tip of the last link.
-            V = np.asarray(trusty.affine.surface(world, bars[-1])[0])
+            V = np.asarray(trusty.affine.surface_positions(world, bars[-1]))
             tip = V[np.argmax(V[:, 0])]
             r = world.last_report()
             print(f"  step {i + 1:4d}  tip=({tip[0]:+.3f},{tip[1]:+.3f},"
@@ -101,7 +100,8 @@ def run_polyscope(world, bars, steps: int):
     meshes = []
     rng = np.random.default_rng(1)
     for i, body in enumerate(bars):
-        V, F = trusty.affine.surface(world, body)
+        V = trusty.affine.surface_positions(world, body)
+        _, F = trusty.surface.mesh(world, body)
         m = ps.register_surface_mesh(f"link_{i}", np.asarray(V), np.asarray(F))
         m.set_color(tuple(rng.uniform(0.3, 0.9, size=3)))
         meshes.append((body, m))
@@ -114,7 +114,7 @@ def run_polyscope(world, bars, steps: int):
             state["i"] += 1
             for body, m in meshes:
                 m.update_vertex_positions(
-                    np.asarray(trusty.affine.surface(world, body)[0]))
+                    np.asarray(trusty.affine.surface_positions(world, body)))
 
     def callback():
         _, state["playing"] = psim.Checkbox("play", state["playing"])

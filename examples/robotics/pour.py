@@ -73,7 +73,6 @@ def main():
     args = p.parse_args()
     spacing = args.spacing
 
-    trusty.check_capabilities("affine", "contact", "mpm")
     world = trusty.World(backend=args.backend, timestep=args.dt,
                          newton=trusty.NewtonConfig(max_iters=50))
     contact = fr.grasp_contact_config()
@@ -100,10 +99,9 @@ def main():
     g = np.arange(-r_in, r_in + 1e-9, spacing)
     zs = np.arange(CUP_FLOOR + 0.5 * spacing + 3e-4, CUP_FLOOR + FILL_H, spacing)
     water0 = np.array([(x, y, z) for x in g for y in g for z in zs if x * x + y * y <= r_in * r_in]) + source0
-    fluid = trusty.mpm.MpmMaterial(model=trusty.MaterialModel.QuadraticVolume, mu=0.0,
-                                   lam=WATER_BULK, density=WATER_DENSITY)
-    trusty.mpm.add_mpm_particles(world, water0, spacing**3, fluid, cell_size=2.0 * spacing,
-                                 cdpi_domain_scale=0.5)
+    water = trusty.QuadraticVolume(bulk_modulus=WATER_BULK)
+    trusty.mpm.add_mpm_particles(world, water0, spacing**3, water, density=WATER_DENSITY,
+                                 cell_size=2.0 * spacing, cdpi_domain_scale=0.5)
     cup_mass = CUP_DENSITY * signed_volume(Vc, Fc)
     water_mass = WATER_DENSITY * spacing**3 * len(water0)
     grip_width, grip_force = fr.grasp_command_width(2 * CUP_R, cup_mass + water_mass, CUP_MU,
@@ -151,10 +149,11 @@ def main():
         slip["deg"] = max(slip["deg"], math.degrees(np.linalg.norm(Rotation.from_matrix(d[:3, :3]).as_rotvec())))
 
     def particles():
-        return np.asarray(trusty.mpm.read_particles(world))
+        return np.asarray(trusty.mpm.particles(world))
 
     def meshes():
-        V, F = trusty.affine.surface(world, cup)
+        V = trusty.affine.surface_positions(world, cup)
+        _, F = trusty.surface.mesh(world, cup)
         if water["cloud"] is not None:       # the viewer registers the cloud in setup_scene
             water["cloud"].update_point_positions(particles())
         return fr.meshes(world, franka) + [("cup", np.asarray(V), np.asarray(F), (0.85, 0.85, 0.9))]

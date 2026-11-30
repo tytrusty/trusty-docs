@@ -34,7 +34,6 @@ COLORS = [(0.94, 0.33, 0.31), (0.98, 0.70, 0.30), (0.35, 0.75, 0.70),
 
 
 def build_world(backend: str = "auto"):
-    trusty.check_capabilities("rods")
     world = trusty.World(backend=backend,
                          timestep=1.0,                  # large steps with no carried-over
                          time_stepping="quasi_static",  # velocity: each one heads for rest
@@ -57,7 +56,7 @@ def build_world(backend: str = "auto"):
 
 
 def tip_sag(world, rod) -> float:
-    return -float(np.asarray(trusty.rods.read_positions(world, rod))[-1, 2])
+    return -float(np.asarray(trusty.rods.positions(world, rod))[-1, 2])
 
 
 def beam_theory_sag(E: float) -> float:
@@ -69,7 +68,7 @@ def run_viewer(world, rods, steps: int):
     ps = init_polyscope(headless=False)
     nets = {}
     for k, (E, rod) in enumerate(rods.items()):
-        X = np.asarray(trusty.rods.read_positions(world, rod))
+        X = np.asarray(trusty.rods.positions(world, rod))
         net = ps.register_curve_network(f"E = {E:.0e} Pa", X,
                                         np.array([[i, i + 1] for i in range(N - 1)]))
         net.set_radius(RADIUS, relative=False)
@@ -86,7 +85,7 @@ def run_viewer(world, rods, steps: int):
             state["i"] += 1
             for E, rod in rods.items():
                 nets[E].update_node_positions(
-                    np.asarray(trusty.rods.read_positions(world, rod)))
+                    np.asarray(trusty.rods.positions(world, rod)))
         psim.Text(f"step {state['i']} / {steps}")
         for E, rod in rods.items():
             psim.Text(f"E = {E:.0e} Pa   sag {tip_sag(world, rod):.3f} m")

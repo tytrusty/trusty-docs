@@ -41,7 +41,6 @@ OPENING = 0.03             # m, between the two fingers' bases
 
 
 def build_world(backend: str = "auto"):
-    trusty.check_capabilities("affine", "contact")
     world = trusty.World(backend=backend, timestep=DT, newton=trusty.NewtonConfig(max_iters=50))
     franka = build_franka(world, fingers=False)
 
@@ -79,8 +78,11 @@ def drive(world, franka, cavities, t: float, p_max: float):
 
 def finger_gap(world, fingers):
     """Closest distance (m) between the two fingers' surfaces, sampled at their vertices."""
-    a, b = (np.asarray(trusty.fem.read_positions(world, f))[
-        np.unique(np.asarray(trusty.fem.read_surface_triangles(world, f)))] for f in fingers)
+    surface_points = []
+    for f in fingers:
+        _, F = trusty.surface.mesh(world, f)
+        surface_points.append(np.asarray(trusty.fem.positions(world, f))[np.unique(F)])
+    a, b = surface_points
     return float(np.sqrt(((a[:, None, :] - b[None, :, :]) ** 2).sum(-1).min()))
 
 
@@ -99,9 +101,8 @@ def run_polyscope(world, franka, fingers, cavities, steps, p_max):
     arm = register_meshes(ps, world, franka)
     soft = []
     for i, body in enumerate(fingers):
-        mesh = trusty.fem.read_mesh(world, body)
-        m = ps.register_volume_mesh(f"finger_{i}", np.asarray(mesh.vertices).copy(),
-                                    hexes=np.asarray(mesh.elements), color=(0.95, 0.55, 0.25))
+        m = ps.register_volume_mesh(f"finger_{i}", np.asarray(trusty.fem.positions(world, body)).copy(),
+                                    hexes=np.asarray(trusty.fem.elements(world, body)), color=(0.95, 0.55, 0.25))
         m.set_edge_width(0.5)
         soft.append(m)
     ps.look_at((0.95, -0.2, 0.6), (0.3, 0.0, 0.45))
@@ -117,7 +118,7 @@ def run_polyscope(world, franka, fingers, cavities, steps, p_max):
             state["i"] += 1
             update_meshes(world, franka, arm)
             for m, body in zip(soft, fingers):
-                m.update_vertex_positions(np.asarray(trusty.fem.read_positions(world, body)))
+                m.update_vertex_positions(np.asarray(trusty.fem.positions(world, body)))
         psim.Text(f"t = {state['i'] * DT:.2f} s")
 
     ps.set_user_callback(callback)

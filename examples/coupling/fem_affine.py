@@ -37,7 +37,6 @@ def make_box(center, half):
 
 
 def build_world(backend: str):
-    trusty.check_capabilities("affine", "contact")
     floor_z = 0.0
     slab_h  = 0.15
     slab_z0 = floor_z + 0.005          # small gap: the slab starts out of contact
@@ -67,11 +66,11 @@ def build_world(backend: str):
 
 
 def cube_min_z(world, cube) -> float:
-    return float(trusty.affine.surface(world, cube)[0][:, 2].min())
+    return float(trusty.affine.surface_positions(world, cube)[:, 2].min())
 
 
 def run_headless(world, slab, cube, steps: int):
-    slab_top = float(np.asarray(trusty.fem.read_mesh(world, slab).vertices)[:, 2].max())
+    slab_top = float(np.asarray(trusty.fem.positions(world, slab))[:, 2].max())
     print(f"fem x affine contact: {steps} steps")
     for i in range(steps):
         world.step()
@@ -93,10 +92,10 @@ def run_polyscope(world, slab, cube, steps: int):
         return
     ps.init()
     ps.set_up_dir("z_up")
-    slab_mesh = trusty.fem.read_mesh(world, slab)
-    vm = ps.register_volume_mesh("slab", np.asarray(slab_mesh.vertices).copy(),
-                                 hexes=np.asarray(slab_mesh.elements))
-    Vc, Fc = trusty.affine.surface(world, cube)
+    vm = ps.register_volume_mesh("slab", np.asarray(trusty.fem.positions(world, slab)).copy(),
+                                 hexes=np.asarray(trusty.fem.elements(world, slab)))
+    Vc = trusty.affine.surface_positions(world, cube)
+    _, Fc = trusty.surface.mesh(world, cube)
     cm = ps.register_surface_mesh("cube", np.asarray(Vc), np.asarray(Fc))
     state = {"i": 0, "playing": True}
 
@@ -107,9 +106,9 @@ def run_polyscope(world, slab, cube, steps: int):
             world.step()
             state["i"] += 1
             vm.update_vertex_positions(
-                np.asarray(trusty.fem.read_mesh(world, slab).vertices))
+                np.asarray(trusty.fem.positions(world, slab)))
             cm.update_vertex_positions(
-                np.asarray(trusty.affine.surface(world, cube)[0]))
+                np.asarray(trusty.affine.surface_positions(world, cube)))
         psim.Text(f"step {state['i']} / {steps}")
 
     ps.set_user_callback(cb)

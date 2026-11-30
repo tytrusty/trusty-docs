@@ -57,7 +57,6 @@ def build_world(
     youngs: float = 2e6,
     rescale_to: float | None = None,
 ):
-    trusty.check_capabilities("embedded")
 
     if mesh_path is not None:
         V, F = load_mesh(mesh_path)
@@ -86,11 +85,11 @@ def build_world(
                             timestep=1.0 / 60.0,
                             newton=trusty.NewtonConfig(max_iters=60, tolerance=1e-4),
                             time_stepping="bdf2")
-    body     = trusty.embedded.add_embedded_solid(
+    body     = trusty.fem.add_embedded_solid(
         world, V, F, voxel_size=coarse, material=material, density=1000.0,
         sizing_field=sizing, max_level=max_level)
 
-    n_nodes = np.asarray(trusty.fem.read_mesh(world, body).vertices).shape[0]
+    n_nodes = np.asarray(trusty.fem.positions(world, body)).shape[0]
     print(f"[voxelize] coarse={coarse:.4f}  finest={fine:.4f} "
           f"(max_level={max_level})  {n_nodes} hex nodes")
 

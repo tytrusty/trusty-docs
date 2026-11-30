@@ -157,7 +157,6 @@ def main():
                    help="servo whose sensitivity colours the points (default: cycle)")
     p.add_argument("--no-viewer", action="store_true")
     args = p.parse_args()
-    trusty.check_capabilities("affine")
 
     if args.no_viewer:
         run_headless(args.steps, args.backend, args.input)

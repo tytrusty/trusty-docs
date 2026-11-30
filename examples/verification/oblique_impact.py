@@ -36,7 +36,6 @@ import trusty
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from utils import init_polyscope, print_table  # noqa: E402
 
-trusty.check_capabilities("contact")
 
 MU = 0.5
 V_TANGENT, V_NORMAL = 1.0, 1.0
@@ -70,7 +69,7 @@ def build_world(lagged_iterations: int, backend: str = "auto", y: float = 0.0,
 
 
 def center(world, block):
-    return np.asarray(trusty.fem.read_positions(world, block)).mean(axis=0)
+    return np.asarray(trusty.fem.positions(world, block)).mean(axis=0)
 
 
 def compute(lagged_iterations: int, backend: str = "auto", steps: int = STEPS,
@@ -95,9 +94,10 @@ def run_polyscope(caps, backend: str, steps: int, time_stepping: str):
     runs = []
     for k, cap in enumerate(caps):
         world, block = build_world(cap, backend, y=LANE * k, time_stepping=time_stepping)
+        _, block_F = trusty.surface.mesh(world, block)
         mesh = ps.register_surface_mesh(
-            f"{cap} lagged iterations", np.asarray(trusty.fem.read_positions(world, block)),
-            np.asarray(trusty.fem.read_surface_triangles(world, block)),
+            f"{cap} lagged iterations", np.asarray(trusty.fem.positions(world, block)),
+            block_F,
             color=COLORS[k % len(COLORS)])
         runs.append((world, block, mesh))
     state = {"i": 0, "playing": False}   # opens paused
@@ -109,7 +109,7 @@ def run_polyscope(caps, backend: str, steps: int, time_stepping: str):
         if (psim.Button("step") or state["playing"]) and state["i"] < steps:
             for world, block, mesh in runs:
                 world.step()
-                mesh.update_vertex_positions(np.asarray(trusty.fem.read_positions(world, block)))
+                mesh.update_vertex_positions(np.asarray(trusty.fem.positions(world, block)))
             state["i"] += 1
         psim.Text(f"step {state['i']} / {steps}")
 

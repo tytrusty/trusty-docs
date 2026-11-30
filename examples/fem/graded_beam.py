@@ -53,12 +53,12 @@ def build_world(backend: str = "auto"):
 
 
 def tip_sag(world, beam) -> float:
-    return float(-np.asarray(trusty.fem.read_positions(world, beam))[:, 2].min())
+    return float(-np.asarray(trusty.fem.positions(world, beam))[:, 2].min())
 
 
 def run_viewer(world, beam, mesh, steps: int):
     ps = init_polyscope(headless=False)
-    m = ps.register_volume_mesh("beam", trusty.fem.read_positions(world, beam),
+    m = ps.register_volume_mesh("beam", trusty.fem.positions(world, beam),
                                 hexes=np.asarray(mesh.elements))
     m.set_edge_width(1.0)
     m.add_scalar_quantity("log10 Young's modulus", np.log10(element_youngs(mesh)),
@@ -74,7 +74,7 @@ def run_viewer(world, beam, mesh, steps: int):
         if (psim.Button("step") or state["playing"]) and state["i"] < steps:
             world.step()
             state["i"] += 1
-            m.update_vertex_positions(trusty.fem.read_positions(world, beam))
+            m.update_vertex_positions(trusty.fem.positions(world, beam))
         psim.Text(f"step {state['i']} / {steps}   tip sag {tip_sag(world, beam):.3f} m")
 
     ps.set_user_callback(callback)

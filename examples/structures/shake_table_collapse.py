@@ -363,7 +363,7 @@ def build_scene(backend: str, mesh: str, scale: float, t1: float) -> Scene:
     for p in parts:
         p.body = trusty.fem.add_hex_solid(world, trusty.make_hex_mesh(p.X, p.H), p.material, p.density,
                                           order=trusty.fem.ElementOrder.QuadraticSerendipity)
-        p.X = np.asarray(trusty.fem.read_positions(world, p.body))      # with the mid-edge nodes
+        p.X = np.asarray(trusty.fem.positions(world, p.body))      # with the mid-edge nodes
     weld(world, parts)
     # The table follows the ground through stiff springs on its underside.
     table = next(p for p in parts if p.kind == "table")
@@ -384,14 +384,16 @@ def advance(s: Scene, step: int) -> None:
 
 
 def positions(s: Scene, p: Part) -> np.ndarray:
-    return np.asarray(trusty.fem.read_positions(s.world, p.body))
+    return np.asarray(trusty.fem.positions(s.world, p.body))
 
 
 def run_viewer(s: Scene) -> None:
     ps = init_polyscope(headless=False)
     steel_parts = [p for p in s.parts if p.kind not in ("slab", "table")]
-    meshes = {p.name: ps.register_surface_mesh(p.name, p.X, np.asarray(trusty.fem.read_surface_triangles(s.world, p.body)))
-              for p in s.parts}
+    meshes = {}
+    for p in s.parts:
+        _, F = trusty.surface.mesh(s.world, p.body)
+        meshes[p.name] = ps.register_surface_mesh(p.name, p.X, F)
     state = {"i": 0, "playing": False}
     steps = len(s.displacement) - 1
 
@@ -406,7 +408,7 @@ def run_viewer(s: Scene) -> None:
                 meshes[p.name].update_vertex_positions(positions(s, p))
             for p in steel_parts:
                 meshes[p.name].add_scalar_quantity(
-                    "von Mises (Pa)", np.asarray(trusty.fem.read_von_mises(s.world, p.body)),
+                    "von Mises (Pa)", np.asarray(trusty.fem.von_mises(s.world, p.body)),
                     cmap="turbo", vminmax=(0.0, 450e6), enabled=True)
         psim.Text(f"step {state['i']} / {steps}   record time {state['i'] * DT - REST:.2f} s")
 
@@ -430,7 +432,7 @@ def run_headless(s: Scene) -> None:
         floors = np.array([(positions(s, p) - p.X).mean(0) - s.displacement[i + 1] for p in slabs])
         rel = np.vstack([np.zeros(3), floors])
         drift = (rel[1:, :2] - rel[:-1, :2]) / heights[:, None]
-        eps = max(np.asarray(trusty.fem.read_plastic_strain(s.world, p.body)).max() for p in plastic)
+        eps = max(np.asarray(trusty.fem.plastic_strain(s.world, p.body)).max() for p in plastic)
         print(f"{i + 1:5d} t={(i + 1) * DT - REST:6.2f}s 1st drift=({drift[0, 0]:+.4f},{drift[0, 1]:+.4f}) "
               f"max story drift={np.abs(drift).max():.4f} roof dz={floors[-1, 2] * 1e3:+6.1f}mm eps={eps:.3f} "
               f"it={r.iterations:2d} conv={int(r.converged)} {wall:5.2f}s", flush=True)

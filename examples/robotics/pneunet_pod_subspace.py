@@ -56,12 +56,12 @@ def pod_modes(mesh, backend: str, p_max: float, snapshots: int, modes: int) -> n
     """Leading `modes` displacement modes (3N, modes) of the full finger inflated to `p_max`."""
     world = make_world(backend)
     body, cavity = full_finger(world, mesh)
-    rest = np.asarray(trusty.fem.read_positions(world, body)).copy()
+    rest = np.asarray(trusty.fem.positions(world, body)).copy()
     u = []
     for i in range(snapshots):
         loads.set_cavity_pressure(world, cavity, p_max * (i + 1) / snapshots)
         world.step()
-        u.append((np.asarray(trusty.fem.read_positions(world, body)) - rest).reshape(-1))
+        u.append((np.asarray(trusty.fem.positions(world, body)) - rest).reshape(-1))
     U, s, _ = np.linalg.svd(np.array(u).T, full_matrices=False)
     print("relative singular values:", " ".join(f"{v / s[0]:.1e}" for v in s[:modes + 2]))
     return np.asfortranarray(U[:, :modes])
@@ -108,7 +108,7 @@ class Comparison:
         self.i += 1
 
     def full_positions(self):
-        return np.asarray(trusty.fem.read_positions(self.full_world, self.full))
+        return np.asarray(trusty.fem.positions(self.full_world, self.full))
 
     def reduced_positions(self):
         return np.asarray(subspace.deformed_positions(self.world, self.reduced))
@@ -184,7 +184,6 @@ def main():
     parser.add_argument("--no-viewer", action="store_true", help="run headless, print progress")
     args = parser.parse_args()
 
-    trusty.check_capabilities("subspace")
     sim = Comparison(args)
     if args.no_viewer:
         run_headless(sim)

@@ -59,7 +59,6 @@ def make_box(center, half):
 
 
 def build_world(backend: str = "auto"):
-    trusty.check_capabilities("rods", "affine")
     world = trusty.World(backend=backend,
                          timestep=0.1,
                          time_stepping="quasi_static",  # settle to each pose, no swinging
@@ -115,7 +114,7 @@ def build_world(backend: str = "auto"):
 
 def forearm_angle(world, fore) -> float:
     """Forearm angle above the horizontal at the elbow, in degrees."""
-    c = np.asarray(trusty.affine.surface(world, fore)[0]).mean(axis=0)
+    c = np.asarray(trusty.affine.surface_positions(world, fore)).mean(axis=0)
     return float(np.degrees(np.arctan2(c[2] - (SHOULDER_Z - UPPER_LEN), c[0])))
 
 
@@ -138,13 +137,15 @@ def run_headless(world, upper, fore, rod, muscle, steps: int):
 
 
 def _register(ps, world, rod, upper, fore):
-    up_V, up_F = trusty.affine.surface(world, upper)
-    fo_V, fo_F = trusty.affine.surface(world, fore)
+    up_V = trusty.affine.surface_positions(world, upper)
+    _, up_F = trusty.surface.mesh(world, upper)
+    fo_V = trusty.affine.surface_positions(world, fore)
+    _, fo_F = trusty.surface.mesh(world, fore)
     ps_up = ps.register_surface_mesh("upper_arm", np.asarray(up_V),
                                      np.asarray(up_F), color=(0.6, 0.6, 0.65))
     ps_fo = ps.register_surface_mesh("forearm", np.asarray(fo_V),
                                      np.asarray(fo_F), color=(0.6, 0.6, 0.65))
-    X = np.asarray(trusty.rods.read_positions(world, rod))
+    X = np.asarray(trusty.rods.positions(world, rod))
     edges = np.array([[i, i + 1] for i in range(len(X) - 1)], dtype=np.int64)
     net = ps.register_curve_network("muscle", X, edges, color=(0.85, 0.2, 0.2))
     net.set_radius(0.012, relative=False)
@@ -161,11 +162,11 @@ def run_polyscope(world, upper, fore, rod, muscle):
         world.step()
         state["i"] += 1
         ps_up.update_vertex_positions(
-            np.asarray(trusty.affine.surface(world, upper)[0]))
+            np.asarray(trusty.affine.surface_positions(world, upper)))
         ps_fo.update_vertex_positions(
-            np.asarray(trusty.affine.surface(world, fore)[0]))
+            np.asarray(trusty.affine.surface_positions(world, fore)))
         net.update_node_positions(
-            np.asarray(trusty.rods.read_positions(world, rod)))
+            np.asarray(trusty.rods.positions(world, rod)))
 
     def callback():
         import polyscope.imgui as psim

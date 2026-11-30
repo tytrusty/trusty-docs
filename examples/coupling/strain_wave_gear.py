@@ -448,7 +448,7 @@ def motor_target(args, step):
 
 def centre(s: Scene, body):
     """Current centre of a box-shaped body: the mean of its eight corners (m)."""
-    return np.asarray(trusty.affine.surface(s.world, body)[0]).mean(axis=0)
+    return np.asarray(trusty.affine.surface_positions(s.world, body)).mean(axis=0)
 
 
 def arm_angle(s: Scene):
@@ -488,13 +488,21 @@ def run_viewer(s: Scene, mesh, args, gear: Gear):
     quads = boundary_quads(np.asarray(mesh.elements))
     ps_cup = ps.register_surface_mesh("flexspline", trusty.subspace.deformed_positions(world, s.cup),
                                       quads, color=(0.72, 0.74, 0.78), edge_width=0.3)
-    ps.register_surface_mesh("circular spline", *trusty.affine.surface(world, s.ring),
+    _, ring_F = trusty.surface.mesh(world, s.ring)
+    ps.register_surface_mesh("circular spline", trusty.affine.surface_positions(world, s.ring),
+                             ring_F,
                              color=(0.85, 0.62, 0.30))
-    ps_cam = ps.register_surface_mesh("wave generator", *trusty.affine.surface(world, s.cam),
+    _, cam_F = trusty.surface.mesh(world, s.cam)
+    ps_cam = ps.register_surface_mesh("wave generator", trusty.affine.surface_positions(world, s.cam),
+                                      cam_F,
                                       color=(0.25, 0.45, 0.75))
-    ps_rod = ps.register_surface_mesh("rod", *trusty.affine.surface(world, s.rod),
+    _, rod_F = trusty.surface.mesh(world, s.rod)
+    ps_rod = ps.register_surface_mesh("rod", trusty.affine.surface_positions(world, s.rod),
+                                      rod_F,
                                       color=(0.62, 0.64, 0.67))
-    ps_weight = ps.register_surface_mesh("weight", *trusty.affine.surface(world, s.weight),
+    _, weight_F = trusty.surface.mesh(world, s.weight)
+    ps_weight = ps.register_surface_mesh("weight", trusty.affine.surface_positions(world, s.weight),
+                                         weight_F,
                                          color=(0.30, 0.31, 0.34))
     # The bench the gear is clamped to (drawn only).
     edge, below = 0.03, -0.03
@@ -517,7 +525,7 @@ def run_viewer(s: Scene, mesh, args, gear: Gear):
             step_world(s, args, gear, state["i"])
             ps_cup.update_vertex_positions(trusty.subspace.deformed_positions(world, s.cup))
             for mesh_, body in ((ps_cam, s.cam), (ps_rod, s.rod), (ps_weight, s.weight)):
-                mesh_.update_vertex_positions(trusty.affine.surface(world, body)[0])
+                mesh_.update_vertex_positions(trusty.affine.surface_positions(world, body))
         psim.Text(f"step {state['i']} / {args.steps}   "
                   f"cam {np.degrees(trusty.actuators.joint_position(world, s.turn)):.1f} deg   "
                   f"rod {np.degrees(arm_angle(s)):.2f} deg")
@@ -527,7 +535,6 @@ def run_viewer(s: Scene, mesh, args, gear: Gear):
 
 
 def main():
-    trusty.check_capabilities("subspace", "contact", "affine")
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("--modes", type=int, default=48,
                    help="vibration modes the cup carries besides its frame; too few and the cam's "

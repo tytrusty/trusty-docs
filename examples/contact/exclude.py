@@ -37,7 +37,6 @@ def offset_hex_mesh(size, res, lo):
 
 
 def build_world(backend: str = "auto"):
-    trusty.check_capabilities("contact")
     world = trusty.World(backend=backend, timestep=0.01,
                          newton=trusty.NewtonConfig(max_iters=50))
     trusty.contact.enable(world)
@@ -63,7 +62,7 @@ def build_world(backend: str = "auto"):
 
 
 def lowest(world, body):
-    return float(np.asarray(trusty.fem.read_positions(world, body))[:, 2].min())
+    return float(np.asarray(trusty.fem.positions(world, body))[:, 2].min())
 
 
 def run_headless(world, cubes, steps: int):
@@ -81,10 +80,10 @@ def run_polyscope(world, shelf, cubes, steps: int):
     ps.register_surface_mesh("floor", floor, np.array([[0, 1, 2], [0, 2, 3]]),
                              color=(0.6, 0.6, 0.6))
     bodies = {"shelf": shelf, **cubes}
-    meshes = {n: ps.register_surface_mesh(
-                  n, np.asarray(trusty.fem.read_positions(world, b)),
-                  np.asarray(trusty.fem.read_surface_triangles(world, b)))
-              for n, b in bodies.items()}
+    meshes = {}
+    for n, b in bodies.items():
+        _, tris = trusty.surface.mesh(world, b)
+        meshes[n] = ps.register_surface_mesh(n, np.asarray(trusty.fem.positions(world, b)), tris)
     state = {"i": 0, "playing": False}   # opens paused
 
     def callback():
@@ -96,7 +95,7 @@ def run_polyscope(world, shelf, cubes, steps: int):
             state["i"] += 1
             for n, b in bodies.items():
                 meshes[n].update_vertex_positions(
-                    np.asarray(trusty.fem.read_positions(world, b)))
+                    np.asarray(trusty.fem.positions(world, b)))
         psim.Text(f"step {state['i']} / {steps}")
 
     ps.set_user_callback(callback)

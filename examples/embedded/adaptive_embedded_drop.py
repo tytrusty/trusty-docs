@@ -91,7 +91,6 @@ def build_world(
     rescale_to: float | None = None,
     drop_height: float = DROP_HEIGHT,
 ):
-    trusty.check_capabilities("contact", "embedded")
 
     if mesh_path is not None:
         V, F = load_mesh(mesh_path)
@@ -120,11 +119,11 @@ def build_world(
                             newton=trusty.NewtonConfig(max_iters=60),
                             time_stepping="bdf2")
     trusty.contact.enable(world)
-    body     = trusty.embedded.add_embedded_solid(
+    body     = trusty.fem.add_embedded_solid(
         world, V, F, voxel_size=coarse, material=material, density=1000.0,
         sizing_field=sizing, max_level=max_level)
 
-    n_nodes = np.asarray(trusty.fem.read_mesh(world, body).vertices).shape[0]
+    n_nodes = np.asarray(trusty.fem.positions(world, body)).shape[0]
     print(f"[voxelize] coarse={coarse:.4f}  finest={fine:.4f}  "
           f"(max_level={max_level}, grade={grade})  {n_nodes} hex nodes")
     _report_grading(sizing, z_bottom, z_top, coarse, max_level)

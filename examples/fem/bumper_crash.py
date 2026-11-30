@@ -29,7 +29,6 @@ import trusty
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from utils import init_polyscope   # noqa: E402
 
-trusty.check_capabilities("fem", "affine", "contact", "constraints")
 
 E, NU   = 200.0e9, 0.30            # steel
 DENSITY = 7850.0                   # kg/m^3
@@ -243,14 +242,14 @@ def build_scene(backend: str, speed: float, mass: float) -> Scene:
     # Each box is welded to the beam along its front end and to the car along its rear end.
     rings = []
     for box in boxes:
-        rest = np.asarray(trusty.fem.read_positions(world, box))
+        rest = np.asarray(trusty.fem.positions(world, box))
         front = np.flatnonzero(np.abs(rest[:, 0] - beam_x(rest[:, 1])) < 1e-8)
         rear = np.flatnonzero(np.abs(rest[:, 0] - rail_front) < 1e-8)
         trusty.constraints.add_pin(world, box, front.tolist(), to=beam)
         trusty.constraints.add_pin(world, box, rear.tolist(), to=car)
         trusty.fem.set_velocity(world, box, np.tile(v, (len(rest), 1)))
         rings.append((front, rear))
-    n_beam = len(np.asarray(trusty.fem.read_positions(world, beam)))
+    n_beam = len(np.asarray(trusty.fem.positions(world, beam)))
     trusty.fem.set_velocity(world, beam, np.tile(v, (n_beam, 1)))
     trusty.affine.set_velocity(world, car, v)
 
@@ -262,7 +261,7 @@ def build_scene(backend: str, speed: float, mass: float) -> Scene:
 
 def car_motion(s: Scene) -> np.ndarray:
     """The car's current affine map (4, 3): a rest point p goes to [p, 1] @ X."""
-    V = np.asarray(trusty.affine.surface(s.world, s.car)[0])
+    V = np.asarray(trusty.affine.surface_positions(s.world, s.car))
     return np.linalg.lstsq(np.c_[s.car_rest, np.ones(len(V))], V, rcond=None)[0]
 
 
@@ -289,10 +288,12 @@ class Run(NamedTuple):
 
 
 def record(s: Scene, run: Run) -> None:
-    pos = [np.asarray(trusty.fem.read_positions(s.world, b)) for b in (s.beam, *s.boxes)]
+    pos = [np.asarray(trusty.fem.positions(s.world, b)) for b in (s.beam, *s.boxes)]
     boxes = pos[1:]
-    beam_V, beam_F = pos[0], np.asarray(trusty.fem.read_surface_triangles(s.world, s.beam))
-    car_V, car_F = (np.asarray(a) for a in trusty.affine.surface(s.world, s.car))
+    beam_V = pos[0]
+    _, beam_F = trusty.surface.mesh(s.world, s.beam)
+    car_V = np.asarray(trusty.affine.surface_positions(s.world, s.car))
+    _, car_F = trusty.surface.mesh(s.world, s.car)
     run.car.append(car_motion(s))
     run.ring_x.append([[P[ring, 0].mean() for ring in rings] for P, rings in zip(boxes, s.rings)])
     run.into_beam.append(max(penetration(P, beam_V, beam_F, np.array([-1.0, 0.0, 0.0])) for P in boxes))
@@ -392,10 +393,13 @@ def run_viewer(s: Scene, steps: int) -> None:
     ps = init_polyscope(headless=False)
     run = new_run(s)
     bodies = {"beam": s.beam, "box 0": s.boxes[0], "box 1": s.boxes[1]}
-    meshes = {name: ps.register_surface_mesh(
-        name, np.asarray(trusty.fem.read_positions(s.world, b)),
-        np.asarray(trusty.fem.read_surface_triangles(s.world, b))) for name, b in bodies.items()}
-    car_V, car_F = trusty.affine.surface(s.world, s.car)
+    meshes = {}
+    for name, b in bodies.items():
+        _, F = trusty.surface.mesh(s.world, b)
+        meshes[name] = ps.register_surface_mesh(
+            name, np.asarray(trusty.fem.positions(s.world, b)), F)
+    car_V = trusty.affine.surface_positions(s.world, s.car)
+    _, car_F = trusty.surface.mesh(s.world, s.car)
     car = ps.register_surface_mesh("car", np.asarray(car_V), np.asarray(car_F), color=(0.25, 0.45, 0.75))
     ps.register_surface_mesh("barrier", *s.wall, color=(0.45, 0.47, 0.50))
     state = {"i": 0, "playing": False}
@@ -408,11 +412,11 @@ def run_viewer(s: Scene, steps: int) -> None:
             advance(s, run)
             state["i"] += 1
             for name, b in bodies.items():
-                meshes[name].update_vertex_positions(np.asarray(trusty.fem.read_positions(s.world, b)))
+                meshes[name].update_vertex_positions(np.asarray(trusty.fem.positions(s.world, b)))
                 meshes[name].add_scalar_quantity(
-                    "plastic strain", np.asarray(trusty.fem.read_plastic_strain(s.world, b)),
+                    "plastic strain", np.asarray(trusty.fem.plastic_strain(s.world, b)),
                     cmap="viridis", vminmax=(0.0, 0.3), enabled=True)
-            car.update_vertex_positions(np.asarray(trusty.affine.surface(s.world, s.car)[0]))
+            car.update_vertex_positions(np.asarray(trusty.affine.surface_positions(s.world, s.car)))
         psim.Text(f"step {state['i']} / {steps}")
 
     ps.set_user_callback(callback)

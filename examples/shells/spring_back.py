@@ -60,7 +60,6 @@ def rolled(V: np.ndarray, length: float) -> np.ndarray:
 
 
 def build_world(backend: str = "auto"):
-    trusty.check_capabilities("shells")
     world = trusty.World(backend=backend, timestep=1.0 / 60.0,
                          gravity=(0.0, 0.0, 0.0))
 
@@ -79,14 +78,14 @@ def build_world(backend: str = "auto"):
 
 def height(world, body) -> float:
     """How far the plate is from flat: its extent along z."""
-    z = trusty.shells.read_positions(world, body)[:, 2]
+    z = trusty.shells.positions(world, body)[:, 2]
     return float(z.max() - z.min())
 
 
 def run_viewer(world, body, steps: int):
     ps = init_polyscope(headless=False)
-    m = ps.register_surface_mesh("plate", trusty.shells.read_positions(world, body),
-                                 trusty.shells.read_triangles(world, body))
+    _, F = trusty.surface.mesh(world, body)
+    m = ps.register_surface_mesh("plate", trusty.shells.positions(world, body), F)
     m.set_edge_width(1.0)
     ps.reset_camera_to_home_view()
     state = {"i": 0, "playing": False}
@@ -98,7 +97,7 @@ def run_viewer(world, body, steps: int):
         if (psim.Button("step") or state["playing"]) and state["i"] < steps:
             world.step()
             state["i"] += 1
-            m.update_vertex_positions(trusty.shells.read_positions(world, body))
+            m.update_vertex_positions(trusty.shells.positions(world, body))
         psim.Text(f"step {state['i']} / {steps}   height {height(world, body):.3f} m")
 
     ps.set_user_callback(callback)

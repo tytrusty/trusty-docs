@@ -48,7 +48,7 @@ def build_world(backend: str, mu1_pair):
         body = trusty.fem.add_hex_solid(world, mesh, material, density=1000.0)
         X = np.asarray(mesh.vertices)
         trusty.constraints.add_pin(world, body, np.flatnonzero(np.abs(X[:, 0]) < 1e-6).tolist())
-        triangles = np.asarray(trusty.fem.read_surface_triangles(world, body))
+        _, triangles = trusty.surface.mesh(world, body)
         right = np.flatnonzero(X[triangles][:, :, 0].min(axis=1) > BAR_SIZE[0] - 1e-9).tolist()
         right_rest = X[np.unique(triangles[right])].copy()
         pin = trusty.constraints.add_pin(
@@ -73,21 +73,20 @@ def axial_reaction(world, pin) -> float:
 def _register_visuals(ps, world, bars):
     ps_meshes = []
     for i, (label, body, _) in enumerate(bars):
-        m = trusty.fem.read_mesh(world, body)
-        verts = np.asarray(m.vertices).copy()
+        verts = np.asarray(trusty.fem.positions(world, body)).copy()
         verts[:, 1] += i * GAP
-        pm = ps.register_volume_mesh(label, verts, hexes=np.asarray(m.elements))
+        pm = ps.register_volume_mesh(label, verts, hexes=np.asarray(trusty.fem.elements(world, body)))
         pm.set_edge_width(1.0)
         ps_meshes.append(pm)
     return ps_meshes
 
 
 def _update_visuals(ps_meshes, world, bars):
-    fields = [np.asarray(trusty.fem.read_von_mises(world, b, True))
+    fields = [np.asarray(trusty.fem.von_mises(world, b, True))
               for _, b, _ in bars]
     hi = max(1.0, max(float(f.max()) for f in fields))
     for i, (pm, (_, body, _)) in enumerate(zip(ps_meshes, bars)):
-        verts = np.asarray(trusty.fem.read_positions(world, body)).copy()
+        verts = np.asarray(trusty.fem.positions(world, body)).copy()
         verts[:, 1] += i * GAP
         pm.update_vertex_positions(verts)
         pm.add_scalar_quantity("von Mises (Pa)", fields[i], defined_on="vertices",

@@ -65,7 +65,6 @@ def rod_radius(num_rods: int) -> float:
 
 
 def build_world(backend: str = "auto", *, num_rods: int = 5, cyl_r: float = CYL_R):
-    trusty.check_capabilities("rods", "contact")
     radius = rod_radius(num_rods)
 
     world = trusty.World(backend=backend, timestep=1.0 / 120.0, time_stepping="bdf2")
@@ -102,7 +101,7 @@ def _register_visuals(ps, world, ids, radius, cylinder):
     ps.register_surface_mesh("cylinder", Vc, Fc, color=(0.6, 0.6, 0.6))
     nets = []
     for k, rid in enumerate(ids):
-        X   = np.asarray(trusty.rods.read_positions(world, rid))
+        X   = np.asarray(trusty.rods.positions(world, rid))
         net = ps.register_curve_network(f"rod{k}", X, _rod_edges(len(X)),
                                         color=(0.85, 0.55, 0.25))
         net.set_radius(radius, relative=False)
@@ -113,7 +112,7 @@ def _register_visuals(ps, world, ids, radius, cylinder):
 def _update(nets, world, ids):
     for net, rid in zip(nets, ids):
         net.update_node_positions(
-            np.asarray(trusty.rods.read_positions(world, rid)))
+            np.asarray(trusty.rods.positions(world, rid)))
 
 
 def run_polyscope(world, ids, radius, cylinder, steps: int):
@@ -148,7 +147,7 @@ def run_polyscope(world, ids, radius, cylinder, steps: int):
 def run_headless(world, ids, radius, cyl_r: float, steps: int):
     for _ in range(steps):
         world.step()
-    xs = [np.asarray(trusty.rods.read_positions(world, rid)) for rid in ids]
+    xs = [np.asarray(trusty.rods.positions(world, rid)) for rid in ids]
     gap = min(np.hypot(x[:, 0], x[:, 2]).min() for x in xs) - cyl_r - radius
     low = min(x[:, 2].min() for x in xs)
     print(f"after {steps} steps: closest rod surface {gap * 1e3:.1f} mm off the "

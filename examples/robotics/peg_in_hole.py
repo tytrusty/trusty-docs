@@ -67,7 +67,8 @@ class Peg:
         return frame_pose(trusty.control.tracked_points(self.world, self.body))
 
     def surface(self):
-        V, F = trusty.affine.surface(self.world, self.body)
+        V = trusty.affine.surface_positions(self.world, self.body)
+        _, F = trusty.surface.mesh(self.world, self.body)
         return np.asarray(V), np.asarray(F)
 
 
@@ -84,7 +85,6 @@ def main():
     hole_r = (PEG_R + args.clearance) / math.cos(math.pi / SIDES)
     dhat = 0.25 * args.clearance     # the contact barrier must stay narrower than the clearance
 
-    trusty.check_capabilities("affine", "contact")
     world = trusty.World(backend=args.backend, timestep=args.dt, time_stepping="bdf2",
                          newton=trusty.NewtonConfig(max_iters=50))
     trusty.contact.enable(world, fr.grasp_contact_config(dhat=dhat))

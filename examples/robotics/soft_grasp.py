@@ -66,7 +66,7 @@ def simulate(args, body):
     material = trusty.StableNeoHookean(youngs_modulus=TOY_E, poisson_ratio=TOY_NU)
     if body == "fem":
         toy = trusty.fem.add_hex_solid(world, mesh, material, density=TOY_RHO, friction_mu=TOY_MU)
-        positions = lambda: np.asarray(trusty.fem.read_positions(world, toy))    # noqa: E731
+        positions = lambda: np.asarray(trusty.fem.positions(world, toy))    # noqa: E731
     else:
         basis_world = trusty.World()
         trusty.fem.add_hex_solid(basis_world, mesh, material, density=TOY_RHO)
@@ -75,7 +75,7 @@ def simulate(args, body):
         toy = trusty.subspace.add_hex_body(world, mesh, material, density=TOY_RHO, basis=basis,
                                            friction_mu=TOY_MU)
         positions = lambda: trusty.subspace.deformed_positions(world, toy)       # noqa: E731
-    surface = trusty.fem.read_surface_triangles(world, toy)
+    _, surface = trusty.surface.mesh(world, toy)
 
     X0 = positions()
     width = 2.0 * TOY_AXES[1]
@@ -147,7 +147,6 @@ def main():
                    help="grip force over the force that holds the toy's weight; raising it squeezes harder")
     args = p.parse_args()
 
-    trusty.check_capabilities("affine", "contact", "fem", "subspace")
     bodies = ["fem", "subspace"] if args.compare else [args.body]
     results = {}
     for body in bodies:

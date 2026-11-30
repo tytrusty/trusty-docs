@@ -97,8 +97,8 @@ def step(world, twisted, rest, i: int, steps: int, turns: float):
 
 def run_polyscope(world, body, twisted, rest, steps: int, turns: float):
     ps = init_polyscope(headless=False)
-    V = np.asarray(trusty.shells.read_positions(world, body))
-    F = np.asarray(trusty.shells.read_triangles(world, body))
+    V = np.asarray(trusty.shells.positions(world, body))
+    _, F = trusty.surface.mesh(world, body)
     mesh = ps.register_surface_mesh("cloth", V, F, smooth_shade=False)
     mesh.set_edge_width(1.0)
     mesh.set_back_face_policy("custom")
@@ -108,7 +108,7 @@ def run_polyscope(world, body, twisted, rest, steps: int, turns: float):
         if state["i"] < steps:
             state["i"] += 1
             step(world, twisted, rest, state["i"], steps, turns)
-            mesh.update_vertex_positions(np.asarray(trusty.shells.read_positions(world, body)))
+            mesh.update_vertex_positions(np.asarray(trusty.shells.positions(world, body)))
 
     def callback():
         import polyscope.imgui as psim
@@ -143,7 +143,7 @@ def main():
         for i in range(1, args.steps + 1):
             step(world, twisted, rest, i, args.steps, args.turns)
             if i % 20 == 0 or i == args.steps:
-                x = np.asarray(trusty.shells.read_positions(world, body))[middle]
+                x = np.asarray(trusty.shells.positions(world, body))[middle]
                 width = 2.0 * np.linalg.norm(x - x.mean(axis=0), axis=1).max()
                 print(f"step {i:4d}: {args.turns * i / args.steps:.2f} turns, "
                       f"middle of the sheet {width:.3f} m across")

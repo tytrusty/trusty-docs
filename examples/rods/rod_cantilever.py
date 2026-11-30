@@ -28,7 +28,6 @@ YOUNGS, DENSITY = 1e8, 1000.0
 
 
 def build_world(backend: str = "auto"):
-    trusty.check_capabilities("rods")
 
     world = trusty.World(backend=backend, timestep=1.0 / 60.0)
 
@@ -59,9 +58,9 @@ def _rod_edges(n: int) -> np.ndarray:
 
 
 def _register_visuals(ps, world, rod):
-    # read_positions returns the centerline, (N, 3). Draw it as a curve
+    # positions returns the centerline, (N, 3). Draw it as a curve
     # network with the rod's own radius.
-    X = trusty.rods.read_positions(world, rod)
+    X = trusty.rods.positions(world, rod)
     edges = [[i, i + 1] for i in range(len(X) - 1)]
     net = ps.register_curve_network("rod", X, np.array(edges))
     net.set_radius(RADIUS, relative=False)
@@ -79,7 +78,7 @@ def run_polyscope(world, rod, steps: int):
             world.step()
             state["i"] += 1
             net.update_node_positions(
-                np.asarray(trusty.rods.read_positions(world, rod)))
+                np.asarray(trusty.rods.positions(world, rod)))
 
     def callback():
         import polyscope.imgui as psim
@@ -102,7 +101,7 @@ def run_polyscope(world, rod, steps: int):
 def run_headless(world, rod, steps: int):
     for _ in range(steps):
         world.step()
-    sag = -float(np.asarray(trusty.rods.read_positions(world, rod))[-1, 2])
+    sag = -float(np.asarray(trusty.rods.positions(world, rod))[-1, 2])
     print(f"tip sag after {steps} steps: {sag:.4f} m "
           f"(beam formula: {beam_theory_sag():.4f} m)")
 

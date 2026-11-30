@@ -73,7 +73,6 @@ def make_sheet(x0, x1, y0, y1, z, resx, resy):
 
 
 def build_world(backend: str = "auto"):
-    trusty.check_capabilities("affine", "shells")
 
     world = trusty.World(backend=backend, timestep=0.01, newton=trusty.NewtonConfig(max_iters=50))
 
@@ -103,11 +102,12 @@ def build_world(backend: str = "auto"):
 
 
 def _register_visuals(ps, world, pole, flag):
-    bar_V, bar_F = trusty.affine.surface(world, pole)
+    bar_V = trusty.affine.surface_positions(world, pole)
+    _, bar_F = trusty.surface.mesh(world, pole)
     ps_pole = ps.register_surface_mesh("affine_pole", np.asarray(bar_V),
                                        np.asarray(bar_F), color=(0.55, 0.55, 0.6))
-    V = trusty.shells.read_positions(world, flag)
-    F = trusty.shells.read_triangles(world, flag)
+    V = trusty.shells.positions(world, flag)
+    _, F = trusty.surface.mesh(world, flag)
     ps_flag = ps.register_surface_mesh("shell_flag", np.asarray(V).copy(),
                                        np.asarray(F), color=(0.9, 0.5, 0.2))
     ps_flag.set_edge_width(1.0)
@@ -116,9 +116,9 @@ def _register_visuals(ps, world, pole, flag):
 
 def _update_visuals(ps_pole, ps_flag, world, pole, flag):
     ps_pole.update_vertex_positions(
-        np.asarray(trusty.affine.surface(world, pole)[0]))
+        np.asarray(trusty.affine.surface_positions(world, pole)))
     ps_flag.update_vertex_positions(
-        np.asarray(trusty.shells.read_positions(world, flag)))
+        np.asarray(trusty.shells.positions(world, flag)))
 
 
 def run_polyscope(world, pole, flag, steps: int):
@@ -157,7 +157,7 @@ def _edge_lengths(V, root):
 
 def run_headless(world, pole, flag, steps: int):
     print(f"Running {steps} steps headless...")
-    V0    = np.asarray(trusty.shells.read_positions(world, flag)).copy()
+    V0    = np.asarray(trusty.shells.positions(world, flag)).copy()
     root  = np.where(np.abs(V0[:, 0] - BAR_LEN) < 1e-9)[0]      # pinned verts
     rest0 = _edge_lengths(V0, root)
     for i in range(steps):
@@ -166,7 +166,7 @@ def run_headless(world, pole, flag, steps: int):
         if (i + 1) % 50 == 0:
             print(f"  step {i + 1:4d}  iters={r.iterations}  "
                   f"res={r.final_residual:.2e}")
-    V1     = np.asarray(trusty.shells.read_positions(world, flag))
+    V1     = np.asarray(trusty.shells.positions(world, flag))
     z_tip  = V1[:, 2].min()
     strain = np.abs(_edge_lengths(V1, root) - rest0).max() / rest0.max()
     print(f"Done. flag tip z dropped to {z_tip:.3f} (start ~{Z0:.3f}); "

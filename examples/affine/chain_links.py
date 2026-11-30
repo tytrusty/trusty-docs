@@ -45,7 +45,6 @@ def link_centerline(n_arc: int = 8) -> tuple[np.ndarray, np.ndarray]:
 
 
 def build_world(num_links: int, backend: str):
-    trusty.check_capabilities("affine", "contact")
     world = trusty.World(backend=backend, timestep=1.0 / 240.0)
     # Links slower than 1 mm/s against each other count as stuck.
     trusty.contact.enable(world, trusty.contact.Config(dhat=2e-4, epsv=1e-3))
@@ -64,7 +63,7 @@ def build_world(num_links: int, backend: str):
 
 
 def link_points(world, link) -> np.ndarray:
-    return np.asarray(trusty.affine.surface(world, link)[0])
+    return np.asarray(trusty.affine.surface_positions(world, link))
 
 
 def closest_neighbour_gap(world, links) -> float:

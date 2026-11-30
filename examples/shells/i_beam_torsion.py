@@ -73,7 +73,6 @@ def make_i_beam():
 
 
 def build(backend: str = "auto"):
-    trusty.check_capabilities("shells")
     world = trusty.World(backend=backend, gravity=(0.0, 0.0, 0.0),
                          time_stepping="static",   # each step solves equilibrium
                          newton=trusty.NewtonConfig(max_iters=100))
@@ -146,8 +145,8 @@ def run_viewer(world, beam, V, F, steps: int):
         if psim.Button("step") and state["i"] < steps:
             state["i"] += 1
             world.step()
-            mesh.update_vertex_positions(trusty.shells.read_positions(world, beam))
-        x = trusty.shells.read_positions(world, beam)
+            mesh.update_vertex_positions(trusty.shells.positions(world, beam))
+        x = trusty.shells.positions(world, beam)
         psim.Text(f"step {state['i']} / {steps}")
         psim.Text(f"tip twist {tip_twist(V, x):.2f} deg, web-flange angle {weld_angle(V, x):.2f} deg")
 
@@ -168,7 +167,7 @@ def main():
     if args.no_viewer:
         for _ in range(args.steps):
             world.step()
-        x = trusty.shells.read_positions(world, beam)
+        x = trusty.shells.positions(world, beam)
         print(f"tip twist {tip_twist(V, x):.2f} deg   (Vlasov estimate {vlasov_twist():.2f} deg)")
         print(f"web-flange angle at the tip {weld_angle(V, x):.2f} deg   (90 at rest)")
         return

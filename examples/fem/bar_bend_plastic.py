@@ -54,7 +54,7 @@ def build_world(backend: str):
                                          kinematic_hardening=kinematic)
         body = trusty.fem.add_hex_solid(world, mesh, material, density=1000.0)
         trusty.constraints.add_pin(world, body, fixed)
-        triangles = np.asarray(trusty.fem.read_surface_triangles(world, body))
+        _, triangles = trusty.surface.mesh(world, body)
         tip_faces = np.flatnonzero(verts[triangles][:, :, 0].min(axis=1) > x_max - 1e-9).tolist()
         tip_rest = verts[np.unique(triangles[tip_faces])].copy()
         pin = trusty.constraints.add_pin(
@@ -74,20 +74,19 @@ def bend_targets(step: int, tip_rest: np.ndarray):
 def _register_visuals(ps, world, bars):
     ps_meshes = []
     for i, (label, body, _) in enumerate(bars):
-        m = trusty.fem.read_mesh(world, body)
-        verts = np.asarray(m.vertices).copy()
+        verts = np.asarray(trusty.fem.positions(world, body)).copy()
         verts[:, 1] += i * GAP
-        pm = ps.register_volume_mesh(label, verts, hexes=np.asarray(m.elements))
+        pm = ps.register_volume_mesh(label, verts, hexes=np.asarray(trusty.fem.elements(world, body)))
         pm.set_edge_width(1.0)
         ps_meshes.append(pm)
     return ps_meshes
 
 
 def _update_visuals(ps_meshes, world, bars):
-    fields = [np.asarray(trusty.fem.read_plastic_strain(world, body)) for _, body, _ in bars]
+    fields = [np.asarray(trusty.fem.plastic_strain(world, body)) for _, body, _ in bars]
     hi = max(1e-4, max(float(f.max()) for f in fields))
     for i, (pm, (_, body, _)) in enumerate(zip(ps_meshes, bars)):
-        verts = np.asarray(trusty.fem.read_positions(world, body)).copy()
+        verts = np.asarray(trusty.fem.positions(world, body)).copy()
         verts[:, 1] += i * GAP
         pm.update_vertex_positions(verts)
         pm.add_scalar_quantity("plastic strain", fields[i], defined_on="vertices",
@@ -95,7 +94,7 @@ def _update_visuals(ps_meshes, world, bars):
 
 
 def _peaks(world, bars):
-    return [float(np.max(trusty.fem.read_plastic_strain(world, body))) for _, body, _ in bars]
+    return [float(np.max(trusty.fem.plastic_strain(world, body))) for _, body, _ in bars]
 
 
 def run_polyscope(backend: str, steps: int):

@@ -31,7 +31,6 @@ KAPPAS = (1e3, 1e4, 1e5)           # 1e5 is the default
 
 def build_world(dhat: float, kappa: float = 1e5, density: float = 2000.0,
                 x: float = 0.0, backend: str = "auto"):
-    trusty.check_capabilities("contact")
     world = trusty.World(backend=backend, timestep=0.01)
     trusty.contact.enable(world, trusty.contact.Config(
         dhat=dhat,      # contact distance (m): bodies rest about this far apart
@@ -56,7 +55,7 @@ def settle(world, steps: int = 100):
 
 
 def gap(world, cube) -> float:
-    return float(np.asarray(trusty.fem.read_positions(world, cube))[:, 2].min())
+    return float(np.asarray(trusty.fem.positions(world, cube))[:, 2].min())
 
 
 def run_headless(density: float, backend: str):
@@ -76,9 +75,10 @@ def run_polyscope(density: float, backend: str):
     for k, dhat in enumerate(DHATS):
         world, cube = build_world(dhat, density=density, x=0.25 * k, backend=backend)
         settle(world)
+        _, cube_F = trusty.surface.mesh(world, cube)
         ps.register_surface_mesh(
-            f"dhat={dhat}", np.asarray(trusty.fem.read_positions(world, cube)),
-            np.asarray(trusty.fem.read_surface_triangles(world, cube)))
+            f"dhat={dhat}", np.asarray(trusty.fem.positions(world, cube)),
+            cube_F)
     floor = np.array([[-0.15, -0.15, 0], [0.65, -0.15, 0], [0.65, 0.15, 0],
                       [-0.15, 0.15, 0]], dtype=np.float64)
     ps.register_surface_mesh("floor", floor, np.array([[0, 1, 2], [0, 2, 3]]),

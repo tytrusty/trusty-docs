@@ -60,7 +60,6 @@ def make_mesh(element: str, mesh_path: Path | None):
 
 def build_world(backend: str = "auto", element: str = "hex",
                 order=ORDER.Linear, mesh_path: Path | None = None):
-    trusty.check_capabilities("contact")
     mesh = make_mesh(element, mesh_path)
     material = trusty.StableNeoHookean(youngs_modulus=1e5, poisson_ratio=0.3)
 
@@ -78,8 +77,9 @@ def build_world(backend: str = "auto", element: str = "hex",
 
 
 def surface(world, beam):
-    return (np.asarray(trusty.fem.read_positions(world, beam)),
-            np.asarray(trusty.fem.read_surface_triangles(world, beam)))
+    _, beam_F = trusty.surface.mesh(world, beam)
+    return (np.asarray(trusty.fem.positions(world, beam)),
+            beam_F)
 
 
 def run_headless(world, beam, steps: int):
@@ -88,12 +88,12 @@ def run_headless(world, beam, steps: int):
     for i in range(steps):
         world.step()
         r = world.last_report()
-        z = float(np.asarray(trusty.fem.read_positions(world, beam))[:, 2].min())
+        z = float(np.asarray(trusty.fem.positions(world, beam))[:, 2].min())
         lowest = min(lowest, z)
         if (i + 1) % 20 == 0:
             print(f"  step {i + 1:4d}  lowest point z={z:+.5f}  "
                   f"iters={r.iterations}")
-    x = np.asarray(trusty.fem.read_positions(world, beam))
+    x = np.asarray(trusty.fem.positions(world, beam))
     print(f"Done. lowest point over the run {lowest:+.5f} m, "
           f"final height of the top {x[:, 2].max():.3f} m.")
 

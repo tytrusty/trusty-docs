@@ -63,7 +63,6 @@ def block_mesh(y):
 
 
 def build_world(backend: str = "auto", mu: float = 0.4):
-    trusty.check_capabilities("contact")
     world = trusty.World(backend=backend, timestep=0.01,
                          newton=trusty.NewtonConfig(max_iters=50))
     trusty.contact.enable(world, trusty.contact.Config(
@@ -88,7 +87,7 @@ def build_world(backend: str = "auto", mu: float = 0.4):
 
 
 def centre(world, body):
-    return np.asarray(trusty.fem.read_positions(world, body)).mean(axis=0)
+    return np.asarray(trusty.fem.positions(world, body)).mean(axis=0)
 
 
 def run_headless(world, blocks, steps: int):
@@ -101,7 +100,7 @@ def run_headless(world, blocks, steps: int):
                               for n, b in blocks.items())
             print(f"  step {i + 1:4d}  distance moved (m): {moved}")
     for n, b in blocks.items():
-        x = np.asarray(trusty.fem.read_positions(world, b))
+        x = np.asarray(trusty.fem.positions(world, b))
         print(f"Done. {n}: centre x={x[:, 0].mean():+.3f} m, lowest z={x[:, 2].min():+.4f} m")
 
 
@@ -115,9 +114,10 @@ def run_polyscope(world, blocks, steps: int):
                              color=(0.6, 0.6, 0.6))
     meshes = {}
     for n, b in blocks.items():
+        _, tris = trusty.surface.mesh(world, b)
         meshes[n] = ps.register_surface_mesh(
-            n, np.asarray(trusty.fem.read_positions(world, b)),
-            np.asarray(trusty.fem.read_surface_triangles(world, b)), color=COLORS[n])
+            n, np.asarray(trusty.fem.positions(world, b)),
+            tris, color=COLORS[n])
     state = {"i": 0, "playing": False}   # opens paused
 
     def callback():
@@ -129,7 +129,7 @@ def run_polyscope(world, blocks, steps: int):
             state["i"] += 1
             for n, b in blocks.items():
                 meshes[n].update_vertex_positions(
-                    np.asarray(trusty.fem.read_positions(world, b)))
+                    np.asarray(trusty.fem.positions(world, b)))
         psim.Text(f"step {state['i']} / {steps}")
 
     ps.set_user_callback(callback)

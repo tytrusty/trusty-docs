@@ -35,7 +35,6 @@ FLAG_RES    = (12, 2, 2)
 
 
 def build_world(backend: str = "auto"):
-    trusty.check_capabilities("embedded")
 
     world    = trusty.World(backend=backend,
                             timestep=1.0 / 60.0,
@@ -45,11 +44,11 @@ def build_world(backend: str = "auto"):
     # -- Target body: stiff embedded post, back (x = min) face clamped. ----
     stiff  = trusty.StableNeoHookean(youngs_modulus=1e6, poisson_ratio=0.3)
     pV, pF = make_bar_trimesh(POST_SIZE, res=(4, 4, 4), origin=POST_ORIGIN)
-    post   = trusty.embedded.add_embedded_solid(
+    post   = trusty.fem.add_embedded_solid(
         world, pV, pF, VOXEL_SIZE, stiff, density=1000.0)
     # Clamp the hex-grid nodes within `tolerance` of the post's back face: the grid
     # need not line up with the surface, so allow up to about half a hex.
-    grid = np.asarray(trusty.fem.read_positions(world, post))
+    grid = np.asarray(trusty.fem.positions(world, post))
     trusty.constraints.add_pin(
         world, post, np.flatnonzero(np.abs(grid[:, 0] - POST_ORIGIN[0]) < 0.06).tolist())
 
@@ -71,13 +70,12 @@ def build_world(backend: str = "auto"):
 
 
 def _register_visuals(ps, world, post, flag):
-    pV = trusty.embedded.read_embedded_surface(world, post)
-    pF = trusty.embedded.surface_triangles(world, post)
+    pV = trusty.fem.surface_positions(world, post)
+    _, pF = trusty.surface.mesh(world, post)
     ps_post = ps.register_surface_mesh("embedded_post", np.asarray(pV),
                                        np.asarray(pF), color=(0.55, 0.55, 0.6))
-    tm = trusty.fem.read_tet_mesh(world, flag)
     ps_flag = ps.register_volume_mesh(
-        "soft_flag", np.asarray(tm.vertices).copy(), tets=np.asarray(tm.elements))
+        "soft_flag", np.asarray(trusty.fem.positions(world, flag)).copy(), tets=np.asarray(trusty.fem.elements(world, flag)))
     ps_flag.set_color((0.9, 0.5, 0.2))
     ps_flag.set_edge_width(1.0)
     return ps_post, ps_flag
@@ -85,9 +83,9 @@ def _register_visuals(ps, world, post, flag):
 
 def _update_visuals(ps_post, ps_flag, world, post, flag):
     ps_post.update_vertex_positions(
-        np.asarray(trusty.embedded.read_embedded_surface(world, post)))
+        np.asarray(trusty.fem.surface_positions(world, post)))
     ps_flag.update_vertex_positions(
-        np.asarray(trusty.fem.read_tet_mesh(world, flag).vertices))
+        np.asarray(trusty.fem.positions(world, flag)))
 
 
 def run_polyscope(world, post, flag, steps: int):
@@ -119,7 +117,7 @@ def run_polyscope(world, post, flag, steps: int):
 
 def run_headless(world, post, flag, steps: int):
     print(f"Running {steps} steps headless...")
-    V0   = np.asarray(trusty.fem.read_tet_mesh(world, flag).vertices).copy()
+    V0   = np.asarray(trusty.fem.positions(world, flag)).copy()
     root = np.where(np.abs(V0[:, 0]) < 1e-9)[0]          # pinned verts
     tip  = np.where(np.abs(V0[:, 0] - FLAG_SIZE[0]) < 1e-9)[0]
     for i in range(steps):
@@ -128,7 +126,7 @@ def run_headless(world, post, flag, steps: int):
         if (i + 1) % 50 == 0:
             print(f"  step {i + 1:4d}  iters={r.iterations}  "
                   f"res={r.final_residual:.2e}")
-    V1        = np.asarray(trusty.fem.read_tet_mesh(world, flag).vertices)
+    V1        = np.asarray(trusty.fem.positions(world, flag))
     root_move = np.linalg.norm(V1[root] - V0[root], axis=1).max()
     tip_sag   = (V0[tip, 2] - V1[tip, 2]).mean()
     print(f"Done. tip sagged {tip_sag:.3f} m; pinned root moved {root_move:.4f} m.")

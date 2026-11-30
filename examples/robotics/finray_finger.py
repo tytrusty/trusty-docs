@@ -271,7 +271,6 @@ def icosphere(radius: float, center, subdiv: int = 2):
 
 
 def build_world(backend: str = "auto"):
-    trusty.check_capabilities("affine", "contact")
     world = trusty.World(backend=backend, time_stepping="quasi_static",
                          newton=trusty.NewtonConfig(max_iters=100))
     # A soft TPU.
@@ -307,13 +306,13 @@ def advance(world, actuator, step):
 
 def tip_toward_sphere(world, finger, rest):
     """How far the tip has moved toward the sphere, against the push (m)."""
-    x = np.asarray(trusty.fem.read_positions(world, finger))
+    x = np.asarray(trusty.fem.positions(world, finger))
     tip = rest[:, 2] > rest[:, 2].max() - 1e-9
     return float(rest[tip, 0].mean() - x[tip, 0].mean())
 
 
 def run_headless(world, finger, actuator, steps):
-    rest = np.asarray(trusty.fem.read_positions(world, finger)).copy()
+    rest = np.asarray(trusty.fem.positions(world, finger)).copy()
     for i in range(steps):
         advance(world, actuator, i)
         print(f"step {i:3d}  newton {world.last_report().iterations:3d}  "
@@ -323,10 +322,12 @@ def run_headless(world, finger, actuator, steps):
 
 def run_polyscope(world, finger, sphere, actuator, steps):
     ps = init_polyscope(headless=False)
+    _, finger_F = trusty.surface.mesh(world, finger)
     ps_finger = ps.register_surface_mesh(
-        "finger", np.asarray(trusty.fem.read_positions(world, finger)).copy(),
-        np.asarray(trusty.fem.read_surface_triangles(world, finger)), edge_width=0.5)
-    V, F = trusty.affine.surface(world, sphere)
+        "finger", np.asarray(trusty.fem.positions(world, finger)).copy(),
+        finger_F, edge_width=0.5)
+    V = trusty.affine.surface_positions(world, sphere)
+    _, F = trusty.surface.mesh(world, sphere)
     ps_sphere = ps.register_surface_mesh("sphere", np.asarray(V), np.asarray(F),
                                          color=(0.85, 0.35, 0.2))
     ps.look_at((0.0, -0.13, 0.035), (0.005, 0.0, 0.035))
@@ -339,8 +340,8 @@ def run_polyscope(world, finger, sphere, actuator, steps):
         if (psim.Button("step") or state["playing"]) and state["i"] < steps:
             advance(world, actuator, state["i"])
             state["i"] += 1
-            ps_finger.update_vertex_positions(np.asarray(trusty.fem.read_positions(world, finger)))
-            ps_sphere.update_vertex_positions(np.asarray(trusty.affine.surface(world, sphere)[0]))
+            ps_finger.update_vertex_positions(np.asarray(trusty.fem.positions(world, finger)))
+            ps_sphere.update_vertex_positions(np.asarray(trusty.affine.surface_positions(world, sphere)))
         psim.Text(f"step {state['i']} / {steps}")
 
     ps.set_user_callback(callback)

@@ -90,7 +90,6 @@ DROP_Z    = 0.30                         # clearance of the foot bottom above th
 
 
 def build(backend):
-    trusty.check_capabilities("affine", "contact")
     world = trusty.World(backend=backend, timestep=0.01)
     trusty.contact.enable(world)
 
@@ -116,8 +115,8 @@ def build(backend):
                              np.array([0.0, 0.0, 1.0]))
 
     # Keep the rest surfaces, to recover each body's current affine map later.
-    rest = {shin: np.asarray(trusty.affine.surface(world, shin)[0]),
-            foot: np.asarray(trusty.affine.surface(world, foot)[0])}
+    rest = {shin: np.asarray(trusty.affine.surface_positions(world, shin)),
+            foot: np.asarray(trusty.affine.surface_positions(world, foot))}
     print("Soft foot (icosphere, stiffness 1e5) welded under a stiff shin "
           "(box, 1e7); free-dropping onto a floor.")
 
@@ -136,7 +135,7 @@ def affine_map_point(rest_V, now_V, rest_pt):
 
 def foot_z_extent(world, foot):
     """z extent of the foot."""
-    V = np.asarray(trusty.affine.surface(world, foot)[0])
+    V = np.asarray(trusty.affine.surface_positions(world, foot))
     return float(V[:, 2].max() - V[:, 2].min())
 
 
@@ -146,8 +145,8 @@ def run_headless(world, weld_origin, rest, shin, foot, steps):
     finite = True
     for i in range(steps):
         world.step()
-        Vf = np.asarray(trusty.affine.surface(world, foot)[0])
-        Vs = np.asarray(trusty.affine.surface(world, shin)[0])
+        Vf = np.asarray(trusty.affine.surface_positions(world, foot))
+        Vs = np.asarray(trusty.affine.surface_positions(world, shin))
         if not (np.isfinite(Vf).all() and np.isfinite(Vs).all()):
             finite = False
             break
@@ -158,13 +157,13 @@ def run_headless(world, weld_origin, rest, shin, foot, steps):
 
     # Weld held: the frame origin maps to the same world point on both bodies.
     on_foot = affine_map_point(
-        rest[foot], np.asarray(trusty.affine.surface(world, foot)[0]), weld_origin)
+        rest[foot], np.asarray(trusty.affine.surface_positions(world, foot)), weld_origin)
     on_shin = affine_map_point(
-        rest[shin], np.asarray(trusty.affine.surface(world, shin)[0]), weld_origin)
+        rest[shin], np.asarray(trusty.affine.surface_positions(world, shin)), weld_origin)
     weld_gap = float(np.linalg.norm(on_foot - on_shin))
 
-    min_z = min(np.asarray(trusty.affine.surface(world, foot)[0])[:, 2].min(),
-                np.asarray(trusty.affine.surface(world, shin)[0])[:, 2].min())
+    min_z = min(np.asarray(trusty.affine.surface_positions(world, foot))[:, 2].min(),
+                np.asarray(trusty.affine.surface_positions(world, shin))[:, 2].min())
     compression = 1.0 - min_foot_extent / rest_foot_extent
 
     print(f"\nfinite throughout: {finite}")
@@ -190,7 +189,8 @@ def run_polyscope(world, weld_origin, rest, shin, foot, steps):
               ("foot (soft)", foot, (0.85, 0.45, 0.3))]
     meshes = []
     for name, body, color in styled:
-        V, F = trusty.affine.surface(world, body)
+        V = trusty.affine.surface_positions(world, body)
+        _, F = trusty.surface.mesh(world, body)
         m = ps.register_surface_mesh(name, np.asarray(V), np.asarray(F))
         m.set_color(color)
         meshes.append((body, m))
@@ -204,7 +204,7 @@ def run_polyscope(world, weld_origin, rest, shin, foot, steps):
             state["i"] += 1
             for body, m in meshes:
                 m.update_vertex_positions(
-                    np.asarray(trusty.affine.surface(world, body)[0]))
+                    np.asarray(trusty.affine.surface_positions(world, body)))
         psim.Text(f"step {state['i']}/{steps}")
 
     ps.set_user_callback(callback)

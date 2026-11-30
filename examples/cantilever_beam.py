@@ -37,7 +37,7 @@ def build_world(backend: str = "auto", order=ORDER.Linear):
 
     world = trusty.World(backend=backend, timestep=1.0 / 60.0)
     beam = trusty.fem.add_hex_solid(world, mesh, material, density=1000.0, order=order)
-    X = np.asarray(trusty.fem.read_positions(world, beam))
+    X = np.asarray(trusty.fem.positions(world, beam))
     clamp = np.flatnonzero(np.abs(X[:, 0]) < 1e-6).tolist()  # the x = 0 end
     trusty.constraints.add_pin(world, beam, clamp)
 
@@ -48,16 +48,15 @@ def _register_visuals(ps, world, beam, order):
     # Linear elements render as a hex volume mesh; quadratic elements render
     # via the linear sub-triangle tessellation of their curved surface.
     if order == ORDER.Linear:
-        mesh = trusty.fem.read_mesh(world, beam)
         ps_mesh = ps.register_volume_mesh(
-            "beam", np.asarray(mesh.vertices).copy(), hexes=np.asarray(mesh.elements))
+            "beam", np.asarray(trusty.fem.positions(world, beam)).copy(), hexes=np.asarray(trusty.fem.elements(world, beam)))
         ps_mesh.set_edge_width(1.0)
-        read = lambda: np.asarray(trusty.fem.read_mesh(world, beam).vertices)
+        read = lambda: np.asarray(trusty.fem.positions(world, beam))
     else:
-        V = np.asarray(trusty.fem.read_positions(world, beam)).copy()
-        F = np.asarray(trusty.fem.read_surface_triangles(world, beam))
+        V = np.asarray(trusty.fem.positions(world, beam)).copy()
+        _, F = trusty.surface.mesh(world, beam)
         ps_mesh = ps.register_surface_mesh("beam", V, F)
-        read = lambda: np.asarray(trusty.fem.read_positions(world, beam))
+        read = lambda: np.asarray(trusty.fem.positions(world, beam))
     return ps_mesh, read
 
 

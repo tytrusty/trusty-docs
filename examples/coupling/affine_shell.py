@@ -49,7 +49,6 @@ def square_sheet(side, res, z):
 
 
 def build_world(backend: str):
-    trusty.check_capabilities("shells", "contact")
 
     world = trusty.World(backend=backend,
                          timestep=1.0 / 120.0,
@@ -77,16 +76,16 @@ def build_world(backend: str):
 
 
 def run_headless(world, sheet, cube, steps: int):
-    cube_top = float(trusty.affine.surface(world, cube)[0][:, 2].max())
+    cube_top = float(trusty.affine.surface_positions(world, cube)[:, 2].max())
     print(f"affine x shell contact: {steps} steps")
     for i in range(steps):
         world.step()
         r = world.last_report()
         if (i + 1) % 40 == 0:
-            sz = float(np.asarray(trusty.shells.read_positions(world, sheet))[:, 2].min())
+            sz = float(np.asarray(trusty.shells.positions(world, sheet))[:, 2].min())
             print(f"  step {i + 1:4d}  sheet_min_z={sz:+.4f}  "
                   f"iters={r.iterations}  res={r.final_residual:.2e}")
-    sz       = float(np.asarray(trusty.shells.read_positions(world, sheet))[:, 2].min())
+    sz       = float(np.asarray(trusty.shells.positions(world, sheet))[:, 2].min())
     print(f"Done. sheet_min_z={sz:+.4f} (cube top ~{cube_top:.3f}).")
 
 

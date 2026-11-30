@@ -244,7 +244,6 @@ def world_transforms(links, joints, base_T):
 # -- build the affine world --------------------------------------------------
 
 def build(urdf_path, gravity, backend, actuate, contact, grid, broadphase):
-    trusty.check_capabilities("affine", "contact")
     links, joints, colors = parse_urdf(urdf_path)
     base_T = (np.eye(3), np.array([0.0, 0.0, 1.3]))   # lift the robot up
     root_name, link_T = world_transforms(links, joints, base_T)
@@ -386,7 +385,7 @@ def run_headless(world, actuators, render, steps):
     balls = [body for name, _color, body in render if name.startswith("ball")]
 
     def ball_heights():
-        return [float(np.asarray(trusty.affine.surface(world, b)[0]).mean(0)[2]) for b in balls]
+        return [float(np.asarray(trusty.affine.surface_positions(world, b)).mean(0)[2]) for b in balls]
 
     print(f"Running {steps} steps headless...")
     for i in range(steps):
@@ -416,7 +415,8 @@ def run_polyscope(world, actuators, render, steps):
 
     meshes = []
     for name, color, body in render:
-        V, F = trusty.affine.surface(world, body)
+        V = trusty.affine.surface_positions(world, body)
+        _, F = trusty.surface.mesh(world, body)
         m = ps.register_surface_mesh(name, np.asarray(V), np.asarray(F))
         m.set_color(tuple(color))
         meshes.append((body, m))
@@ -430,7 +430,7 @@ def run_polyscope(world, actuators, render, steps):
             state["i"] += 1
             for body, m in meshes:
                 m.update_vertex_positions(
-                    np.asarray(trusty.affine.surface(world, body)[0]))
+                    np.asarray(trusty.affine.surface_positions(world, body)))
 
     def callback():
         _, state["playing"] = psim.Checkbox("play", state["playing"])

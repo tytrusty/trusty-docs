@@ -58,7 +58,6 @@ def make_curtain():
 
 
 def build_world(backend: str = "auto"):
-    trusty.check_capabilities("shells", "contact")
     world = trusty.World(backend=backend, timestep=0.01)
     trusty.contact.enable(world, trusty.contact.Config(kappa=1e4, dhat=2e-3))
     V, F = make_curtain()
@@ -85,9 +84,10 @@ def _command(world, cable, step: int, steps: int) -> str:
 
 
 def _register(ps, world, curtain, cable):
+    _, curtain_F = trusty.surface.mesh(world, curtain)
     ps_curtain = ps.register_surface_mesh(
-        "curtain", np.asarray(trusty.shells.read_positions(world, curtain)).copy(),
-        np.asarray(trusty.shells.read_triangles(world, curtain)), color=(0.35, 0.45, 0.75))
+        "curtain", np.asarray(trusty.shells.positions(world, curtain)).copy(),
+        curtain_F, color=(0.35, 0.45, 0.75))
     ps_curtain.set_edge_width(0.5)
     pts = np.asarray(actuators.cable_points(world, cable))
     edges = np.stack([np.arange(len(pts) - 1), np.arange(1, len(pts))], axis=1)
@@ -99,7 +99,7 @@ def _register(ps, world, curtain, cable):
 
 
 def _update(world, curtain, cable, ps_curtain, ps_cable):
-    ps_curtain.update_vertex_positions(np.asarray(trusty.shells.read_positions(world, curtain)))
+    ps_curtain.update_vertex_positions(np.asarray(trusty.shells.positions(world, curtain)))
     ps_cable.update_node_positions(np.asarray(actuators.cable_points(world, cable)))
 
 

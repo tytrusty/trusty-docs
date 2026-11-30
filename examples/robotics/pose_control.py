@@ -129,7 +129,7 @@ class HandController:
         for name, body in franka.bodies.items():
             points = frame_points(franka.tcp) if body == franka.hand else np.empty((0, 3))
             if keep_out is not None and name != "base":
-                V = np.asarray(trusty.affine.surface(world, body)[0])
+                V = np.asarray(trusty.affine.surface_positions(world, body))
                 points = np.vstack([points, spread_points(V, GUARD_POINTS)])
             if len(points):
                 trusty.control.track(world, body, points, inputs=franka.arm_actuators)

@@ -95,7 +95,7 @@ def tip_sag(rest, x):
 def run_headless(world, beam, steps: int, backend: str):
     for _ in range(steps):
         world.step()
-    z = trusty.subspace.read_state(world, beam)          # (r,) mode amplitudes
+    z = trusty.subspace.state(world, beam)          # (r,) mode amplitudes
     x = trusty.subspace.deformed_positions(world, beam)  # (N, 3) node positions
     rest = np.asarray(make_beam()[0].vertices)
     print(f"reduced body: {len(z)} coordinates for {x.size} node coordinates")
@@ -104,7 +104,7 @@ def run_headless(world, beam, steps: int, backend: str):
     fem_world, fem_beam = build_fem_world(backend)
     for _ in range(steps):
         fem_world.step()
-    x_fem = trusty.fem.read_positions(fem_world, fem_beam)
+    x_fem = trusty.fem.positions(fem_world, fem_beam)
     print(f"full    tip sag = {tip_sag(rest, x_fem):.4f} m")
 
 
@@ -133,7 +133,6 @@ def run_polyscope(world, beam, steps: int):
 
 
 def main():
-    trusty.check_capabilities("subspace")
 
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("--backend", choices=["auto", "cpu", "cuda", "accelerate"],

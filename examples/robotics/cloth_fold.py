@@ -97,7 +97,6 @@ def main():
     p.add_argument("--thickness", type=float, default=1e-3, help="cloth thickness (m)")
     args = p.parse_args()
 
-    trusty.check_capabilities("affine", "contact", "shells")
     world = trusty.World(backend=args.backend, timestep=args.dt, time_stepping="bdf2",
                          newton=trusty.NewtonConfig(max_iters=60))
     trusty.contact.enable(world, trusty.contact.Config(
@@ -133,7 +132,7 @@ def main():
     slip = {"hold": None, "mm": 0.0}
 
     def cloth():
-        return np.asarray(trusty.shells.read_positions(world, towel))
+        return np.asarray(trusty.shells.positions(world, towel))
 
     def step():
         phase = trajectory.name

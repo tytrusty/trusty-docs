@@ -66,7 +66,7 @@ def build_world(stiffness: float, modes: int, backend: str = "auto"):
     trusty.constraints.add_pin(pc_world, pc_body, np.flatnonzero(X[:, 0] < 1e-9).tolist())
     basis = build_basis.build_skinning_eigenmodes(
         world=pc_world, rest_positions=X, num_handles=modes)
-    triangles = np.asarray(trusty.fem.read_surface_triangles(pc_world, pc_body))
+    _, triangles = trusty.surface.mesh(pc_world, pc_body)
 
     world = trusty.World(backend=backend, timestep=DT, gravity=(0.0, 0.0, 0.0))
     body = trusty.subspace.add_hex_body(world, mesh, material, density=1100.0, basis=basis)
@@ -153,7 +153,6 @@ def run_polyscope(world, body, muscle, rest, triangles, steps, period):
 
 
 def main():
-    trusty.check_capabilities("subspace")
 
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("--backend", choices=["auto", "cpu", "cuda", "accelerate"], default="auto",

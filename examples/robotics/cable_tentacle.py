@@ -2,7 +2,7 @@
 
 A soft square tentacle stands on a clamped base, with four tendons threaded
 through its interior, one near each side, root to tip. A winch on each tendon
-shortens its rest length in turn: the side it pulls on shortens, so the tentacle
+shortens its target length in turn: the side it pulls on shortens, so the tentacle
 bends toward it, and pulling the four in sequence sweeps the tip around a
 circle. Each tendon is an elastic cable, so it stretches a little under load.
 
@@ -38,7 +38,7 @@ TENDON_OFFSET = 0.01        # tendon distance from the axis (m)
 NUM_CABLE_POINTS = 11
 PULL_MAX = 0.012            # m, the fully-wound pull-in (length mode)
 TENSION_MAX = 4.0           # N, the full tension (tension mode)
-CABLE_STIFFNESS = 1e4       # N/m, axial EA / L0: a 0.5 mm nylon tendon about 4 cm long
+CABLE_AXIAL_STIFFNESS = 600.0  # N, EA of a 0.5 mm nylon tendon (E ≈ 3 GPa)
 STEPS_PER_PHASE = 12        # ramp one tendon up, then hand over to the next
 
 
@@ -49,7 +49,7 @@ def build_world(backend: str = "auto", mode: str = "length"):
                                  t=(-WIDTH / 2, -WIDTH / 2, 0.0))
     tentacle = trusty.fem.add_hex_solid(world, mesh, material, density=1000.0,
                                         order=trusty.fem.ElementOrder.Quadratic)
-    X = np.asarray(trusty.fem.read_positions(world, tentacle))
+    X = np.asarray(trusty.fem.positions(world, tentacle))
     trusty.constraints.add_pin(world, tentacle, np.flatnonzero(np.abs(X[:, 2]) < 1e-6).tolist())
 
     zs = np.linspace(0.0, LENGTH, NUM_CABLE_POINTS)
@@ -57,7 +57,7 @@ def build_world(backend: str = "auto", mode: str = "length"):
     for angle in (0.0, 0.5 * np.pi, np.pi, 1.5 * np.pi):  # +x, +y, -x, -y sides
         x, y = TENDON_OFFSET * np.cos(angle), TENDON_OFFSET * np.sin(angle)
         points = np.stack([np.full_like(zs, x), np.full_like(zs, y), zs], axis=1)
-        drive = (actuators.LengthDrive(stiffness=CABLE_STIFFNESS) if mode == "length"
+        drive = (actuators.LengthDrive(law=actuators.LinearCable(CABLE_AXIAL_STIFFNESS)) if mode == "length"
                  else actuators.TensionDrive())
         cables.append(actuators.add_cable(world, tentacle, points, drive))
     return world, tentacle, cables
@@ -78,9 +78,10 @@ def _command(world, cables, rest_length, mode: str, step: int) -> str:
 
 
 def _register(ps, world, tentacle, cables):
+    _, tentacle_F = trusty.surface.mesh(world, tentacle)
     ps_mesh = ps.register_surface_mesh(
-        "tentacle", np.asarray(trusty.fem.read_positions(world, tentacle)).copy(),
-        np.asarray(trusty.fem.read_surface_triangles(world, tentacle)))
+        "tentacle", np.asarray(trusty.fem.positions(world, tentacle)).copy(),
+        tentacle_F)
     ps.set_transparency_mode("pretty")  # the tendons run inside
     ps_mesh.set_transparency(0.35)
     colors = [(0.85, 0.15, 0.1), (0.1, 0.55, 0.85), (0.95, 0.65, 0.1), (0.3, 0.7, 0.3)]
@@ -97,7 +98,7 @@ def _register(ps, world, tentacle, cables):
 
 
 def _update(world, tentacle, cables, ps_mesh, ps_cables):
-    ps_mesh.update_vertex_positions(np.asarray(trusty.fem.read_positions(world, tentacle)))
+    ps_mesh.update_vertex_positions(np.asarray(trusty.fem.positions(world, tentacle)))
     for cable, c in zip(cables, ps_cables):
         c.update_node_positions(np.asarray(actuators.cable_points(world, cable)))
 
@@ -136,7 +137,7 @@ def run_screenshots(world, tentacle, cables, mode: str, steps: int, out_dir: Pat
         _update(world, tentacle, cables, ps_mesh, ps_cables)
         ps.screenshot(str(out_dir / f"tentacle_{i + 1:04d}.png"), transparent_bg=False)
         if (i + 1) % STEPS_PER_PHASE == 0:
-            tip = np.asarray(trusty.fem.read_positions(world, tentacle))
+            tip = np.asarray(trusty.fem.positions(world, tentacle))
             tip = tip[tip[:, 2] > tip[:, 2].max() - 0.02].mean(axis=0)
             print(f"step {i + 1:3d}  {label}: tip at ({1e3 * tip[0]:+.1f}, {1e3 * tip[1]:+.1f}) mm")
     print(f"Wrote {steps + 1} screenshots to {out_dir}/")

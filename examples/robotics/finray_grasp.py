@@ -73,7 +73,7 @@ def finray_mesh(franka, world, link):
     V *= FINRAY_SCALE
 
     tcp, down, slide = franka.tcp[:3, 3], franka.tcp[:3, 2], franka.tcp[:3, 1]
-    D = np.asarray(trusty.affine.surface(world, franka.bodies[link])[0]) - tcp
+    D = np.asarray(trusty.affine.surface_positions(world, franka.bodies[link])) - tcp
     out = slide if (D @ slide).mean() > 0 else -slide
     across = np.cross(down, out)
     bottom = (D @ down).max()
@@ -96,7 +96,7 @@ def pod_modes(mesh, material, g):
                          newton=trusty.NewtonConfig(max_iters=100))
     body = trusty.fem.add_tet_solid(world, mesh, material, density=FINRAY_RHO)
     trusty.constraints.add_pin(world, body, g["base"].tolist())
-    F = np.asarray(trusty.fem.read_surface_triangles(world, body))
+    _, F = trusty.surface.mesh(world, body)
     faces = np.flatnonzero(np.isin(F, g["flank"]).all(axis=1))
     X0 = np.asarray(mesh.vertices)
     top = X0[np.intersect1d(g["base"], g["flank"])].mean(axis=0)
@@ -109,7 +109,7 @@ def pod_modes(mesh, material, g):
         for traction in SNAPSHOT_TRACTIONS:
             trusty.loads.set_tractions(world, load, traction * shape)
             world.step()
-            snapshots.append((np.asarray(trusty.fem.read_positions(world, body)) - X0).ravel())
+            snapshots.append((np.asarray(trusty.fem.positions(world, body)) - X0).ravel())
     U, _, _ = np.linalg.svd(np.array(snapshots).T, full_matrices=False)
     return np.asfortranarray(U[:, :MODES])
 
@@ -126,7 +126,8 @@ def add_finray(world, franka, link):
                                stiffness=BOND_STIFFNESS)
     trusty.contact.set_self_contact(world, body, False)
     trusty.contact.exclude_body_pair(world, body, franka.bodies[link])
-    return dict(g, body=body, faces=np.asarray(trusty.fem.read_surface_triangles(world, body)))
+    _, F = trusty.surface.mesh(world, body)
+    return dict(g, body=body, faces=F)
 
 
 def main():
@@ -135,7 +136,6 @@ def main():
     p.add_argument("--force", type=float, default=GRIP_FORCE,
                    help="grip force per finger (N); raising it presses the flanks in further")
     args = p.parse_args()
-    trusty.check_capabilities("affine", "contact", "fem", "subspace")
 
     world = trusty.World(backend=args.backend, timestep=args.dt, time_stepping="bdf2",
                          newton=trusty.NewtonConfig(max_iters=50))
@@ -152,7 +152,7 @@ def main():
     ball = trusty.affine.add_affine_body(
         world, Vb, Fb, density=BALL_MASS / (4.0 / 3.0 * math.pi * BALL_RADIUS**3),
         stiffness=fr.BODY_STIFFNESS, friction_mu=0.8)
-    ball_center = lambda: np.asarray(trusty.affine.surface(world, ball)[0]).mean(axis=0)
+    ball_center = lambda: np.asarray(trusty.affine.surface_positions(world, ball)).mean(axis=0)
 
     grasp_z = TABLE_Z + TIP_CLEAR + fingers[0]["length"] + fingers[0]["bottom"]
     at = lambda dz, dy=0.0: make_T(franka.tcp[:3, :3],
@@ -217,7 +217,8 @@ def main():
         out = fr.meshes(world, franka)
         out += [(f"finray{i}", positions(f), f["faces"], (0.95, 0.55, 0.20))
                 for i, f in enumerate(fingers)]
-        V, F = trusty.affine.surface(world, ball)
+        V = trusty.affine.surface_positions(world, ball)
+        _, F = trusty.surface.mesh(world, ball)
         return out + [("ball", np.asarray(V), np.asarray(F), (0.25, 0.55, 0.85))]
 
     def setup_scene(ps):

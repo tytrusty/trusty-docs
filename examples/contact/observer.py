@@ -100,7 +100,6 @@ def _beam(size, res, offset, crosswise: bool):
 
 
 def build_sim(backend: str, want_stencils: bool):
-    trusty.check_capabilities("contact")
 
     size, res = (0.6, 0.2, 0.15), (6, 2, 2)
     world = trusty.World(backend=backend,
@@ -164,10 +163,9 @@ def run_polyscope(world, obs, bodies, steps: int):
 
     volumes = []
     for name, body in zip(("lower", "upper"), bodies):
-        mesh = trusty.fem.read_mesh(world, body)
         v = ps.register_volume_mesh(name,
-                                    np.asarray(mesh.vertices).copy(),
-                                    hexes=np.asarray(mesh.elements))
+                                    np.asarray(trusty.fem.positions(world, body)).copy(),
+                                    hexes=np.asarray(trusty.fem.elements(world, body)))
         v.set_color((0.55, 0.7, 0.9) if name == "lower" else (0.95, 0.6, 0.35))
         v.set_transparency(0.6)
         volumes.append((body, v))
@@ -177,7 +175,7 @@ def run_polyscope(world, obs, bodies, steps: int):
     def refresh():
         for body, v in volumes:
             v.update_vertex_positions(
-                np.asarray(trusty.fem.read_mesh(world, body).vertices))
+                np.asarray(trusty.fem.positions(world, body)))
 
         V, E = obs.accepted
         if V is not None:

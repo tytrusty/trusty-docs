@@ -35,7 +35,6 @@ DRIVE_PERIOD_STEPS = 60
 
 
 def build_world(backend: str):
-    trusty.check_capabilities("contact")
 
     mesh = trusty.make_beam_hex_mesh(size=BAR_SIZE, res=BAR_RES)
     material = trusty.StableNeoHookean(youngs_modulus=1e5, poisson_ratio=0.3)
@@ -48,7 +47,7 @@ def build_world(backend: str):
 
     X = np.asarray(mesh.vertices)
     trusty.constraints.add_pin(world, body, np.flatnonzero(np.abs(X[:, 0]) < 1e-6).tolist())
-    triangles = np.asarray(trusty.fem.read_surface_triangles(world, body))
+    _, triangles = trusty.surface.mesh(world, body)
     right_faces = np.flatnonzero(X[triangles][:, :, 0].min(axis=1) > BAR_SIZE[0] - 1e-9).tolist()
     right_nodes = np.unique(triangles[right_faces])
     right_targets_init = X[right_nodes].copy()
@@ -77,9 +76,8 @@ def drive(world, right_pin, right_targets_init, step: int):
 
 
 def _register_visuals(ps, world, body):
-    mesh = trusty.fem.read_mesh(world, body)
-    verts = np.asarray(mesh.vertices).copy()
-    hexes = np.asarray(mesh.elements)
+    verts = np.asarray(trusty.fem.positions(world, body)).copy()
+    hexes = np.asarray(trusty.fem.elements(world, body))
     ps_mesh = ps.register_volume_mesh("bar", verts, hexes=hexes)
     ps_mesh.set_edge_width(1.0)
 
@@ -109,7 +107,7 @@ def run_polyscope(backend: str, n_steps: int):
                 drive(world, right_pin, right_targets_init, state["i"])
                 state["i"] += 1
                 ps_mesh.update_vertex_positions(
-                    np.asarray(trusty.fem.read_mesh(world, body).vertices))
+                    np.asarray(trusty.fem.positions(world, body)))
         psim.Text(f"step {state['i']} / {n_steps}")
         rep = world.last_report()
         psim.Text(
@@ -126,7 +124,7 @@ def run_headless(backend: str, n_steps: int):
     lowest = np.inf
     for i in range(n_steps):
         dz = drive(world, right_pin, right_targets_init, i)
-        x = np.asarray(trusty.fem.read_positions(world, body))
+        x = np.asarray(trusty.fem.positions(world, body))
         lowest = min(lowest, x[:, 2].min())
         if i % 10 == 0:
             face_dz = x[right_nodes, 2].mean() - right_targets_init[:, 2].mean()

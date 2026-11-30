@@ -52,7 +52,6 @@ def make_square_sheet(side: float, res: int, ox: float, oy: float, z0: float):
 
 
 def build_world(backend: str = "auto"):
-    trusty.check_capabilities("shells", "fem")
 
     beam_mesh = trusty.make_beam_hex_mesh(size=BEAM_SIZE, res=BEAM_RES)
     soft_mat  = trusty.StableNeoHookean(youngs_modulus=5.0e4, poisson_ratio=0.3)
@@ -80,14 +79,13 @@ def build_world(backend: str = "auto"):
 
 
 def _register_visuals(ps, world, beam, sheet):
-    beam_mesh = trusty.fem.read_mesh(world, beam)
-    bv = np.asarray(beam_mesh.vertices).copy()
-    bh = np.asarray(beam_mesh.elements)
+    bv = np.asarray(trusty.fem.positions(world, beam)).copy()
+    bh = np.asarray(trusty.fem.elements(world, beam))
     ps_beam = ps.register_volume_mesh("beam", bv, hexes=bh)
     ps_beam.set_edge_width(1.0)
 
-    sv = np.asarray(trusty.shells.read_positions(world, sheet))
-    sf = np.asarray(trusty.shells.read_triangles(world, sheet))
+    sv = np.asarray(trusty.shells.positions(world, sheet))
+    _, sf = trusty.surface.mesh(world, sheet)
     ps_sheet = ps.register_surface_mesh("sheet", sv, sf, smooth_shade=False)
     ps_sheet.set_edge_width(1.0)
     return ps_beam, ps_sheet
@@ -95,9 +93,9 @@ def _register_visuals(ps, world, beam, sheet):
 
 def _refresh(ps_beam, ps_sheet, world, beam, sheet):
     ps_beam.update_vertex_positions(
-        np.asarray(trusty.fem.read_mesh(world, beam).vertices))
+        np.asarray(trusty.fem.positions(world, beam)))
     ps_sheet.update_vertex_positions(
-        np.asarray(trusty.shells.read_positions(world, sheet)))
+        np.asarray(trusty.shells.positions(world, sheet)))
 
 
 def run_polyscope(world, beam, sheet, steps: int):
@@ -143,8 +141,8 @@ def main():
     if args.no_viewer:
         for _ in range(args.steps):
             world.step()
-        beam_x = np.asarray(trusty.fem.read_positions(world, beam))
-        sheet_x = trusty.shells.read_positions(world, sheet)
+        beam_x = np.asarray(trusty.fem.positions(world, beam))
+        sheet_x = trusty.shells.positions(world, sheet)
         print(f"after {args.steps} steps: beam top at z = {beam_x[:, 2].max():.3f} m "
               f"(rest {BEAM_SIZE[2]:.3f} m), lowest beam point z = "
               f"{beam_x[:, 2].min():.3f} m, sheet lowest point z = "

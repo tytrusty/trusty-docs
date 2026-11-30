@@ -37,7 +37,6 @@ def make_cube(center, size: float):
 
 
 def build_world(grid: int, mu: float, stiffness: float, backend: str):
-    trusty.check_capabilities("affine", "contact")
     size = 1.0
     spacing = 1.06 * size       # small gaps so cubes start separated
     base_z = 0.55 * size        # bottom layer just above the floor
@@ -68,7 +67,7 @@ def build_world(grid: int, mu: float, stiffness: float, backend: str):
 
 
 def min_surface_z(world, cubes) -> float:
-    return min(float(trusty.affine.surface(world, b)[0][:, 2].min())
+    return min(float(trusty.affine.surface_positions(world, b)[:, 2].min())
                for b in cubes)
 
 
@@ -104,7 +103,8 @@ def run_polyscope(world, cubes, steps: int):
     meshes = []
     rng = np.random.default_rng(0)
     for i, body in enumerate(cubes):
-        V, F = trusty.affine.surface(world, body)
+        V = trusty.affine.surface_positions(world, body)
+        _, F = trusty.surface.mesh(world, body)
         m = ps.register_surface_mesh(f"cube_{i}", np.asarray(V), np.asarray(F))
         m.set_color(tuple(rng.uniform(0.3, 0.9, size=3)))
         meshes.append((body, m))
@@ -117,7 +117,7 @@ def run_polyscope(world, cubes, steps: int):
             state["i"] += 1
             for body, m in meshes:
                 m.update_vertex_positions(
-                    np.asarray(trusty.affine.surface(world, body)[0]))
+                    np.asarray(trusty.affine.surface_positions(world, body)))
 
     def callback():
         _, state["playing"] = psim.Checkbox("play", state["playing"])

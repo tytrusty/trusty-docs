@@ -114,7 +114,8 @@ def run_polyscope(world, undamped, damped, steps, dt):
     meshes = []
     for name, (body, drive), color in (("undamped", undamped, (0.85, 0.4, 0.3)),
                                        ("damped", damped, (0.3, 0.55, 0.85))):
-        V, F = trusty.affine.surface(world, body)
+        V = trusty.affine.surface_positions(world, body)
+        _, F = trusty.surface.mesh(world, body)
         m = ps.register_surface_mesh(name, np.asarray(V), np.asarray(F))
         m.set_color(color)
         meshes.append((body, drive, m))
@@ -126,7 +127,7 @@ def run_polyscope(world, undamped, damped, steps, dt):
             world.step()
             state["i"] += 1
             for body, _, m in meshes:
-                m.update_vertex_positions(np.asarray(trusty.affine.surface(world, body)[0]))
+                m.update_vertex_positions(np.asarray(trusty.affine.surface_positions(world, body)))
 
     def callback():
         _, state["playing"] = psim.Checkbox("play", state["playing"])
@@ -144,7 +145,6 @@ def run_polyscope(world, undamped, damped, steps, dt):
 
 
 def main():
-    trusty.check_capabilities("affine")
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("--damping-ratio", type=float, default=1.0,
                    help="damping as a fraction of critical; below 1 the damped bar "

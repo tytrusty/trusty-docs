@@ -52,7 +52,6 @@ def make_box(center, half):
 
 
 def build_world(backend: str = "auto"):
-    trusty.check_capabilities("affine")
 
     world = trusty.World(backend=backend, timestep=0.01, newton=trusty.NewtonConfig(max_iters=50))
 
@@ -87,12 +86,12 @@ def build_world(backend: str = "auto"):
 
 
 def _register_visuals(ps, world, bar, beam):
-    bar_V, bar_F = trusty.affine.surface(world, bar)
+    bar_V = trusty.affine.surface_positions(world, bar)
+    _, bar_F = trusty.surface.mesh(world, bar)
     ps_bar = ps.register_surface_mesh("affine_bar", np.asarray(bar_V),
                                       np.asarray(bar_F), color=(0.55, 0.55, 0.6))
-    tm = trusty.fem.read_tet_mesh(world, beam)
     ps_beam = ps.register_volume_mesh(
-        "soft_beam", np.asarray(tm.vertices).copy(), tets=np.asarray(tm.elements))
+        "soft_beam", np.asarray(trusty.fem.positions(world, beam)).copy(), tets=np.asarray(trusty.fem.elements(world, beam)))
     ps_beam.set_color((0.9, 0.5, 0.2))
     ps_beam.set_edge_width(1.0)
     return ps_bar, ps_beam
@@ -100,9 +99,9 @@ def _register_visuals(ps, world, bar, beam):
 
 def _update_visuals(ps_bar, ps_beam, world, bar, beam):
     ps_bar.update_vertex_positions(
-        np.asarray(trusty.affine.surface(world, bar)[0]))
+        np.asarray(trusty.affine.surface_positions(world, bar)))
     ps_beam.update_vertex_positions(
-        np.asarray(trusty.fem.read_tet_mesh(world, beam).vertices))
+        np.asarray(trusty.fem.positions(world, beam)))
 
 
 def run_polyscope(world, bar, beam, steps: int):
@@ -145,7 +144,7 @@ def _root_cap_rigidity(V, root):
 
 def run_headless(world, bar, beam, steps: int):
     print(f"Running {steps} steps headless...")
-    V0    = np.asarray(trusty.fem.read_tet_mesh(world, beam).vertices).copy()
+    V0    = np.asarray(trusty.fem.positions(world, beam)).copy()
     root  = np.where(np.abs(V0[:, 0] - BAR_LEN) < 1e-9)[0]   # pinned verts
     rest0 = _root_cap_rigidity(V0, root)
     for i in range(steps):
@@ -154,7 +153,7 @@ def run_headless(world, bar, beam, steps: int):
         if (i + 1) % 50 == 0:
             print(f"  step {i + 1:4d}  iters={r.iterations}  "
                   f"res={r.final_residual:.2e}")
-    V1     = np.asarray(trusty.fem.read_tet_mesh(world, beam).vertices)
+    V1     = np.asarray(trusty.fem.positions(world, beam))
     z_tip  = V1[:, 2].min()
     strain = np.abs(_root_cap_rigidity(V1, root) - rest0).max() / rest0.max()
     print(f"Done. beam tip z dropped to {z_tip:.3f} (start ~{Z0:.3f}); "

@@ -162,7 +162,6 @@ def run_headless(body, world, steps: int, label: str):
 
 
 def main():
-    trusty.check_capabilities("subspace", "contact")
 
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("--backend", choices=["auto", "cpu", "cuda", "accelerate"],

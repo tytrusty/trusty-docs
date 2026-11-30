@@ -29,7 +29,6 @@ N, LENGTH, RADIUS, DROP_HEIGHT = 30, 1.0, 0.03, 0.5
 
 
 def build_world(backend: str = "auto"):
-    trusty.check_capabilities("rods", "contact")
 
     X = np.zeros((N, 3))
     X[:, 0] = np.linspace(0.0, LENGTH, N) - LENGTH / 2
@@ -60,7 +59,7 @@ def _register_visuals(ps, world, rod):
     ft = np.array([[0, 1, 2], [0, 2, 3]], dtype=np.int32)
     ps.register_surface_mesh("ground", fv, ft, color=(0.6, 0.6, 0.6))
 
-    X   = np.asarray(trusty.rods.read_positions(world, rod))
+    X   = np.asarray(trusty.rods.positions(world, rod))
     net = ps.register_curve_network("rod", X, _rod_edges(len(X)),
                                     color=(0.85, 0.55, 0.25))
     net.set_radius(RADIUS, relative=False)
@@ -77,7 +76,7 @@ def run_polyscope(world, rod, steps: int):
             world.step()
             state["i"] += 1
             net.update_node_positions(
-                np.asarray(trusty.rods.read_positions(world, rod)))
+                np.asarray(trusty.rods.positions(world, rod)))
 
     def callback():
         import polyscope.imgui as psim
@@ -100,7 +99,7 @@ def run_polyscope(world, rod, steps: int):
 def run_headless(world, rod, steps: int):
     for _ in range(steps):
         world.step()
-    z = np.asarray(trusty.rods.read_positions(world, rod))[:, 2]
+    z = np.asarray(trusty.rods.positions(world, rod))[:, 2]
     print(f"after {steps} steps: centerline at z = {z.min():.4f} to {z.max():.4f} m "
           f"(rod radius {RADIUS} m)")
 

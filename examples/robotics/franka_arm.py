@@ -31,7 +31,6 @@ PERIOD = 4.0  # s
 
 
 def build_world(backend: str = "auto"):
-    trusty.check_capabilities("affine")
     world = trusty.World(backend=backend, timestep=DT)
     return world, build_franka(world)
 

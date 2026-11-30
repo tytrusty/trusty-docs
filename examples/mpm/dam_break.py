@@ -76,7 +76,6 @@ def seed_particles(spacing, sample="poisson"):
 def build_world(args, newton=None):
     """The dam-break world. `newton`, if given, replaces the default Newton
     solver settings (the benchmark uses it)."""
-    trusty.check_capabilities("mpm", "contact")
 
     positions, particle_volume = seed_particles(args.spacing, args.sample)
     if newton is None:
@@ -86,12 +85,10 @@ def build_world(args, newton=None):
     trusty.contact.enable(world, trusty.contact.Config(dhat=5e-3))  # particles collide with the box
 
     # Water: dense, stiff in volume, with no shear stiffness.
-    material = trusty.mpm.MpmMaterial(
-        model=trusty.MaterialModel.QuadraticVolume,
-        density=1000.0,   # kg/m³
-        lam=args.bulk)    # bulk modulus (Pa)
+    material = trusty.QuadraticVolume(bulk_modulus=args.bulk)  # Pa
     trusty.mpm.add_mpm_particles(
         world, positions, particle_volume, material,
+        density=1000.0,                # kg/m³
         scheme=args.scheme,            # "cdpi" or "lite"
         cell_size=args.cell_size)      # background grid spacing (m)
 
@@ -107,7 +104,7 @@ def build_world(args, newton=None):
 def grid_wireframe(world):
     """The grid cells active this step, as the vertices and edges of a
     wireframe. Empty before the first step."""
-    ijk, cell_size = trusty.mpm.read_grid_cells(world)  # (N, 3) int, float
+    ijk, cell_size = trusty.mpm.grid_cells(world)  # (N, 3) int, float
     # Cell (i, j, k) spans [i, i+1] x [j, j+1] x [k, k+1] times cell_size.
     ijk = np.asarray(ijk)
     if ijk.size == 0:
@@ -128,14 +125,14 @@ def front(X):
 
 def run_headless(world, steps):
     """Step and print how far the water has run."""
-    X = np.asarray(trusty.mpm.read_particles(world))  # (P, 3) positions
+    X = np.asarray(trusty.mpm.particles(world))  # (P, 3) positions
     print(f"{'step':>5} {'front x':>8} {'top z':>7} {'iters':>5}")
     t0 = time.perf_counter()
     for i in range(1, steps + 1):
         world.step()
         report = world.last_report()
         if i % 20 == 0 or i == steps:
-            X = np.asarray(trusty.mpm.read_particles(world))
+            X = np.asarray(trusty.mpm.particles(world))
             print(f"{i:5d} {front(X):8.3f} {X[:, 2].max():7.3f} "
                   f"{report.iterations:5d}")
     print(f"{steps} steps in {time.perf_counter() - t0:.1f} s")
@@ -148,7 +145,7 @@ def run_polyscope(world, steps):
     box_V, box_F = open_box(BOX, WALL_RES)
     ps.register_surface_mesh("box", box_V, box_F, color=(0.85, 0.85, 0.95),
                              transparency=0.25)
-    X = np.asarray(trusty.mpm.read_particles(world))
+    X = np.asarray(trusty.mpm.particles(world))
     cloud = ps.register_point_cloud("water", X, radius=0.006, color=(0.3, 0.55, 0.95))
     state = {"i": 0, "playing": False, "grid": False}
 
@@ -161,7 +158,7 @@ def run_polyscope(world, steps):
         if (stepped or state["playing"]) and state["i"] < steps:
             world.step()
             state["i"] += 1
-            cloud.update_point_positions(np.asarray(trusty.mpm.read_particles(world)))
+            cloud.update_point_positions(np.asarray(trusty.mpm.particles(world)))
         if state["grid"]:
             V, E = grid_wireframe(world)
             if len(E):

@@ -36,7 +36,7 @@ def build_world(backend: str):
     world = trusty.World(backend=backend, timestep=1.0 / 60.0)
     beam = trusty.fem.add_hex_solid(world, mesh, material, density=1000.0)
 
-    X = np.asarray(trusty.fem.read_positions(world, beam))
+    X = np.asarray(trusty.fem.positions(world, beam))
     left = np.flatnonzero(np.abs(X[:, 0]) < 1e-6).tolist()
     right = np.flatnonzero((np.abs(X[:, 0] - BEAM_SIZE[0]) < 1e-6) & (np.abs(X[:, 2]) < 1e-6))
     right = right.tolist()
@@ -48,9 +48,8 @@ def build_world(backend: str):
 
 
 def _register_visuals(ps, world, beam):
-    mesh = trusty.fem.read_mesh(world, beam)
     ps_mesh = ps.register_volume_mesh(
-        "beam", np.asarray(mesh.vertices).copy(), hexes=np.asarray(mesh.elements))
+        "beam", np.asarray(trusty.fem.positions(world, beam)).copy(), hexes=np.asarray(trusty.fem.elements(world, beam)))
     ps_mesh.set_edge_width(1.0)
     return ps_mesh
 
@@ -71,7 +70,7 @@ def run_polyscope(backend: str, n_steps: int):
                 world.step()
                 state["i"] += 1
                 ps_mesh.update_vertex_positions(
-                    np.asarray(trusty.fem.read_mesh(world, beam).vertices))
+                    np.asarray(trusty.fem.positions(world, beam)))
         psim.Text(f"step {state['i']} / {n_steps}")
 
     ps.set_user_callback(callback)
@@ -80,12 +79,12 @@ def run_polyscope(backend: str, n_steps: int):
 
 def run_headless(backend: str, n_steps: int):
     world, beam, right = build_world(backend)
-    X = np.asarray(trusty.fem.read_positions(world, beam))
+    X = np.asarray(trusty.fem.positions(world, beam))
     print(f"{'step':>4}  {'midspan sag':>11}  {'roller slide x':>14}  {'roller drop z':>13}")
     for i in range(n_steps):
         world.step()
         if i % 10 == 9:
-            x = np.asarray(trusty.fem.read_positions(world, beam))
+            x = np.asarray(trusty.fem.positions(world, beam))
             sag = X[:, 2].min() - x[:, 2].min()
             slide = (x[right, 0] - X[right, 0]).mean()
             drop = np.abs(x[right, 2] - X[right, 2]).max()

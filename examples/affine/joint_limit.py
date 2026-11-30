@@ -59,7 +59,6 @@ def add_hinged_bar(world, center, lo, hi, with_limit):
 
 
 def build(lo, hi, backend):
-    trusty.check_capabilities("affine")
     z0 = 2.0
     world = trusty.World(backend=backend,
                          timestep=0.01,
@@ -114,7 +113,8 @@ def run_polyscope(world, free_bar, act_free, limited_bar, act_limited,
               ("limited", limited_bar, (0.3, 0.55, 0.85))]
     meshes = []
     for name, body, color in styled:
-        V, F = trusty.affine.surface(world, body)
+        V = trusty.affine.surface_positions(world, body)
+        _, F = trusty.surface.mesh(world, body)
         m = ps.register_surface_mesh(name, np.asarray(V), np.asarray(F))
         m.set_color(color)
         meshes.append((body, m))
@@ -130,7 +130,7 @@ def run_polyscope(world, free_bar, act_free, limited_bar, act_limited,
             state["i"] += 1
             for body, m in meshes:
                 m.update_vertex_positions(
-                    np.asarray(trusty.affine.surface(world, body)[0]))
+                    np.asarray(trusty.affine.surface_positions(world, body)))
 
     def callback():
         _, state["playing"] = psim.Checkbox("play", state["playing"])

@@ -110,7 +110,7 @@ def elbow_angle(world, fore):
     The forearm's centroid starts on +x level with the hinge, so the angle it
     subtends at the origin is the elbow flexion directly: 0 straight, rising as
     the muscle curls it up."""
-    V = np.asarray(trusty.affine.surface(world, fore)[0])
+    V = np.asarray(trusty.affine.surface_positions(world, fore))
     c = V.mean(axis=0)
     return float(np.arctan2(c[2], c[0]))
 
@@ -162,7 +162,8 @@ def run_polyscope(world, muscle, upper, fore, steps):
 
     meshes = []
     for name, body in (("upper arm", upper), ("forearm", fore)):
-        V, F = trusty.affine.surface(world, body)
+        V = trusty.affine.surface_positions(world, body)
+        _, F = trusty.surface.mesh(world, body)
         m = ps.register_surface_mesh(name, np.asarray(V), np.asarray(F))
         m.set_color((0.75, 0.72, 0.68))
         meshes.append((body, m))
@@ -184,7 +185,7 @@ def run_polyscope(world, muscle, upper, fore, steps):
             world.step()
             for body, m in meshes:
                 m.update_vertex_positions(
-                    np.asarray(trusty.affine.surface(world, body)[0]))
+                    np.asarray(trusty.affine.surface_positions(world, body)))
             muscle_curve.update_node_positions(
                 np.asarray(trusty.actuators.muscle_points(world, muscle)))
         psim.Text(f"elbow    {np.rad2deg(elbow_angle(world, fore)):+7.2f} deg")
@@ -196,7 +197,6 @@ def run_polyscope(world, muscle, upper, fore, steps):
 
 
 def main():
-    trusty.check_capabilities("affine")
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("--f-max", type=float, default=300.0,
                    help="peak isometric muscle force (N)")

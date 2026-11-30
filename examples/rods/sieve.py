@@ -45,7 +45,6 @@ def hole_width() -> float:
 
 
 def build_world(backend: str = "auto"):
-    trusty.check_capabilities("rods", "contact")
     world = trusty.World(backend=backend, timestep=1.0 / 120.0,
                          time_stepping="backward_euler")
     trusty.contact.enable(world, trusty.contact.Config(dhat=1e-3))
@@ -99,7 +98,7 @@ def run_viewer(world, bar_ids, rod_ids, steps: int):
     ps = init_polyscope(headless=False)
     nets = []
     for k, rod in enumerate(bar_ids + rod_ids):
-        x = np.asarray(trusty.rods.read_positions(world, rod))
+        x = np.asarray(trusty.rods.positions(world, rod))
         is_bar = k < len(bar_ids)
         net = ps.register_curve_network(
             f"bar{k}" if is_bar else f"rod{k - len(bar_ids)}", x, "line",
@@ -120,7 +119,7 @@ def run_viewer(world, bar_ids, rod_ids, steps: int):
             world.step()
             state["i"] += 1
             for net, rod in nets[len(bar_ids):]:
-                net.update_node_positions(np.asarray(trusty.rods.read_positions(world, rod)))
+                net.update_node_positions(np.asarray(trusty.rods.positions(world, rod)))
         psim.Text(f"step {state['i']} / {steps}")
 
     ps.set_user_callback(callback)
@@ -132,7 +131,7 @@ def run_headless(world, rod_ids, steps: int):
         world.step()
     print(f"after {steps} steps (holes {hole_width() * 1e3:.0f} mm wide):")
     for r, rod in zip(ROD_RADII, rod_ids):
-        low = np.asarray(trusty.rods.read_positions(world, rod))[:, 2].min()
+        low = np.asarray(trusty.rods.positions(world, rod))[:, 2].min()
         where = "fell through" if low < FLOOR_Z + 0.1 else "caught"
         print(f"  {2 * r * 1e3:4.0f} mm rod: {where}")
 

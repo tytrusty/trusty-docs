@@ -67,7 +67,6 @@ def icosphere(radius: float, center, subdiv: int = 1):
 
 
 def build_world(backend: str = "auto"):
-    trusty.check_capabilities("rods", "affine")
     world = trusty.World(backend=backend, timestep=0.005, newton=trusty.NewtonConfig(max_iters=60))
 
     # Rod chain: horizontal from the pivot to the ball, first vertex pinned.
@@ -98,7 +97,8 @@ def build_world(backend: str = "auto"):
 
 
 def _ball_center(world, ball):
-    V, _ = trusty.affine.surface(world, ball)
+    V = trusty.affine.surface_positions(world, ball)
+    _, _ = trusty.surface.mesh(world, ball)
     return np.asarray(V).mean(axis=0)
 
 
@@ -119,10 +119,11 @@ def run_headless(world, rod, ball, steps: int):
 
 
 def _register(ps, world, rod, ball):
-    ball_V, ball_F = trusty.affine.surface(world, ball)
+    ball_V = trusty.affine.surface_positions(world, ball)
+    _, ball_F = trusty.surface.mesh(world, ball)
     ps_ball = ps.register_surface_mesh("ball", np.asarray(ball_V),
                                        np.asarray(ball_F), color=(0.5, 0.5, 0.55))
-    X = np.asarray(trusty.rods.read_positions(world, rod))
+    X = np.asarray(trusty.rods.positions(world, rod))
     edges = np.array([[i, i + 1] for i in range(len(X) - 1)], dtype=np.int64)
     net = ps.register_curve_network("chain", X, edges, color=(0.3, 0.3, 0.3))
     net.set_radius(ROD_R, relative=False)
@@ -139,9 +140,9 @@ def run_polyscope(world, rod, ball, steps: int):
             world.step()
             state["i"] += 1
             ps_ball.update_vertex_positions(
-                np.asarray(trusty.affine.surface(world, ball)[0]))
+                np.asarray(trusty.affine.surface_positions(world, ball)))
             net.update_node_positions(
-                np.asarray(trusty.rods.read_positions(world, rod)))
+                np.asarray(trusty.rods.positions(world, rod)))
 
     def callback():
         import polyscope.imgui as psim

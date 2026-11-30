@@ -133,7 +133,8 @@ def run_polyscope(world, muscle, mus, rest, hexes, fiber, axis_yz, wall,
 
     ps.init()
     ps.set_ground_plane_mode("none")
-    V0, F0 = trusty.affine.surface(world, wall)
+    V0 = trusty.affine.surface_positions(world, wall)
+    _, F0 = trusty.surface.mesh(world, wall)
     wall_mesh = ps.register_surface_mesh("wall", np.asarray(V0), np.asarray(F0))
     mverts = ps.register_volume_mesh(
         "muscle", np.asarray(trusty.subspace.deformed_positions(world, body=muscle)),
@@ -152,7 +153,7 @@ def run_polyscope(world, muscle, mus, rest, hexes, fiber, axis_yz, wall,
             world.step()
             P = np.asarray(trusty.subspace.deformed_positions(world, body=muscle))
             mverts.update_vertex_positions(P)
-            wall_mesh.update_vertex_positions(np.asarray(trusty.affine.surface(world, wall)[0]))
+            wall_mesh.update_vertex_positions(np.asarray(trusty.affine.surface_positions(world, wall)))
             ang = tip_twist_degrees(P, rest, tip, axis_yz)
             psim.Text(f"activation = {a:.2f}   free-end twist = {ang:+.0f} deg")
         psim.TextWrapped(
@@ -165,7 +166,6 @@ def run_polyscope(world, muscle, mus, rest, hexes, fiber, axis_yz, wall,
 
 
 def main():
-    trusty.check_capabilities("subspace", "affine")
 
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("--backend", choices=["auto", "cpu", "cuda", "accelerate"],

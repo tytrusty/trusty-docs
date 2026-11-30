@@ -233,7 +233,8 @@ def meshes(world, franka):
     """[(name, V, F, rgb)] of every body of the arm, for rendering."""
     out = []
     for name, body in franka.bodies.items():
-        V, F = trusty.affine.surface(world, body)
+        V = trusty.affine.surface_positions(world, body)
+        _, F = trusty.surface.mesh(world, body)
         out.append((name, np.asarray(V), np.asarray(F),
                     (0.25, 0.25, 0.28) if name in FINGER_LINKS else (0.92, 0.92, 0.94)))
     return out
@@ -243,7 +244,8 @@ def register_meshes(ps, world, franka):
     """Show every body of the arm in polyscope; returns {body name: mesh}."""
     out = {}
     for name, body in franka.bodies.items():
-        V, F = trusty.affine.surface(world, body)
+        V = trusty.affine.surface_positions(world, body)
+        _, F = trusty.surface.mesh(world, body)
         out[name] = ps.register_surface_mesh(name, np.asarray(V), np.asarray(F),
                                              color=(0.92, 0.92, 0.94), smooth_shade=True)
     return out
@@ -251,4 +253,4 @@ def register_meshes(ps, world, franka):
 
 def update_meshes(world, franka, meshes):
     for name, body in franka.bodies.items():
-        meshes[name].update_vertex_positions(np.asarray(trusty.affine.surface(world, body)[0]))
+        meshes[name].update_vertex_positions(np.asarray(trusty.affine.surface_positions(world, body)))

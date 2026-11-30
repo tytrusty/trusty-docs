@@ -36,7 +36,6 @@ def shifted_hex_mesh(size, res, translate):
 
 
 def build_world(backend: str):
-    trusty.check_capabilities("contact", "mpm")
 
     floor_z = 0.0
     cell    = 0.05
@@ -49,21 +48,18 @@ def build_world(backend: str):
     # FEM slab resting just above the floor (non-penetrating start).
     slab_mesh = shifted_hex_mesh((0.8, 0.8, 0.15), (4, 4, 1),
                                  (-0.4, -0.4, floor_z + 0.005))
-    mat  = trusty.StableNeoHookean(youngs_modulus=3e5, poisson_ratio=0.40)
-    slab = trusty.fem.add_hex_solid(world, slab_mesh, mat, density=1000.0)
+    slab_material = trusty.StableNeoHookean(youngs_modulus=3e5, poisson_ratio=0.40)
+    slab = trusty.fem.add_hex_solid(world, slab_mesh, slab_material, density=1000.0)
 
-    # One MPM blob well above the slab (gap >> dhat). A soft, near-fluid
-    # material so it splats rather than bounces.
+    # One MPM blob well above the slab (gap >> dhat). A fluid, so it splats
+    # rather than bounces.
     pts = trusty.generate_particle_grid(
         lo=[-0.15, -0.15, floor_z + 0.45],
         hi=[0.15, 0.15, floor_z + 0.70],
         spacing=cell * 0.5, mode="uniform")
-    mmat = trusty.mpm.MpmMaterial()
-    mmat.density = 1000.0
-    mmat.mu      = 1e3
-    mmat.lam     = 1e4
+    blob_material = trusty.QuadraticVolume(bulk_modulus=1e4)
     particle_volume = (cell * 0.5) ** 3
-    trusty.mpm.add_mpm_particles(world, pts, particle_volume, mmat,
+    trusty.mpm.add_mpm_particles(world, pts, particle_volume, blob_material, density=1000.0,
                                  cell_size=cell, cdpi_domain_scale=0.25)
 
     trusty.add_floor_plane(world, floor_z)
@@ -73,11 +69,11 @@ def build_world(backend: str):
 
 
 def slab_min_z(world, slab) -> float:
-    return float(np.asarray(trusty.fem.read_mesh(world, slab).vertices)[:, 2].min())
+    return float(np.asarray(trusty.fem.positions(world, slab))[:, 2].min())
 
 
 def particle_min_z(world) -> float:
-    P = np.asarray(trusty.mpm.read_particles(world))
+    P = np.asarray(trusty.mpm.particles(world))
     return float(P[:, 2].min()) if P.size else float("inf")
 
 
@@ -116,12 +112,11 @@ def run_polyscope(world, slab, floor_z, steps: int):
     floor_f = np.array([[0, 1, 2], [0, 2, 3]], dtype=np.int32)
     ps.register_surface_mesh("floor", floor_v, floor_f, color=(0.85, 0.85, 0.85))
 
-    slab_mesh = trusty.fem.read_mesh(world, slab)
     ps_slab = ps.register_volume_mesh(
-        "fem slab", np.asarray(slab_mesh.vertices).copy(),
-        hexes=np.asarray(slab_mesh.elements), color=(0.30, 0.55, 0.85))
+        "fem slab", np.asarray(trusty.fem.positions(world, slab)).copy(),
+        hexes=np.asarray(trusty.fem.elements(world, slab)), color=(0.30, 0.55, 0.85))
 
-    X0 = np.asarray(trusty.mpm.read_particles(world))
+    X0 = np.asarray(trusty.mpm.particles(world))
     pcloud = ps.register_point_cloud("mpm particles", X0,
                                      radius=0.008,
                                      point_render_mode="sphere")
@@ -142,8 +137,8 @@ def run_polyscope(world, slab, floor_z, steps: int):
                 world.step()
                 state["i"] += 1
             ps_slab.update_vertex_positions(
-                np.asarray(trusty.fem.read_mesh(world, slab).vertices))
-            X = np.asarray(trusty.mpm.read_particles(world))
+                np.asarray(trusty.fem.positions(world, slab)))
+            X = np.asarray(trusty.mpm.particles(world))
             pcloud.update_point_positions(X)
             pcloud.add_scalar_quantity("z", X[:, 2], enabled=True)
 

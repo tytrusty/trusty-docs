@@ -27,7 +27,6 @@ def shifted_hex_mesh(size, res, translate):
 
 
 def build_world(backend: str):
-    trusty.check_capabilities("contact")
 
     floor_z = 0.0
     # Stiff-ish slab resting on the floor; a small soft beam dropped onto it.
@@ -53,7 +52,7 @@ def build_world(backend: str):
 
 
 def body_min_z(world, body) -> float:
-    return float(np.asarray(trusty.fem.read_mesh(world, body).vertices)[:, 2].min())
+    return float(np.asarray(trusty.fem.positions(world, body))[:, 2].min())
 
 
 def run_headless(world, bodies, steps: int):

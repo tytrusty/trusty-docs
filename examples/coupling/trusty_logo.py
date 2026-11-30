@@ -170,14 +170,10 @@ class ContactCensus(trusty.contact.ContactObserver):
 
 def s_material():
     """The s's MPM material: a soft, shape-holding elastic solid."""
-    return trusty.mpm.MpmMaterial(
-        model=trusty.MaterialModel.StableNeoHookean, density=1000.0,
-        mu=S_E / (2.0 * (1.0 + S_NU)),
-        lam=S_E * S_NU / ((1.0 + S_NU) * (1.0 - 2.0 * S_NU)))
+    return trusty.StableNeoHookean(youngs_modulus=S_E, poisson_ratio=S_NU)
 
 
 def build_world(backend: str = "auto", dt: float = 0.02):
-    trusty.check_capabilities("contact", "affine", "shells", "mpm", "embedded", "rods")
     letters = load_letters()
     census = ContactCensus()
     # No gravity; quasi-static: each step starts at rest, so the letters move
@@ -217,7 +213,7 @@ def build_world(backend: str = "auto", dt: float = 0.02):
     # cells two particles wide, so each particle's volume matches its domain
     h = float(d["spacing"])
     b["s"] = trusty.mpm.add_mpm_particles(
-        world, d["points"], h ** 3, s_material(), cell_size=2.0 * h,
+        world, d["points"], h ** 3, s_material(), density=1000.0, cell_size=2.0 * h,
         friction_mu=MU)
 
     d = letters["t"]   # t: hexahedral solid
@@ -227,7 +223,7 @@ def build_world(backend: str = "auto", dt: float = 0.02):
         density=1000.0, friction_mu=MU)
 
     d = letters["y"]   # y: a voxel grid carrying the letter's smooth surface
-    b["y"] = trusty.embedded.add_embedded_solid(
+    b["y"] = trusty.fem.add_embedded_solid(
         world, d["vertices"], d["triangles"], voxel_size=Y_VOXEL,
         material=trusty.StableNeoHookean(youngs_modulus=E_Y, poisson_ratio=Y_NU),
         density=1000.0, friction_mu=MU)
@@ -262,33 +258,34 @@ def affine_map(V0, V):
 def read_state(world, b, letters):
     """Every body's current geometry, keyed by name."""
     s = {}
-    s["T"] = np.asarray(trusty.fem.read_tet_mesh(world, b["T"]).vertices)
-    s["r_stem"] = np.asarray(trusty.affine.surface(world, b["r_stem"])[0])
-    s["r_arm"] = np.asarray(trusty.affine.surface(world, b["r_arm"])[0])
+    s["T"] = np.asarray(trusty.fem.positions(world, b["T"]))
+    s["r_stem"] = np.asarray(trusty.affine.surface_positions(world, b["r_stem"]))
+    s["r_arm"] = np.asarray(trusty.affine.surface_positions(world, b["r_arm"]))
     # the hinge axis's two ends, carried by the stem
     A, p = affine_map(letters["r"]["stem_vertices"], s["r_stem"])
     h = letters["r"]["hinge"]
     ends = np.array([h - [0, 0.5 * DEPTH, 0], h + [0, 0.5 * DEPTH, 0]])
     s["r_hinge"] = ends @ A.T + p
-    s["u"] = np.asarray(trusty.shells.read_positions(world, b["u"]))
-    s["s"] = np.asarray(trusty.mpm.read_particles(world))
-    s["t"] = np.asarray(trusty.fem.read_mesh(world, b["t"]).vertices)
-    s["y"] = np.asarray(trusty.embedded.read_embedded_surface(world, b["y"]))
-    s["y_grid"] = np.asarray(trusty.fem.read_mesh(world, b["y"]).vertices)
+    s["u"] = np.asarray(trusty.shells.positions(world, b["u"]))
+    s["s"] = np.asarray(trusty.mpm.particles(world))
+    s["t"] = np.asarray(trusty.fem.positions(world, b["t"]))
+    s["y"] = np.asarray(trusty.fem.surface_positions(world, b["y"]))
+    s["y_grid"] = np.asarray(trusty.fem.positions(world, b["y"]))
     for name in RODS:
-        s[name] = np.asarray(trusty.rods.read_positions(world, b[name]))
+        s[name] = np.asarray(trusty.rods.positions(world, b[name]))
     return s
 
 
 def topology(world, b, letters):
     """The connectivity that goes with read_state (fixed over the run)."""
+    _, y_F = trusty.surface.mesh(world, b["y"])
     return {"T_tets": letters["T"]["tets"],
             "r_stem_triangles": letters["r"]["stem_triangles"],
             "r_arm_triangles": letters["r"]["arm_triangles"],
             "u_triangles": letters["u"]["triangles"],
             "t_hexes": letters["t"]["hexes"],
-            "y_triangles": np.asarray(trusty.embedded.surface_triangles(world, b["y"])),
-            "y_grid_hexes": np.asarray(trusty.fem.read_mesh(world, b["y"]).elements)}
+            "y_triangles": y_F,
+            "y_grid_hexes": np.asarray(trusty.fem.elements(world, b["y"]))}
 
 
 def letter_points(s, ch):

@@ -38,8 +38,8 @@ SOLIDS = {"hex": (trusty.make_beam_hex_mesh, trusty.fem.add_hex_solid),
 
 def end_faces(world, body, x):
     """Indices of the body's surface triangles that lie on the plane at `x`."""
-    tris = np.asarray(trusty.fem.read_surface_triangles(world, body))
-    verts = np.asarray(trusty.fem.read_positions(world, body))
+    _, tris = trusty.surface.mesh(world, body)
+    verts = np.asarray(trusty.fem.positions(world, body))
     on_plane = np.all(np.abs(verts[tris, 0] - x) < 1e-9, axis=1)
     return np.flatnonzero(on_plane).tolist()
 
@@ -77,7 +77,7 @@ def ramp(world, load, step: int, steps: int):
 
 
 def _register(ps, world, body, mesh, element):
-    x = np.asarray(trusty.fem.read_positions(world, body)).copy()
+    x = np.asarray(trusty.fem.positions(world, body)).copy()
     cells = {"hexes": np.asarray(mesh.elements)} if element == "hex" else \
         {"tets": np.asarray(mesh.elements)}
     ps_mesh = ps.register_volume_mesh("bar", x, **cells)
@@ -97,7 +97,7 @@ def run_polyscope(world, body, load, mesh, element, steps):
         if (psim.Button("step") or state["playing"]) and state["i"] < steps:
             ramp(world, load, state["i"], steps)
             state["i"] += 1
-            ps_mesh.update_vertex_positions(trusty.fem.read_positions(world, body))
+            ps_mesh.update_vertex_positions(trusty.fem.positions(world, body))
         t = traction_at(state["i"] - 1, steps) if state["i"] else 0.0
         psim.Text(f"step {state['i']} / {steps}   traction_x = {t:.0f} Pa")
 
@@ -109,7 +109,7 @@ def run_headless(world, body, load, mesh, steps):
     rest = np.asarray(mesh.vertices)
     for i in range(steps):
         ramp(world, load, i, steps)
-    x = np.asarray(trusty.fem.read_positions(world, body))
+    x = np.asarray(trusty.fem.positions(world, body))
     tractions = trusty.loads.tractions(world, load)
 
     def mean_dx(xref):

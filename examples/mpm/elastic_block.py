@@ -26,7 +26,6 @@ CELL_SIZE = 0.04  # grid cell size (m)
 
 
 def build_world(args):
-    trusty.check_capabilities("mpm", "contact")
 
     lo, hi = np.array([-0.1, -0.1, 0.3]), np.array([0.1, 0.1, 0.5])
     positions = trusty.generate_particle_grid(lo, hi, SPACING, mode="uniform")
@@ -38,12 +37,8 @@ def build_world(args):
 
     # A soft elastic solid: it resists shearing as well as compression, so it
     # keeps its shape where water would flow.
-    lame = trusty.LameParams.from_young_poisson(1e5, 0.3)  # Young's modulus (Pa), Poisson's ratio
-    material = trusty.mpm.MpmMaterial(
-        model=trusty.MaterialModel.StableNeoHookean,
-        density=1000.0,   # kg/m³
-        mu=lame.mu, lam=lame.lam)
-    trusty.mpm.add_mpm_particles(world, positions, particle_volume, material,
+    material = trusty.StableNeoHookean(youngs_modulus=1e5, poisson_ratio=0.3)
+    trusty.mpm.add_mpm_particles(world, positions, particle_volume, material, density=1000.0,  # kg/m³
                                  cell_size=CELL_SIZE)
     return world
 
@@ -54,7 +49,7 @@ def run_headless(world, steps):
     for i in range(1, steps + 1):
         world.step()
         if i % 20 == 0 or i == steps:
-            X = np.asarray(trusty.mpm.read_particles(world))
+            X = np.asarray(trusty.mpm.particles(world))
             print(f"{i:5d} {X[:, 2].min():9.3f} {X[:, 2].max():7.3f} "
                   f"{world.last_report().iterations:5d}")
 
@@ -63,7 +58,7 @@ def run_polyscope(world, steps):
     ps = init_polyscope(headless=False)
     import polyscope.imgui as psim
 
-    X = np.asarray(trusty.mpm.read_particles(world))
+    X = np.asarray(trusty.mpm.particles(world))
     cloud = ps.register_point_cloud("block", X, radius=0.006, color=(0.9, 0.5, 0.3))
     state = {"i": 0, "playing": False}
 
@@ -74,7 +69,7 @@ def run_polyscope(world, steps):
         if (stepped or state["playing"]) and state["i"] < steps:
             world.step()
             state["i"] += 1
-            cloud.update_point_positions(np.asarray(trusty.mpm.read_particles(world)))
+            cloud.update_point_positions(np.asarray(trusty.mpm.particles(world)))
         psim.Text(f"step {state['i']} / {steps}   iters={world.last_report().iterations}")
 
     ps.set_user_callback(callback)

@@ -22,7 +22,6 @@ import trusty
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from utils import init_polyscope   # noqa: E402
 
-trusty.check_capabilities("fem", "contact")
 
 BLANK_SIZE = (0.044, 0.044, 0.0015)
 BLANK_RES  = (21, 21, 2)
@@ -121,7 +120,7 @@ def build_scene(backend: str) -> Scene:
     blank = trusty.fem.add_hex_solid(world, blank_mesh(GAP), steel, density=7850.0,
                                      order=trusty.fem.ElementOrder.QuadraticSerendipity,
                                      friction_mu=MU)
-    rest = np.asarray(trusty.fem.read_positions(world, blank))
+    rest = np.asarray(trusty.fem.positions(world, blank))
     rim = np.flatnonzero((np.abs(np.abs(rest[:, 0]) - BLANK_SIZE[0] / 2.0) < 1e-9)
                          | (np.abs(np.abs(rest[:, 1]) - BLANK_SIZE[1] / 2.0) < 1e-9))
     trusty.constraints.add_pin(world, blank, rim.tolist())
@@ -129,12 +128,12 @@ def build_scene(backend: str) -> Scene:
     punch = trusty.fem.add_hex_solid(world, punch_mesh(2.0 * GAP + BLANK_SIZE[2]),
                                      trusty.Hencky(youngs_modulus=E, poisson_ratio=NU),
                                      density=7850.0, friction_mu=MU)
-    punch_rest = np.asarray(trusty.fem.read_positions(world, punch)).copy()
+    punch_rest = np.asarray(trusty.fem.positions(world, punch)).copy()
     per_node = DRIVE_STIFFNESS * np.pi * PUNCH_R**2 / PUNCH_H / len(punch_rest)
     punch_pin = trusty.constraints.add_pin(
         world, punch, list(range(len(punch_rest))), targets=punch_rest, stiffness=per_node)
 
-    x = np.asarray(trusty.fem.read_positions(world, blank))
+    x = np.asarray(trusty.fem.positions(world, blank))
     top = np.flatnonzero(x[:, 2] > GAP + BLANK_SIZE[2] - 1e-9)
     probe = int(top[np.argmin(np.hypot(x[top, 0], x[top, 1]))])
     return Scene(world, blank, punch, punch_pin, punch_rest, probe, float(x[probe, 2]))
@@ -157,7 +156,7 @@ def advance(s: Scene, step: int) -> None:
 
 def cup_depth(s: Scene) -> float:
     """How far (m) the centre of the blank's top face sits below where it started."""
-    return s.probe_z0 - float(np.asarray(trusty.fem.read_positions(s.world, s.blank))[s.probe, 2])
+    return s.probe_z0 - float(np.asarray(trusty.fem.positions(s.world, s.blank))[s.probe, 2])
 
 
 def report(s: Scene, step: int) -> str:
@@ -176,10 +175,11 @@ def run_viewer(backend: str, steps: int) -> None:
     s = build_scene(backend)
     V, F = die_wall()
     ps.register_surface_mesh("die", V, F, smooth_shade=True, color=(0.35, 0.37, 0.40))
-    meshes = {body: ps.register_surface_mesh(
-                  name, np.asarray(trusty.fem.read_positions(s.world, body)),
-                  np.asarray(trusty.fem.read_surface_triangles(s.world, body)))
-              for name, body in (("blank", s.blank), ("punch", s.punch))}
+    meshes = {}
+    for name, body in (("blank", s.blank), ("punch", s.punch)):
+        _, F = trusty.surface.mesh(s.world, body)
+        meshes[body] = ps.register_surface_mesh(
+            name, np.asarray(trusty.fem.positions(s.world, body)), F)
     state = {"i": 0, "playing": False, "pressed": None}
 
     def callback():
@@ -192,10 +192,10 @@ def run_viewer(backend: str, steps: int) -> None:
             if state["i"] == PRESS_STEPS:
                 state["pressed"] = cup_depth(s)
             for body, m in meshes.items():
-                m.update_vertex_positions(np.asarray(trusty.fem.read_positions(s.world, body)))
+                m.update_vertex_positions(np.asarray(trusty.fem.positions(s.world, body)))
             meshes[s.blank].add_scalar_quantity(
                 "accumulated plastic strain",
-                np.asarray(trusty.fem.read_plastic_strain(s.world, s.blank)),
+                np.asarray(trusty.fem.plastic_strain(s.world, s.blank)),
                 enabled=True, cmap="turbo")
         phase = "pressing" if state["i"] < PRESS_STEPS else "releasing"
         psim.Text(f"step {state['i']} / {steps}  ({phase})   "

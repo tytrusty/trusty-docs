@@ -88,7 +88,6 @@ def main():
     p.add_argument("--no-column", action="store_true", help="leave the column out")
     args = p.parse_args()
 
-    trusty.check_capabilities("affine")
     world = trusty.World(backend=args.backend, timestep=args.dt, time_stepping="bdf2",
                          newton=trusty.NewtonConfig(max_iters=50))
     column, column_mesh = not args.no_column, []

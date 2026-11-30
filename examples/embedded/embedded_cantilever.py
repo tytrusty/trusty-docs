@@ -82,7 +82,6 @@ def build_world(
     rescale_to: float | None = None,
     order=ORDER.Linear,
 ):
-    trusty.check_capabilities("embedded")
 
     if mesh_path is not None:
         V, F = load_mesh(mesh_path)
@@ -121,7 +120,7 @@ def build_world(
                          time_stepping="bdf2")
     # V (n, 3) and F (m, 3): the triangle surface. It is filled with hexes
     # of edge voxel_size, which carry the simulation.
-    body = trusty.embedded.add_embedded_solid(
+    body = trusty.fem.add_embedded_solid(
         world, V, F, voxel_size=voxel_size, material=material, density=1000.0,
         order=order)
 
@@ -135,8 +134,8 @@ def build_world(
 
 def _register_visuals(ps, world, body, show_hexes: bool = True):
     # The deformed input surface: one row per vertex of V, and its triangles.
-    V = np.asarray(trusty.embedded.read_embedded_surface(world, body))
-    F = np.asarray(trusty.embedded.surface_triangles(world, body))
+    V = np.asarray(trusty.fem.surface_positions(world, body))
+    _, F = trusty.surface.mesh(world, body)
     ps_mesh = ps.register_surface_mesh("bar", V, F, smooth_shade=False)
     ps_mesh.set_edge_width(1.0)
     ps_mesh.set_color((0.85, 0.55, 0.25))
@@ -144,11 +143,10 @@ def _register_visuals(ps, world, body, show_hexes: bool = True):
     ps_hex = None
     if show_hexes:
         # The hex grid that carries the simulation, at its current positions.
-        hex_mesh = trusty.fem.read_mesh(world, body)
         ps_hex = ps.register_volume_mesh(
             "voxel hexes",
-            np.asarray(hex_mesh.vertices),
-            hexes=np.asarray(hex_mesh.elements))
+            np.asarray(trusty.fem.positions(world, body)),
+            hexes=np.asarray(trusty.fem.elements(world, body)))
         ps_hex.set_color((0.45, 0.6, 0.85))
         ps_hex.set_edge_width(1.0)
         ps_hex.set_transparency(0.55)
@@ -158,10 +156,10 @@ def _register_visuals(ps, world, body, show_hexes: bool = True):
 
 def _update_visuals(ps_mesh, ps_hex, world, body):
     ps_mesh.update_vertex_positions(
-        np.asarray(trusty.embedded.read_embedded_surface(world, body)))
+        np.asarray(trusty.fem.surface_positions(world, body)))
     if ps_hex is not None:
         ps_hex.update_vertex_positions(
-            np.asarray(trusty.fem.read_mesh(world, body).vertices))
+            np.asarray(trusty.fem.positions(world, body)))
 
 
 def run_polyscope(world, body, steps: int, show_hexes: bool = True):

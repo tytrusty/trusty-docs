@@ -40,8 +40,6 @@ def box_tris(center, half):
 
 
 def build_world(backend: str):
-    trusty.check_capabilities("contact")
-    trusty.check_capabilities("embedded")
 
     mat   = trusty.StableNeoHookean(youngs_modulus=3e5, poisson_ratio=0.40)
     world = trusty.World(backend=backend,
@@ -52,7 +50,7 @@ def build_world(backend: str):
     # Embedded voxel solid resting on the floor (base ~1cm above).
     emb_half = 0.15
     Ve, Fe   = box_tris((0.0, 0.0, emb_half + 0.01), emb_half)
-    emb = trusty.embedded.add_embedded_solid(
+    emb = trusty.fem.add_embedded_solid(
         world, Ve, Fe, voxel_size=0.08, material=mat, density=1000.0)
 
     # Near-rigid affine cube dropped from just above the embedded box top.
@@ -74,20 +72,21 @@ def run_headless(world, emb, emb_top: float, cube, steps: int):
         world.step()
         r = world.last_report()
         if (i + 1) % 20 == 0:
-            cz = float(trusty.affine.surface(world, cube)[0][:, 2].min())
+            cz = float(trusty.affine.surface_positions(world, cube)[:, 2].min())
             print(f"  step {i + 1:4d}  cube_min_z={cz:+.4f}  "
                   f"iters={r.iterations}  res={r.final_residual:.2e}")
-    cz = float(trusty.affine.surface(world, cube)[0][:, 2].min())
+    cz = float(trusty.affine.surface_positions(world, cube)[:, 2].min())
     print(f"Done. cube_min_z={cz:+.4f} (embedded top ~{emb_top:.3f}).")
 
 
 def run_polyscope(world, emb, emb_top: float, cube, steps: int):
     ps = init_polyscope(headless=False)
-    read_V = trusty.embedded.read_embedded_surface
+    _, emb_F = trusty.surface.mesh(world, emb)
     emb_mesh = ps.register_surface_mesh(
-        "embedded box", np.asarray(read_V(world, emb)),
-        np.asarray(trusty.embedded.surface_triangles(world, emb)))
-    Vc, Fc = trusty.affine.surface(world, cube)
+        "embedded box", trusty.fem.surface_positions(world, emb),
+        emb_F)
+    Vc = trusty.affine.surface_positions(world, cube)
+    _, Fc = trusty.surface.mesh(world, cube)
     cube_mesh = ps.register_surface_mesh("affine cube", np.asarray(Vc), np.asarray(Fc))
 
     state = {"i": 0, "playing": False}   # play starts OFF
@@ -98,10 +97,10 @@ def run_polyscope(world, emb, emb_top: float, cube, steps: int):
         if (psim.Button("step") or state["playing"]) and state["i"] < steps:
             world.step()
             state["i"] += 1
-            emb_mesh.update_vertex_positions(np.asarray(read_V(world, emb)))
-            cube_mesh.update_vertex_positions(np.asarray(trusty.affine.surface(world, cube)[0]))
+            emb_mesh.update_vertex_positions(trusty.fem.surface_positions(world, emb))
+            cube_mesh.update_vertex_positions(np.asarray(trusty.affine.surface_positions(world, cube)))
         psim.Text(f"step {state['i']} / {steps}")
-        cz = float(trusty.affine.surface(world, cube)[0][:, 2].min())
+        cz = float(trusty.affine.surface_positions(world, cube)[:, 2].min())
         psim.Text(f"cube min_z {cz:+.4f}   (embedded top ~{emb_top:.3f})")
         rep = world.last_report()
         psim.Text(f"iters={rep.iterations}  res={rep.final_residual:.2e}")

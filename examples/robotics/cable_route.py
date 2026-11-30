@@ -110,7 +110,7 @@ class Clip:
 
     def lip_gap(self, world):
         """Opening between the two lips (m)."""
-        y = [self.to_local(np.asarray(trusty.affine.surface(world, b)[0]))[:, 1] for b in self.jaws]
+        y = [self.to_local(np.asarray(trusty.affine.surface_positions(world, b)))[:, 1] for b in self.jaws]
         return float(y[0].min() - y[1].max())
 
     def seated(self, X):
@@ -219,7 +219,6 @@ def main():
                         "negative pulls the cable taut, which presses it onto the lips")
     args = p.parse_args()
 
-    trusty.check_capabilities("affine", "contact", "rods")
     world = trusty.World(backend=args.backend, timestep=args.dt, time_stepping="bdf2",
                          newton=trusty.NewtonConfig(max_iters=80))
     trusty.contact.enable(world, trusty.contact.Config(dhat=DHAT))
@@ -247,7 +246,7 @@ def main():
     grip_vertex = [int(round((reach[k] + PRESS_OFF + args.slack) / CABLE_EDGE)) for k in range(3)]
 
     def cable_points():
-        return np.asarray(trusty.rods.read_positions(world, cable))
+        return np.asarray(trusty.rods.positions(world, cable))
 
     trajectory = Trajectory(franka.tcp, 2 * franka.finger0).add([Waypoint(0.5, name="settle")])
     driver = Driver(world, franka, trajectory, args.dt)
@@ -274,7 +273,8 @@ def main():
         out = fr.meshes(world, franka)
         for i, clip in enumerate(clips):
             for side, body in enumerate(clip.jaws):
-                V, F = trusty.affine.surface(world, body)
+                V = trusty.affine.surface_positions(world, body)
+                _, F = trusty.surface.mesh(world, body)
                 out.append((f"clip{i}_jaw{side}", np.asarray(V), np.asarray(F), (0.2, 0.45, 0.85)))
         return out + [("cable", *tube(cable_points(), CABLE_R), (0.95, 0.55, 0.15))]
 

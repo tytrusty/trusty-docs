@@ -89,7 +89,6 @@ def held_corners(res: int):
     return [res * (res + 1), res * (res + 1) + res]   # vid(0, res), vid(res, res)
 
 
-trusty.check_capabilities("shells")
 
 BENDING = {"bac": trusty.shells.BendingModel.Bac,
            "qb": trusty.shells.BendingModel.QuadraticLagrange}
@@ -122,15 +121,15 @@ def build_world(backend: str = "auto", bending: str = "qb",
 def max_stretch(world, body, V, F) -> float:
     """The largest edge length now, over its rest length."""
     edges = np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]])
-    x = trusty.shells.read_positions(world, body)
+    x = trusty.shells.positions(world, body)
     rest = np.linalg.norm(V[edges[:, 0]] - V[edges[:, 1]], axis=1)
     now = np.linalg.norm(x[edges[:, 0]] - x[edges[:, 1]], axis=1)
     return float((now / rest).max())
 
 
 def _register_visuals(ps, world, body):
-    V = np.asarray(trusty.shells.read_positions(world, body))
-    F = np.asarray(trusty.shells.read_triangles(world, body))
+    V = np.asarray(trusty.shells.positions(world, body))
+    _, F = trusty.surface.mesh(world, body)
     ps_mesh = ps.register_surface_mesh("cloth", V, F, smooth_shade=False)
     ps_mesh.set_edge_width(1.0)
     return ps_mesh
@@ -146,7 +145,7 @@ def run_polyscope(world, body, steps: int):
             world.step()
             state["i"] += 1
             ps_mesh.update_vertex_positions(
-                np.asarray(trusty.shells.read_positions(world, body)))
+                np.asarray(trusty.shells.positions(world, body)))
 
     def callback():
         import polyscope.imgui as psim
@@ -189,7 +188,7 @@ def main():
     if args.no_viewer:
         for _ in range(args.steps):
             world.step()
-        x = trusty.shells.read_positions(world, body)
+        x = trusty.shells.positions(world, body)
         print(f"after {args.steps} steps: bottom at z = {x[:, 2].min():.3f} m "
               f"(rest {TOP_Z - SIDE:.3f} m), largest stretch "
               f"{max_stretch(world, body, V, F):.3f}")

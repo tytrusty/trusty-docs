@@ -45,7 +45,7 @@ MODELS = {
     "arap":              lambda: trusty.ARAP(
                              youngs_modulus=E, poisson_ratio=NU),
     "quadratic_volume":  lambda: trusty.QuadraticVolume(
-                             youngs_modulus=E, poisson_ratio=NU),
+                             bulk_modulus=E * NU / ((1 + NU) * (1 - 2 * NU))),
     "hencky":            lambda: trusty.Hencky(
                              youngs_modulus=E, poisson_ratio=NU),
     # A soft matrix and fibers along the beam that together match E along it.
@@ -88,7 +88,7 @@ def build_world(backend: str, names):
 
 def tip_deflection(world, body, tip, tip_rest_z) -> float:
     """Downward sag (m) of the free end, versus its rest height."""
-    V = np.asarray(trusty.fem.read_positions(world, body))
+    V = np.asarray(trusty.fem.positions(world, body))
     return tip_rest_z - float(V[tip, 2].mean())
 
 
@@ -101,10 +101,9 @@ def report(world, beams, tip, tip_rest_z):
 def _register_visuals(ps, world, beams):
     ps_meshes = []
     for i, (name, body) in enumerate(beams):
-        m = trusty.fem.read_mesh(world, body)
-        verts = np.asarray(m.vertices).copy()
+        verts = np.asarray(trusty.fem.positions(world, body)).copy()
         verts[:, 1] += i * GAP
-        pm = ps.register_volume_mesh(name, verts, hexes=np.asarray(m.elements))
+        pm = ps.register_volume_mesh(name, verts, hexes=np.asarray(trusty.fem.elements(world, body)))
         pm.set_edge_width(1.0)
         ps_meshes.append(pm)
     return ps_meshes
@@ -112,7 +111,7 @@ def _register_visuals(ps, world, beams):
 
 def _update_visuals(ps_meshes, world, beams):
     for i, (pm, (_, body)) in enumerate(zip(ps_meshes, beams)):
-        verts = np.asarray(trusty.fem.read_positions(world, body)).copy()
+        verts = np.asarray(trusty.fem.positions(world, body)).copy()
         verts[:, 1] += i * GAP
         pm.update_vertex_positions(verts)
 

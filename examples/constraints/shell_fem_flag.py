@@ -54,7 +54,6 @@ def make_sheet(x0, x1, z0, z1, resx, resz):
 
 
 def build_world(backend: str = "auto"):
-    trusty.check_capabilities("shells")
     world = trusty.World(backend=backend, timestep=0.01)
 
     # -- Target body: a soft Q2 hex pole, clamped at z = 0, centred on the z axis. --
@@ -64,7 +63,7 @@ def build_world(backend: str = "auto"):
     material = trusty.StableNeoHookean(youngs_modulus=2e7, poisson_ratio=0.4)
     pole = trusty.fem.add_hex_solid(world, mesh, material, density=500.0,
                                     order=trusty.fem.ElementOrder.Quadratic)
-    X = np.asarray(trusty.fem.read_positions(world, pole))
+    X = np.asarray(trusty.fem.positions(world, pole))
     trusty.constraints.add_pin(world, pole, np.flatnonzero(np.abs(X[:, 2]) < 1e-6).tolist())
 
     # -- Pinned body: a shell flag whose x = 0 edge lies on the pole's axis. --
@@ -83,20 +82,22 @@ def build_world(backend: str = "auto"):
 
 
 def _register(ps, world, pole, flag):
+    _, pole_F = trusty.surface.mesh(world, pole)
     ps_pole = ps.register_surface_mesh(
-        "pole", np.asarray(trusty.fem.read_positions(world, pole)).copy(),
-        np.asarray(trusty.fem.read_surface_triangles(world, pole)), color=(0.55, 0.55, 0.6))
+        "pole", np.asarray(trusty.fem.positions(world, pole)).copy(),
+        pole_F, color=(0.55, 0.55, 0.6))
+    _, flag_F = trusty.surface.mesh(world, flag)
     ps_flag = ps.register_surface_mesh(
-        "flag", np.asarray(trusty.shells.read_positions(world, flag)).copy(),
-        np.asarray(trusty.shells.read_triangles(world, flag)), color=(0.9, 0.5, 0.2))
+        "flag", np.asarray(trusty.shells.positions(world, flag)).copy(),
+        flag_F, color=(0.9, 0.5, 0.2))
     ps_flag.set_edge_width(1.0)
     ps.look_at((1.3, -2.2, 1.0), (0.25, 0.0, 0.6))
     return ps_pole, ps_flag
 
 
 def _update(world, pole, flag, ps_pole, ps_flag):
-    ps_pole.update_vertex_positions(np.asarray(trusty.fem.read_positions(world, pole)))
-    ps_flag.update_vertex_positions(np.asarray(trusty.shells.read_positions(world, flag)))
+    ps_pole.update_vertex_positions(np.asarray(trusty.fem.positions(world, pole)))
+    ps_flag.update_vertex_positions(np.asarray(trusty.shells.positions(world, flag)))
 
 
 def run_polyscope(world, pole, flag, steps: int):
@@ -124,16 +125,16 @@ def run_screenshots(world, pole, flag, steps: int, out_dir: Path):
     out_dir.mkdir(parents=True, exist_ok=True)
     ps_pole, ps_flag = _register(ps, world, pole, flag)
     ps.screenshot(str(out_dir / "flag_0000.png"), transparent_bg=False)
-    rest = np.asarray(trusty.fem.read_positions(world, pole)).copy()
+    rest = np.asarray(trusty.fem.positions(world, pole)).copy()
     top = np.flatnonzero(rest[:, 2] > POLE_HEIGHT - 1e-6)
     for i in range(steps):
         world.step()
         _update(world, pole, flag, ps_pole, ps_flag)
         ps.screenshot(str(out_dir / f"flag_{i + 1:04d}.png"), transparent_bg=False)
         if (i + 1) % 50 == 0:
-            tip = np.asarray(trusty.fem.read_positions(world, pole))[top].mean(axis=0)
+            tip = np.asarray(trusty.fem.positions(world, pole))[top].mean(axis=0)
             print(f"step {i + 1:4d}: pole top at x = {1e3 * tip[0]:+.1f} mm, "
-                  f"flag low point z = {np.asarray(trusty.shells.read_positions(world, flag))[:, 2].min():.3f} m")
+                  f"flag low point z = {np.asarray(trusty.shells.positions(world, flag))[:, 2].min():.3f} m")
     print(f"Wrote {steps + 1} screenshots to {out_dir}/")
 
 
