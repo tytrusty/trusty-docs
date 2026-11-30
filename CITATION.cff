@@ -9,8 +9,8 @@ abstract: >-
 authors:
   - family-names: "Trusty"
     given-names: "Ty"
-version: "0.1.0a12"
-date-released: "2026-11-23"
+version: "0.1.0a13"
+date-released: "2026-11-29"
 url: "https://tytrusty.github.io/trusty-docs/"
 repository: "https://github.com/tytrusty/trusty-docs"
 keywords:
