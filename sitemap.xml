@@ -31,6 +31,9 @@
         <loc>https://tytrusty.github.io/trusty-docs/examples/franka_reach_pick/</loc>
       </url>
       <url>
+        <loc>https://tytrusty.github.io/trusty-docs/examples/lumbar_spine/</loc>
+      </url>
+      <url>
         <loc>https://tytrusty.github.io/trusty-docs/examples/metal_forming/</loc>
       </url>
       <url>
@@ -73,9 +76,6 @@
         <loc>https://tytrusty.github.io/trusty-docs/modules/contact/</loc>
       </url>
       <url>
-        <loc>https://tytrusty.github.io/trusty-docs/modules/embedded/</loc>
-      </url>
-      <url>
         <loc>https://tytrusty.github.io/trusty-docs/modules/loads/</loc>
       </url>
       <url>
@@ -115,9 +115,6 @@
         <loc>https://tytrusty.github.io/trusty-docs/reference/control/</loc>
       </url>
       <url>
-        <loc>https://tytrusty.github.io/trusty-docs/reference/embedded/</loc>
-      </url>
-      <url>
         <loc>https://tytrusty.github.io/trusty-docs/reference/fem/</loc>
       </url>
       <url>
@@ -134,5 +131,8 @@
       </url>
       <url>
         <loc>https://tytrusty.github.io/trusty-docs/reference/subspace/</loc>
+      </url>
+      <url>
+        <loc>https://tytrusty.github.io/trusty-docs/reference/surface/</loc>
       </url>
 </urlset>
