@@ -40,6 +40,9 @@
         <loc>https://tytrusty.github.io/trusty-docs/examples/pneunet/</loc>
       </url>
       <url>
+        <loc>https://tytrusty.github.io/trusty-docs/examples/squeeze_ball/</loc>
+      </url>
+      <url>
         <loc>https://tytrusty.github.io/trusty-docs/examples/strain_wave_gear/</loc>
       </url>
       <url>
@@ -112,9 +115,6 @@
         <loc>https://tytrusty.github.io/trusty-docs/reference/contact/</loc>
       </url>
       <url>
-        <loc>https://tytrusty.github.io/trusty-docs/reference/control/</loc>
-      </url>
-      <url>
         <loc>https://tytrusty.github.io/trusty-docs/reference/fem/</loc>
       </url>
       <url>
@@ -124,10 +124,16 @@
         <loc>https://tytrusty.github.io/trusty-docs/reference/mpm/</loc>
       </url>
       <url>
+        <loc>https://tytrusty.github.io/trusty-docs/reference/robots/</loc>
+      </url>
+      <url>
         <loc>https://tytrusty.github.io/trusty-docs/reference/rods/</loc>
       </url>
       <url>
         <loc>https://tytrusty.github.io/trusty-docs/reference/shells/</loc>
+      </url>
+      <url>
+        <loc>https://tytrusty.github.io/trusty-docs/reference/sim/</loc>
       </url>
       <url>
         <loc>https://tytrusty.github.io/trusty-docs/reference/subspace/</loc>

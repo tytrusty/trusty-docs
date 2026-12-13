@@ -27,7 +27,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="zensical-0.1.4">
+      <meta name="generator" content="zensical-0.1.6">
     
     
       
@@ -38,7 +38,7 @@
       
         
       
-      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.5cb9f1ba.min.css">
+      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.66234c7e.min.css">
       
         
           
@@ -65,7 +65,7 @@
     
       <link rel="stylesheet" href="../../stylesheets/extra.css">
     
-    <script>__md_scope=new URL("../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce(((e,t)=>(e<<5)-e+t.charCodeAt(0)),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    <script>__md_scope=new URL("../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
     
       
 
@@ -315,6 +315,8 @@
       
         
       
+        
+      
     
     
     
@@ -389,6 +391,8 @@
       
         
           
+        
+      
         
       
         
@@ -812,6 +816,8 @@
       
         
       
+        
+      
     
     
     
@@ -880,6 +886,33 @@
     
   
   The Trusty logo
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/squeeze_ball/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Squeezing a ball
 
     
   </span>
@@ -1063,10 +1096,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_8" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_9" >
         
           
-          <label class="md-nav__link" for="__nav_4_8" id="__nav_4_8_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_4_9" id="__nav_4_9_label" tabindex="0">
             
   
   
@@ -1084,8 +1117,8 @@
           </label>
         
         
-          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_8_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_4_8">
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_9_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4_9">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -1719,6 +1752,8 @@
       
         
       
+        
+      
     
     
     
@@ -2129,6 +2164,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#trusty.constraints.add_spring" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;add_spring
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#trusty.constraints.reaction_forces" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2209,14 +2255,41 @@
   
   
     <li class="md-nav__item">
-      <a href="../control/" class="md-nav__link">
+      <a href="../robots/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  trusty.control
+  trusty.robots
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sim/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  trusty.sim
 
     
   </span>
@@ -2376,6 +2449,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#trusty.constraints.add_spring" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;add_spring
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#trusty.constraints.reaction_forces" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2413,7 +2497,7 @@
 <a id="trusty.constraints"></a>
     <div class="doc doc-contents first">
 
-        <p>Constraints: pins.</p>
+        <p>Constraints: pins and springs.</p>
 
 
 
@@ -2552,7 +2636,7 @@
 
     <div class="doc doc-contents ">
 
-        <p>Pin points of <code>body</code>: <code>nodes</code>, a list of node indices, or <code>faces</code>, a list of boundary-triangle indices (rows of F in <code>V, F = trusty.surface.mesh(world, body)</code>) whose vertices are pinned, ascending, each weighted by the rest area around it. With neither <code>to</code> nor <code>targets</code> the points are held where they are when the world is first built; <code>to=body</code> carries each with that body (a solid or affine body at any distance outside it, a shell or rod on its midsurface or centerline), and bars the two bodies from colliding unless <code>contact=PairContact.Keep</code>; <code>targets=X</code> (#points, 3, rows in the order of the points) pulls them toward X, rewritable with <code>set_pin_targets</code>. The pin is exact unless <code>stiffness</code> makes it compliant, an elastic energy of zero rest length: N/m for each node of <code>nodes</code>, N/m^3 (per unit of rest area) for <code>faces</code>. <code>plane=n</code> holds each point on the plane through its target with normal n (a roller: pinned along n, free across it); <code>line=a</code> holds it on the line through its target along a (a slider: free along a); a target then only places the plane or line, and its component along the free directions is ignored. Without either every direction is pinned, as it is for a pin to a body. Returns the pin's entity.</p>
+        <p>Pin points of <code>body</code>: <code>nodes</code>, a list of node indices, or <code>faces</code>, a list of boundary-triangle indices (rows of F in <code>V, F = trusty.surface.mesh(world, body)</code>) whose vertices are pinned, ascending, each weighted by the rest area around it. With neither <code>to</code> nor <code>targets</code> the points are held where they are when the world is first built; <code>to=body</code> attaches each point to the material point of that body at the same place at rest (on a shell or rod, the point must lie on it) and stops the two bodies colliding unless <code>contact=PairContact.Keep</code>; <code>targets=X</code> (#points, 3, rows in the order of the points) pulls them toward X, rewritable with <code>set_pin_targets</code>. The pin is exact unless <code>stiffness</code> makes it compliant, an elastic energy of zero rest length: N/m for each node of <code>nodes</code>, N/m^3 (per unit of rest area) for <code>faces</code>. <code>plane=n</code> holds each point on the plane through its target with normal n (a roller: pinned along n, free across it); <code>line=a</code> holds it on the line through its target along a (a slider: free along a); a target then only places the plane or line, and its component along the free directions is ignored. Without either every direction is pinned, as it is for a pin to a body. Returns the pin's entity.</p>
 
 
     </div>
@@ -2577,6 +2661,36 @@
     <div class="doc doc-contents ">
 
         <p>Replace the targets of a pin created with <code>targets=</code>, shape (#points, 3). Takes effect on the next step.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="trusty.constraints.add_spring" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <span class="doc doc-object-name doc-function-name">add_spring</span>
+
+
+<a href="#trusty.constraints.add_spring" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">add_spring</span><span class="p">(</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">world</span><span class="p">:</span> <span class="n">World</span><span class="p">,</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">body_a</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">points_a</span><span class="p">:</span> <span class="n">ndarray</span><span class="p">[</span><span class="n">float64</span><span class="p">,</span> <span class="p">(</span><span class="n">N</span><span class="p">,</span> <span class="mi">3</span><span class="p">)],</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">body_b</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">points_b</span><span class="p">:</span> <span class="n">ndarray</span><span class="p">[</span><span class="n">float64</span><span class="p">,</span> <span class="p">(</span><span class="n">N</span><span class="p">,</span> <span class="mi">3</span><span class="p">)],</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">stiffness</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="n">ndarray</span><span class="p">[</span><span class="n">float64</span><span class="p">,</span> <span class="p">(</span><span class="n">N</span><span class="p">,)],</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">rest_length</span><span class="p">:</span> <span class="nb">float</span>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="o">|</span> <span class="n">ndarray</span><span class="p">[</span><span class="n">float64</span><span class="p">,</span> <span class="p">(</span><span class="n">N</span><span class="p">,)]</span>
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Join row i of <code>points_a</code> (#springs, 3) on <code>body_a</code> to row i of <code>points_b</code> on <code>body_b</code> with a spring, energy 0.5 k (|x_a - x_b| - L)^2. <code>stiffness</code> (N/m) and <code>rest_length</code> (m, default the points' rest distance) are a number or one value per spring.</p>
 
 
     </div>
@@ -2677,7 +2791,7 @@
       <script id="__config" type="application/json">{"annotate":null,"base":"../..","features":["navigation.tabs","navigation.sections","navigation.top","navigation.indexes","content.code.copy","content.tabs.link","search.highlight"],"redirect":null,"search":"../../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
     
     
-      <script src="../../assets/javascripts/bundle.ef37db6d.min.js"></script>
+      <script src="../../assets/javascripts/bundle.6e080b7b.min.js"></script>
       
       
         <script src="../../javascripts/videos.js"></script>

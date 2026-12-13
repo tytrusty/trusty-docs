@@ -27,7 +27,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="zensical-0.1.4">
+      <meta name="generator" content="zensical-0.1.6">
     
     
       
@@ -38,7 +38,7 @@
       
         
       
-      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.5cb9f1ba.min.css">
+      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.66234c7e.min.css">
       
         
           
@@ -65,7 +65,7 @@
     
       <link rel="stylesheet" href="../../stylesheets/extra.css">
     
-    <script>__md_scope=new URL("../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce(((e,t)=>(e<<5)-e+t.charCodeAt(0)),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    <script>__md_scope=new URL("../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
     
       
 
@@ -317,6 +317,8 @@
       
         
       
+        
+      
     
     
     
@@ -389,6 +391,8 @@
       
         
           
+        
+      
         
       
         
@@ -814,6 +818,8 @@
       
         
       
+        
+      
     
     
     
@@ -885,6 +891,33 @@
     
   
   The Trusty logo
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../squeeze_ball/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Squeezing a ball
 
     
   </span>
@@ -1073,10 +1106,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_8" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_9" checked>
         
           
-          <label class="md-nav__link" for="__nav_4_8" id="__nav_4_8_label" tabindex="">
+          <label class="md-nav__link" for="__nav_4_9" id="__nav_4_9_label" tabindex="">
             
   
   
@@ -1094,8 +1127,8 @@
           </label>
         
         
-          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_8_label" aria-expanded="true">
-            <label class="md-nav__title" for="__nav_4_8">
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_9_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_4_9">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -1785,6 +1818,8 @@
       
         
       
+        
+      
     
     
     
@@ -2142,14 +2177,41 @@
   
   
     <li class="md-nav__item">
-      <a href="../../reference/control/" class="md-nav__link">
+      <a href="../../reference/robots/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  trusty.control
+  trusty.robots
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/sim/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  trusty.sim
 
     
   </span>
@@ -2271,34 +2333,31 @@
   <source src="../../assets/video/robotics_franka_arm.mp4" type="video/mp4">
 </video>
 
-<p>Articulated robots are built from <a href="../../modules/affine/">affine bodies</a> joined
-by revolute and prismatic joints, with joint limits and position actuators.
-Here a Franka FR3, loaded from its URDF, follows scripted joint targets.</p>
+<p>A Franka FR3 loaded from its URDF as jointed <a href="../../modules/affine/">affine bodies</a>,
+following scripted joint targets.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>python<span class="w"> </span>examples/robotics/franka_arm.py
 </code></pre></div>
-<p>Each URDF joint becomes a joint, a limit and an actuator:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="k">if</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">ARM_JOINTS</span><span class="p">:</span>
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>    <span class="n">joint</span> <span class="o">=</span> <span class="n">trusty</span><span class="o">.</span><span class="n">affine</span><span class="o">.</span><span class="n">add_revolute_joint</span><span class="p">(</span>
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>        <span class="n">world</span><span class="p">,</span> <span class="n">child</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">T</span><span class="p">[:</span><span class="mi">3</span><span class="p">,</span> <span class="mi">3</span><span class="p">]</span> <span class="o">-</span> <span class="mf">0.05</span> <span class="o">*</span> <span class="n">axis</span><span class="p">),</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">T</span><span class="p">[:</span><span class="mi">3</span><span class="p">,</span> <span class="mi">3</span><span class="p">]</span> <span class="o">+</span> <span class="mf">0.05</span> <span class="o">*</span> <span class="n">axis</span><span class="p">),</span>
-<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>        <span class="n">body_j</span><span class="o">=</span><span class="n">parent</span><span class="p">,</span> <span class="n">stiffness</span><span class="o">=</span><span class="n">JOINT_STIFFNESS</span><span class="p">)</span>
-<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>    <span class="n">lower</span><span class="p">,</span> <span class="n">upper</span> <span class="o">=</span> <span class="n">limits</span><span class="p">[</span><span class="n">name</span><span class="p">]</span>
-<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>    <span class="n">trusty</span><span class="o">.</span><span class="n">affine</span><span class="o">.</span><span class="n">add_joint_limit</span><span class="p">(</span>
-<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>        <span class="n">world</span><span class="p">,</span> <span class="n">joint</span><span class="p">,</span> <span class="nb">max</span><span class="p">(</span><span class="n">lower</span> <span class="o">-</span> <span class="n">q</span><span class="p">[</span><span class="n">name</span><span class="p">],</span> <span class="o">-</span><span class="n">ANGLE_RANGE</span><span class="p">),</span> <span class="nb">min</span><span class="p">(</span><span class="n">upper</span> <span class="o">-</span> <span class="n">q</span><span class="p">[</span><span class="n">name</span><span class="p">],</span> <span class="n">ANGLE_RANGE</span><span class="p">),</span>
-<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>        <span class="n">margin</span><span class="o">=</span><span class="n">ARM_LIMIT_MARGIN</span><span class="p">,</span> <span class="n">stiffness</span><span class="o">=</span><span class="n">LIMIT_STIFFNESS</span><span class="p">)</span>
-<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>    <span class="n">arm</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">trusty</span><span class="o">.</span><span class="n">actuators</span><span class="o">.</span><span class="n">add_joint_drive</span><span class="p">(</span>
-<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>        <span class="n">world</span><span class="p">,</span> <span class="n">joint</span><span class="p">,</span> <span class="n">stiffness</span><span class="o">=</span><span class="n">ARM_GAINS</span><span class="p">[</span><span class="n">ARM_JOINTS</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="n">name</span><span class="p">)]))</span>
-<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="k">else</span><span class="p">:</span>
-<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>    <span class="n">joint</span> <span class="o">=</span> <span class="n">trusty</span><span class="o">.</span><span class="n">affine</span><span class="o">.</span><span class="n">add_prismatic_joint</span><span class="p">(</span>
-<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>        <span class="n">world</span><span class="p">,</span> <span class="n">child</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">pose</span><span class="p">[</span><span class="n">j</span><span class="o">.</span><span class="n">find</span><span class="p">(</span><span class="s2">"child"</span><span class="p">)</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"link"</span><span class="p">)][:</span><span class="mi">3</span><span class="p">,</span> <span class="mi">3</span><span class="p">]),</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">axis</span><span class="p">),</span>
-<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>        <span class="n">body_j</span><span class="o">=</span><span class="n">parent</span><span class="p">,</span> <span class="n">stiffness</span><span class="o">=</span><span class="n">JOINT_STIFFNESS</span><span class="p">)</span>
-<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>    <span class="n">lower</span><span class="p">,</span> <span class="n">upper</span> <span class="o">=</span> <span class="n">limits</span><span class="p">[</span><span class="n">name</span><span class="p">]</span>
-<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a>    <span class="n">trusty</span><span class="o">.</span><span class="n">affine</span><span class="o">.</span><span class="n">add_joint_limit</span><span class="p">(</span>
-<a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>        <span class="n">world</span><span class="p">,</span> <span class="n">joint</span><span class="p">,</span> <span class="nb">max</span><span class="p">(</span><span class="n">lower</span><span class="p">,</span> <span class="mf">5e-4</span><span class="p">)</span> <span class="o">-</span> <span class="n">finger0</span><span class="p">,</span> <span class="n">upper</span> <span class="o">-</span> <span class="n">finger0</span><span class="p">,</span> <span class="n">margin</span><span class="o">=</span><span class="n">finger_margin</span><span class="p">,</span>
-<a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a>        <span class="n">stiffness</span><span class="o">=</span><span class="n">LIMIT_STIFFNESS</span><span class="p">)</span>
-<a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a>    <span class="n">grip</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">trusty</span><span class="o">.</span><span class="n">actuators</span><span class="o">.</span><span class="n">add_joint_drive</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">joint</span><span class="p">,</span> <span class="n">stiffness</span><span class="o">=</span><span class="n">FINGER_GAIN</span><span class="p">))</span>
+<p><a href="../../reference/robots/"><code>trusty.robots.franka.model()</code></a> is Franka's URDF with the
+joint gains of Franka's libfranka on its servos, its base welded and its arm in the
+ready pose, and <code>add_robot</code> builds it:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">build_world</span><span class="p">(</span><span class="n">backend</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"auto"</span><span class="p">):</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>    <span class="n">world</span> <span class="o">=</span> <span class="n">trusty</span><span class="o">.</span><span class="n">World</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">,</span> <span class="n">timestep</span><span class="o">=</span><span class="n">DT</span><span class="p">)</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>    <span class="n">robot</span> <span class="o">=</span> <span class="n">trusty</span><span class="o">.</span><span class="n">robots</span><span class="o">.</span><span class="n">add_robot</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">franka</span><span class="o">.</span><span class="n">model</span><span class="p">())</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>    <span class="k">return</span> <span class="n">world</span><span class="p">,</span> <span class="n">robot</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="k">def</span><span class="w"> </span><span class="nf">drive</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">robot</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">float</span><span class="p">):</span>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>    <span class="n">w</span> <span class="o">=</span> <span class="mf">2.0</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="n">PERIOD</span>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>    <span class="n">s</span><span class="p">,</span> <span class="n">c</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">w</span> <span class="o">*</span> <span class="n">t</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">w</span> <span class="o">*</span> <span class="n">t</span><span class="p">)</span>
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>    <span class="n">q</span> <span class="o">=</span> <span class="n">franka</span><span class="o">.</span><span class="n">Q_READY</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">0.8</span> <span class="o">*</span> <span class="n">s</span><span class="p">,</span> <span class="mf">0.3</span> <span class="o">*</span> <span class="n">c</span> <span class="o">-</span> <span class="mf">0.3</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="n">s</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.2</span> <span class="o">*</span> <span class="n">s</span><span class="p">])</span>
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>    <span class="n">rates</span> <span class="o">=</span> <span class="n">w</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">0.8</span> <span class="o">*</span> <span class="n">c</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.3</span> <span class="o">*</span> <span class="n">s</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="n">c</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.2</span> <span class="o">*</span> <span class="n">c</span><span class="p">])</span>
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>    <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">qi</span><span class="p">,</span> <span class="n">rate</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">franka</span><span class="o">.</span><span class="n">ARM_JOINTS</span><span class="p">,</span> <span class="n">q</span><span class="p">,</span> <span class="n">rates</span><span class="p">):</span>
+<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>        <span class="n">actuator</span> <span class="o">=</span> <span class="n">robot</span><span class="o">.</span><span class="n">actuators</span><span class="p">[</span><span class="n">name</span><span class="p">]</span>
+<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>        <span class="n">trusty</span><span class="o">.</span><span class="n">actuators</span><span class="o">.</span><span class="n">set_joint_target</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">actuator</span><span class="p">,</span> <span class="n">qi</span> <span class="o">-</span> <span class="n">robot</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">joint_positions</span><span class="p">[</span><span class="n">name</span><span class="p">])</span>
+<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>        <span class="n">trusty</span><span class="o">.</span><span class="n">actuators</span><span class="o">.</span><span class="n">set_joint_velocity_target</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">actuator</span><span class="p">,</span> <span class="n">rate</span><span class="p">)</span>
+<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a>    <span class="n">franka</span><span class="o">.</span><span class="n">set_gripper_target</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">robot</span><span class="p">,</span> <span class="mf">0.04</span> <span class="o">+</span> <span class="mf">0.035</span> <span class="o">*</span> <span class="n">c</span><span class="p">)</span>
+<a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>    <span class="k">return</span> <span class="n">q</span>
 </code></pre></div>
-<p>Each step sets the joint targets with <code>trusty.actuators.set_joint_target</code>.
-The drives are springs, so the joints sag slightly under gravity.</p>
 <h2 id="soft-fingers">Soft fingers<a class="headerlink" href="#soft-fingers" title="Permanent link">&para;</a></h2>
 <video class="shot" muted loop playsinline controls preload="metadata"
        poster="../../assets/video/robotics_franka_pneunet.jpg" aria-label="A robot arm swinging while two soft fingers on its hand inflate and curl toward each other until their tips touch, then deflate">
@@ -2306,13 +2365,11 @@ The drives are springs, so the joints sag slightly under gravity.</p>
   <source src="../../assets/video/robotics_franka_pneunet.mp4" type="video/mp4">
 </video>
 
-<p>Soft solids attach to rigid links with <code>add_pin</code>. Here two
-<a href="../pneunet/">PneuNet fingers</a> are pinned to the hand and inflated by
-pressure cavities while the arm moves.</p>
+<p>Two <a href="../pneunet/">PneuNet fingers</a> pinned to the hand with <code>add_pin</code>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">body</span> <span class="o">=</span> <span class="n">trusty</span><span class="o">.</span><span class="n">fem</span><span class="o">.</span><span class="n">add_hex_solid</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">trusty</span><span class="o">.</span><span class="n">make_hex_mesh</span><span class="p">(</span><span class="n">local</span> <span class="o">@</span> <span class="n">R</span><span class="o">.</span><span class="n">T</span> <span class="o">+</span> <span class="n">origin</span><span class="p">,</span> <span class="n">hexes</span><span class="p">),</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>                                <span class="n">material</span><span class="p">,</span> <span class="n">density</span><span class="o">=</span><span class="mf">1080.0</span><span class="p">)</span>
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="n">root</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">V</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="mf">0.0</span><span class="p">)</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span>
-<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="n">constraints</span><span class="o">.</span><span class="n">add_pin</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">body</span><span class="p">,</span> <span class="n">root</span><span class="p">,</span> <span class="n">to</span><span class="o">=</span><span class="n">franka</span><span class="o">.</span><span class="n">hand</span><span class="p">)</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="n">constraints</span><span class="o">.</span><span class="n">add_pin</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">body</span><span class="p">,</span> <span class="n">root</span><span class="p">,</span> <span class="n">to</span><span class="o">=</span><span class="n">robot</span><span class="o">.</span><span class="n">bodies</span><span class="p">[</span><span class="n">franka</span><span class="o">.</span><span class="n">HAND_LINK</span><span class="p">])</span>
 <a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="n">fingers</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">body</span><span class="p">)</span>
 <a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="n">cavities</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">loads</span><span class="o">.</span><span class="n">add_pressure_cavity</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">body</span><span class="p">,</span> <span class="n">cavity_faces</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">body</span><span class="p">)))</span>
 </code></pre></div>
@@ -2383,7 +2440,7 @@ pressure cavities while the arm moves.</p>
       <script id="__config" type="application/json">{"annotate":null,"base":"../..","features":["navigation.tabs","navigation.sections","navigation.top","navigation.indexes","content.code.copy","content.tabs.link","search.highlight"],"redirect":null,"search":"../../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
     
     
-      <script src="../../assets/javascripts/bundle.ef37db6d.min.js"></script>
+      <script src="../../assets/javascripts/bundle.6e080b7b.min.js"></script>
       
       
         <script src="../../javascripts/videos.js"></script>
