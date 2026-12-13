@@ -1,13 +1,7 @@
 """Franka FR3 arm with a two-finger PneuNet soft gripper on its hand.
 
-The Franka arm of `franka_arm.py`, with its two rigid fingers replaced by a
-pair of PneuNet soft fingers. Each finger's root is pinned to the hand, so it
-rides along with the arm, and the two face each other with their
-strain-limiting bases inward. While the arm swings through a periodic
-motion, both fingers inflate together and curl toward each other until their
-tips press together, then deflate and open again. Contact keeps the two
-fingers from passing through each other; the arm itself is left out of
-contact.
+Two PneuNet soft fingers pinned to the hand inflate and curl toward each other while the arm
+swings.
 
 Usage:
     python examples/robotics/franka_pneunet.py               # polyscope
@@ -18,15 +12,17 @@ from __future__ import annotations
 
 import argparse
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
 
 import trusty
+from trusty.robots import franka
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from utils import init_polyscope  # noqa: E402
-from franka import Q_READY, build_franka, register_meshes, update_meshes  # noqa: E402
+from common import register_meshes, update_meshes  # noqa: E402
 from pneunet_finger import cavity_faces, finger_voxels, voxel_hex_mesh  # noqa: E402
 
 constraints = trusty.constraints
@@ -42,12 +38,21 @@ OPENING = 0.03             # m, between the two fingers' bases
 
 def build_world(backend: str = "auto"):
     world = trusty.World(backend=backend, timestep=DT, newton=trusty.NewtonConfig(max_iters=50))
-    franka = build_franka(world, fingers=False)
+    model = franka.model()
+    model = replace(model,
+                    links={n: link for n, link in model.links.items()
+                           if n not in franka.FINGER_LINKS},
+                    joints=[j for j in model.joints if j.name not in franka.FINGER_JOINTS],
+                    actuators=[a for a in model.actuators if a.joint not in franka.FINGER_JOINTS],
+                    joint_positions={n: q for n, q in model.joint_positions.items()
+                                     if n not in franka.FINGER_JOINTS})
+    robot = trusty.robots.add_robot(world, model)
 
     material = trusty.StableNeoHookean(youngs_modulus=6e5, poisson_ratio=0.45)
     finger = voxel_hex_mesh(finger_voxels(NUM_CHAMBERS))
     V, hexes = np.asarray(finger.vertices), np.asarray(finger.elements)
-    R, origin = franka.hand_pose[:3, :3], franka.hand_pose[:3, 3]
+    hand = trusty.robots.link_poses(world, robot)[franka.HAND_LINK]
+    R, origin = hand[:3, :3], hand[:3, 3]
     fingers, cavities = [], []
     for side in (1.0, -1.0):
         # Finger length along the hand's axis, its base facing the other finger.
@@ -57,19 +62,24 @@ def build_world(backend: str = "auto"):
         body = trusty.fem.add_hex_solid(world, trusty.make_hex_mesh(local @ R.T + origin, hexes),
                                         material, density=1080.0)
         root = np.flatnonzero(V[:, 0] == 0.0).tolist()
-        constraints.add_pin(world, body, root, to=franka.hand)
+        constraints.add_pin(world, body, root, to=robot.bodies[franka.HAND_LINK])
         fingers.append(body)
         cavities.append(loads.add_pressure_cavity(world, body, cavity_faces(world, body)))
         trusty.contact.set_self_contact(world, body, False)
-    for body in franka.bodies.values():
+    for body in set(robot.bodies.values()):
         trusty.contact.exclude_body_from_contact(world, body)
     trusty.contact.enable(world, trusty.contact.Config(dhat=5e-4))
-    return world, franka, fingers, cavities
+    return world, robot, fingers, cavities
 
 
-def drive(world, franka, cavities, t: float, p_max: float):
-    s = np.sin(2.0 * np.pi * t / PERIOD)
-    franka.set_arm(world, Q_READY + np.array([0.8 * s, 0.0, 0.0, 0.3 * s, 0.0, 0.0, 0.0]))
+def drive(world, robot, cavities, t: float, p_max: float):
+    w = 2.0 * np.pi / PERIOD
+    s, c = np.sin(w * t), np.cos(w * t)
+    swing = {"fr3_joint1": 0.8, "fr3_joint4": 0.3}  # rad
+    for name, amplitude in swing.items():
+        actuator = robot.actuators[name]
+        trusty.actuators.set_joint_target(world, actuator, amplitude * s)
+        trusty.actuators.set_joint_velocity_target(world, actuator, amplitude * w * c)
     pressure = p_max * 0.5 * (1.0 - np.cos(2.0 * np.pi * t / PERIOD))
     for cavity in cavities:
         loads.set_cavity_pressure(world, cavity, pressure)
@@ -86,19 +96,19 @@ def finger_gap(world, fingers):
     return float(np.sqrt(((a[:, None, :] - b[None, :, :]) ** 2).sum(-1).min()))
 
 
-def run_headless(world, franka, fingers, cavities, steps, p_max):
+def run_headless(world, robot, fingers, cavities, steps, p_max):
     for i in range(steps):
-        p = drive(world, franka, cavities, i * DT, p_max)
+        p = drive(world, robot, cavities, i * DT, p_max)
         world.step()
         if (i + 1) % 25 == 0:
             print(f"t = {(i + 1) * DT:5.2f} s  newton {world.last_report().iterations:2d}  "
                   f"p = {p / 1e3:5.1f} kPa  finger gap {1e3 * finger_gap(world, fingers):5.2f} mm")
 
 
-def run_polyscope(world, franka, fingers, cavities, steps, p_max):
+def run_polyscope(world, robot, fingers, cavities, steps, p_max):
     ps = init_polyscope(headless=False)
     ps.set_ground_plane_mode("shadow_only")
-    arm = register_meshes(ps, world, franka)
+    arm = register_meshes(ps, world, robot)
     soft = []
     for i, body in enumerate(fingers):
         m = ps.register_volume_mesh(f"finger_{i}", np.asarray(trusty.fem.positions(world, body)).copy(),
@@ -113,10 +123,10 @@ def run_polyscope(world, franka, fingers, cavities, steps, p_max):
         _, state["playing"] = psim.Checkbox("play", state["playing"])
         psim.SameLine()
         if (psim.Button("step") or state["playing"]) and state["i"] < steps:
-            drive(world, franka, cavities, state["i"] * DT, p_max)
+            drive(world, robot, cavities, state["i"] * DT, p_max)
             world.step()
             state["i"] += 1
-            update_meshes(world, franka, arm)
+            update_meshes(world, robot, arm)
             for m, body in zip(soft, fingers):
                 m.update_vertex_positions(np.asarray(trusty.fem.positions(world, body)))
         psim.Text(f"t = {state['i'] * DT:.2f} s")
@@ -134,11 +144,11 @@ def main():
     parser.add_argument("--no-viewer", action="store_true", help="run headless, print progress")
     args = parser.parse_args()
 
-    world, franka, fingers, cavities = build_world(args.backend)
+    world, robot, fingers, cavities = build_world(args.backend)
     if args.no_viewer:
-        run_headless(world, franka, fingers, cavities, args.steps, args.pressure)
+        run_headless(world, robot, fingers, cavities, args.steps, args.pressure)
     else:
-        run_polyscope(world, franka, fingers, cavities, args.steps, args.pressure)
+        run_polyscope(world, robot, fingers, cavities, args.steps, args.pressure)
 
 
 if __name__ == "__main__":

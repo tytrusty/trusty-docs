@@ -76,9 +76,9 @@ def build_arm(backend: str):
         world, link1, (1.30, 0.0, z0), body_j=link2, stiffness=k_joint)
 
     # One position-target actuator per joint.
-    act_prismatic = trusty.actuators.add_joint_drive(world, rail,  stiffness=8e5)
-    act_revolute  = trusty.actuators.add_joint_drive(world, hinge, stiffness=2e5)
-    act_spherical = trusty.actuators.add_joint_drive(world, ball,  stiffness=8e4)
+    act_prismatic = trusty.actuators.add_joint_actuator(world, rail,  stiffness=8e5)
+    act_revolute  = trusty.actuators.add_joint_actuator(world, hinge, stiffness=2e5)
+    act_spherical = trusty.actuators.add_joint_actuator(world, ball,  stiffness=8e4)
 
     # Joint limits: the commands below sweep wider than these, so the slider
     # and hinge stop at the limit instead of following the command.
@@ -87,7 +87,7 @@ def build_arm(backend: str):
 
     print(f"Built a 3-link arm: grounded prismatic base + revolute + spherical, "
           f"with {trusty.actuators.num_actuators(world)} actuators.")
-    return world, (act_prismatic, act_revolute, act_spherical), (base, link1, link2)
+    return world, (act_prismatic, act_revolute, act_spherical), (rail, hinge), (base, link1, link2)
 
 
 def commands(t: float):
@@ -108,7 +108,7 @@ def drive(world, acts, t: float):
     return slide, angle
 
 
-def run_headless(world, acts, steps: int):
+def run_headless(world, acts, joints, steps: int):
     print(f"Running {steps} steps headless...")
     dt = 0.01
     for i in range(steps):
@@ -116,8 +116,8 @@ def run_headless(world, acts, steps: int):
         slide_cmd, angle_cmd = drive(world, acts, t)
         world.step()
         if (i + 1) % 50 == 0:
-            slide_act = trusty.actuators.joint_position(world, acts[0])
-            angle_act = trusty.actuators.joint_position(world, acts[1])
+            slide_act = trusty.affine.joint_position(world, joints[0])
+            angle_act = trusty.affine.joint_position(world, joints[1])
             r = world.last_report()
             print(f"  step {i + 1:4d}  "
                   f"slide cmd={slide_cmd:+.3f} act={slide_act:+.3f} | "
@@ -126,13 +126,13 @@ def run_headless(world, acts, steps: int):
     print("Done.")
 
 
-def run_polyscope(world, acts, arm_bodies, steps: int):
+def run_polyscope(world, acts, joints, arm_bodies, steps: int):
     try:
         import polyscope as ps
         import polyscope.imgui as psim
     except ImportError:
         print("polyscope not installed; falling back to headless.")
-        run_headless(world, acts, steps)
+        run_headless(world, acts, joints, steps)
         return
 
     ps.init()
@@ -167,8 +167,8 @@ def run_polyscope(world, acts, arm_bodies, steps: int):
         elif state["playing"]:
             advance()
         psim.Text(f"step {state['i']} / {steps}")
-        psim.Text(f"prismatic slide: {trusty.actuators.joint_position(world, acts[0]):+.3f} m")
-        psim.Text(f"revolute angle:  {trusty.actuators.joint_position(world, acts[1]):+.3f} rad")
+        psim.Text(f"prismatic slide: {trusty.affine.joint_position(world, joints[0]):+.3f} m")
+        psim.Text(f"revolute angle:  {trusty.affine.joint_position(world, joints[1]):+.3f} rad")
         r = world.last_report()
         psim.Text(f"solve: iters={r.iterations} res={r.final_residual:.2e}")
 
@@ -183,11 +183,11 @@ def main():
     p.add_argument("--no-viewer", action="store_true")
     args = p.parse_args()
 
-    world, acts, arm_bodies = build_arm(args.backend)
+    world, acts, joints, arm_bodies = build_arm(args.backend)
     if args.no_viewer:
-        run_headless(world, acts, args.steps)
+        run_headless(world, acts, joints, args.steps)
     else:
-        run_polyscope(world, acts, arm_bodies, args.steps)
+        run_polyscope(world, acts, joints, arm_bodies, args.steps)
 
 
 if __name__ == "__main__":

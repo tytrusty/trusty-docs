@@ -111,13 +111,16 @@ def run_polyscope(world, cubes, steps: int):
 
     state = {"i": 0, "playing": False}
 
+    def redraw():
+        for body, m in meshes:
+            m.update_vertex_positions(
+                np.asarray(trusty.affine.surface_positions(world, body)))
+
     def advance():
         if state["i"] < steps:
             world.step()
             state["i"] += 1
-            for body, m in meshes:
-                m.update_vertex_positions(
-                    np.asarray(trusty.affine.surface_positions(world, body)))
+            redraw()
 
     def callback():
         _, state["playing"] = psim.Checkbox("play", state["playing"])
@@ -126,6 +129,11 @@ def run_polyscope(world, cubes, steps: int):
             advance()
         elif state["playing"]:
             advance()
+        psim.SameLine()
+        if psim.Button("reset"):
+            world.reset()
+            state["i"] = 0
+            redraw()
         psim.Text(f"step {state['i']} / {steps}")
         r = world.last_report()
         psim.Text(f"solve: iters={r.iterations} res={r.final_residual:.2e}")

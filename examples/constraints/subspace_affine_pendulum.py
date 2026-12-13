@@ -137,7 +137,7 @@ def run_headless(world, bar, beam, mesh, root, steps: int):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    p.add_argument("--backend", choices=["auto", "cpu", "accelerate"], default="cpu")
+    p.add_argument("--backend", choices=["auto", "cpu", "accelerate", "cuda"], default="cpu")
     p.add_argument("--steps", type=int, default=300)
     p.add_argument("--stiffness", type=float, default=1e6,
                    help="stiffness of the pin on each root node (N/m)")

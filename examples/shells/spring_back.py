@@ -63,15 +63,14 @@ def build_world(backend: str = "auto"):
     world = trusty.World(backend=backend, timestep=1.0 / 60.0,
                          gravity=(0.0, 0.0, 0.0))
 
+    material = trusty.Koiter(youngs_modulus=1.0e7, poisson_ratio=0.3)
     config = trusty.shells.ShellConfig()
-    config.youngs_modulus = 1.0e7
-    config.poisson_ratio = 0.3
     config.thickness = 2.0e-3
     config.density = 1000.0
 
     V, F = make_strip(LENGTH, WIDTH, RES)       # the rest shape: flat
     # Start rolled into a half cylinder; the rest shape stays flat.
-    body = trusty.shells.add_shell(world, V, F, config,
+    body = trusty.shells.add_shell(world, V, F, material, config,
                                    initial_positions=rolled(V, LENGTH))
     return world, body, V
 

@@ -22,6 +22,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+from dataclasses import dataclass
 
 import numpy as np
 
@@ -46,9 +47,16 @@ def make_box(center, half):
     return V, F
 
 
+@dataclass
+class Bar:
+    body: int
+    hinge: int
+    drive: int
+
+
 def add_hinged_bar(world, center, omega_max, with_limit, mode):
     """A light bar grounded by a y-axis hinge at its left end, with a high-gain
-    servo and (optionally) a velocity limit. Returns (body, actuator)."""
+    servo and (optionally) a velocity limit."""
     L, r = 1.0, 0.12
     V, F = make_box(center, (L / 2, r, r))
     # Light body -> a step command would otherwise whip it at many rad/s.
@@ -57,11 +65,11 @@ def add_hinged_bar(world, center, omega_max, with_limit, mode):
     hinge = trusty.affine.add_revolute_joint(
         world, body, (cx - L / 2, cy - r, cz), (cx - L / 2, cy + r, cz),
         stiffness=1e8)
-    act = trusty.actuators.add_joint_drive(world, hinge, stiffness=1e5)
+    act = trusty.actuators.add_joint_actuator(world, hinge, stiffness=1e5)
     if with_limit:
         trusty.affine.add_joint_velocity_limit(world, hinge, omega_max,
                                                stiffness=5e6, mode=mode)
-    return body, act
+    return Bar(body, hinge, act)
 
 
 def build(omega_max, backend, mode):
@@ -70,15 +78,13 @@ def build(omega_max, backend, mode):
                          timestep=0.01,
                          gravity=(0.0, 0.0, 0.0),  # actuator-only, so the contrast is clean
                          newton=trusty.NewtonConfig(max_iters=60))
-    free_bar, act_free = add_hinged_bar(
-        world, (0.0, -0.5, z0), omega_max, with_limit=False, mode=mode)
-    limited_bar, act_limited = add_hinged_bar(
-        world, (0.0,  0.5, z0), omega_max, with_limit=True, mode=mode)
+    free = add_hinged_bar(world, (0.0, -0.5, z0), omega_max, with_limit=False, mode=mode)
+    limited = add_hinged_bar(world, (0.0, 0.5, z0), omega_max, with_limit=True, mode=mode)
 
     print(f"Two light hinges, same step command. One free, one limited to "
           f"|theta_dot| <= {omega_max:.2f} rad/s.")
 
-    return world, free_bar, act_free, limited_bar, act_limited
+    return world, free, limited
 
 
 def target(t: float) -> float:
@@ -87,77 +93,68 @@ def target(t: float) -> float:
     return 1.2 if t < 1.0 else -0.6
 
 
-def run_headless(world, act_free, act_limited, omega_max, steps, dt):
+def advance(world, bars, t):
+    for bar in bars:
+        trusty.actuators.set_joint_target(world, bar.drive, target(t))
+    world.step()
+
+
+def angle_and_rate(world, bar):
+    return (trusty.affine.joint_position(world, bar.hinge),
+            trusty.affine.joint_velocity(world, bar.hinge))
+
+
+def run_headless(world, free, limited, omega_max, steps, dt):
     print(f"Running {steps} steps headless (omega_max = {omega_max:.2f} rad/s)...")
-    free_prev = trusty.actuators.joint_position(world, act_free)
-    lim_prev  = trusty.actuators.joint_position(world, act_limited)
     free_peak = 0.0
     lim_peak  = 0.0
     for i in range(steps):
-        t = i * dt
-        cmd = target(t)
-        trusty.actuators.set_joint_target(world, act_free, cmd)
-        trusty.actuators.set_joint_target(world, act_limited, cmd)
-        world.step()
-        free = trusty.actuators.joint_position(world, act_free)
-        lim  = trusty.actuators.joint_position(world, act_limited)
-        free_rate = abs(free - free_prev) / dt
-        lim_rate  = abs(lim - lim_prev) / dt
-        free_peak = max(free_peak, free_rate)
-        lim_peak  = max(lim_peak, lim_rate)
-        free_prev, lim_prev = free, lim
+        cmd = target(i * dt)
+        advance(world, (free, limited), i * dt)
+        free_angle, free_rate = angle_and_rate(world, free)
+        lim_angle, lim_rate = angle_and_rate(world, limited)
+        free_peak = max(free_peak, abs(free_rate))
+        lim_peak  = max(lim_peak, abs(lim_rate))
         if (i + 1) % 50 == 0:
-            print(f"  step {i + 1:4d}  cmd={cmd:+.2f} | free {free:+.3f} "
-                  f"({free_rate:5.2f} rad/s)  limited {lim:+.3f} "
-                  f"({lim_rate:5.2f} rad/s)")
+            print(f"  step {i + 1:4d}  cmd={cmd:+.2f} | free {free_angle:+.3f} "
+                  f"({free_rate:+6.2f} rad/s)  limited {lim_angle:+.3f} "
+                  f"({lim_rate:+6.2f} rad/s)")
 
     # The cap is a soft penalty, so the limited bar may overshoot it slightly.
     print(f"\nfree peak rate    = {free_peak:6.2f} rad/s  (uncapped)")
     print(f"limited peak rate = {lim_peak:6.2f} rad/s  (cap {omega_max:.2f})")
-    print(f"limited final angle = {lim:+.3f} rad  (target -0.60)")
+    print(f"limited final angle = {lim_angle:+.3f} rad  (target -0.60)")
 
 
-def run_polyscope(world, free_bar, act_free, limited_bar, act_limited,
-                  omega_max, steps, dt):
+def run_polyscope(world, free, limited, omega_max, steps, dt):
     try:
         import polyscope as ps
         import polyscope.imgui as psim
     except ImportError:
         print("polyscope not installed; falling back to headless.")
-        run_headless(world, act_free, act_limited, omega_max, steps, dt)
+        run_headless(world, free, limited, omega_max, steps, dt)
         return
 
     ps.init()
     ps.set_up_dir("z_up")
     ps.set_ground_plane_mode("shadow_only")
 
-    styled = [("free", free_bar, (0.85, 0.4, 0.3)),
-              ("limited", limited_bar, (0.3, 0.55, 0.85))]
+    styled = [("free", free, (0.85, 0.4, 0.3)),
+              ("limited", limited, (0.3, 0.55, 0.85))]
     meshes = []
-    for name, body, color in styled:
-        V = trusty.affine.surface_positions(world, body)
-        _, F = trusty.surface.mesh(world, body)
+    for name, bar, color in styled:
+        V = trusty.affine.surface_positions(world, bar.body)
+        _, F = trusty.surface.mesh(world, bar.body)
         m = ps.register_surface_mesh(name, np.asarray(V), np.asarray(F))
         m.set_color(color)
-        meshes.append((body, m))
+        meshes.append((bar.body, m))
 
-    state = {"i": 0, "playing": False,
-             "free_prev": trusty.actuators.joint_position(world, act_free),
-             "lim_prev": trusty.actuators.joint_position(world, act_limited),
-             "free_rate": 0.0, "lim_rate": 0.0}
+    state = {"i": 0, "playing": False}
 
-    def advance():
+    def step():
         if state["i"] < steps:
-            cmd = target(state["i"] * dt)
-            trusty.actuators.set_joint_target(world, act_free, cmd)
-            trusty.actuators.set_joint_target(world, act_limited, cmd)
-            world.step()
+            advance(world, (free, limited), state["i"] * dt)
             state["i"] += 1
-            free = trusty.actuators.joint_position(world, act_free)
-            lim  = trusty.actuators.joint_position(world, act_limited)
-            state["free_rate"] = abs(free - state["free_prev"]) / dt
-            state["lim_rate"]  = abs(lim - state["lim_prev"]) / dt
-            state["free_prev"], state["lim_prev"] = free, lim
             for body, m in meshes:
                 m.update_vertex_positions(
                     np.asarray(trusty.affine.surface_positions(world, body)))
@@ -166,13 +163,13 @@ def run_polyscope(world, free_bar, act_free, limited_bar, act_limited,
         _, state["playing"] = psim.Checkbox("play", state["playing"])
         psim.SameLine()
         if psim.Button("step"):
-            advance()
+            step()
         elif state["playing"]:
-            advance()
+            step()
         cmd = target(state["i"] * dt)
         psim.Text(f"command angle:  {cmd:+.2f} rad")
-        psim.Text(f"free (red):     {state['free_rate']:6.2f} rad/s")
-        psim.Text(f"limited (blue): {state['lim_rate']:6.2f} rad/s   "
+        psim.Text(f"free (red):     {angle_and_rate(world, free)[1]:+6.2f} rad/s")
+        psim.Text(f"limited (blue): {angle_and_rate(world, limited)[1]:+6.2f} rad/s   "
                   f"cap {omega_max:.2f}")
 
     ps.set_user_callback(callback)
@@ -197,13 +194,11 @@ def main():
                 args.penalty_mode]
 
     dt = 0.01
-    world, free_bar, act_free, limited_bar, act_limited = build(
-        args.omega_max, args.backend, mode)
+    world, free, limited = build(args.omega_max, args.backend, mode)
     if args.no_viewer:
-        run_headless(world, act_free, act_limited, args.omega_max, args.steps, dt)
+        run_headless(world, free, limited, args.omega_max, args.steps, dt)
         return
-    run_polyscope(world, free_bar, act_free, limited_bar, act_limited,
-                  args.omega_max, args.steps, dt)
+    run_polyscope(world, free, limited, args.omega_max, args.steps, dt)
 
 
 if __name__ == "__main__":

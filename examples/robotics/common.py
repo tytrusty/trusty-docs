@@ -1,4 +1,4 @@
-"""Shared run harness for the Franka examples: command-line flags, step statistics, viewer loops."""
+"""Shared by the Franka examples: grasp settings, mesh drawing, command-line flags, viewer loops."""
 
 from __future__ import annotations
 
@@ -12,8 +12,61 @@ from pathlib import Path
 
 import numpy as np
 
+import trusty
+from trusty.robots.franka import FINGER_FRICTION, FINGER_LINKS, FINGER_STIFFNESS
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from utils import init_polyscope  # noqa: E402
+
+GRASP_SAFETY = 5.0  # grip force over the force needed to hold the object's weight
+GRASP_DHAT = 1e-4  # m, contact barrier width; objects rest this far above their support
+GRASP_KAPPA = 1e5  # contact barrier stiffness
+GRASP_EPSV = 1e-3  # m/s, sliding speed below which friction holds
+GRASP_CLOSE_TIME = 0.6  # s, open to squeeze
+GRASP_SETTLE_TIME = 0.3  # s, hold closed before lifting
+
+
+def grasp_contact_config(dhat=GRASP_DHAT, kappa=GRASP_KAPPA, epsv=GRASP_EPSV,
+                         broadphase=trusty.contact.BroadphaseKind.AffineRelative):
+    """Contact settings for pads gripping an object by friction; a deformable object needs `TwoLevel`."""
+    return trusty.contact.Config(dhat=dhat, kappa=kappa, epsv=epsv, broadphase=broadphase)
+
+
+def grasp_command_width(width, mass, mu, *, safety=GRASP_SAFETY, gravity=9.81):
+    """Gripper command that squeezes an object of `width` (m) with `safety` times the
+    force that holds it against gravity by friction `mu`.
+
+    @return (command width (m), grip force per pad (N))
+    """
+    force = safety * mass * gravity / (2.0 * 0.5 * (mu + FINGER_FRICTION))
+    return width - 2.0 * force / FINGER_STIFFNESS, force
+
+
+def meshes(world, robot):
+    """[(name, V, F, rgb)] of every body of the arm, for rendering."""
+    out = []
+    for body, name in {body: name for name, body in robot.bodies.items()}.items():
+        V = trusty.affine.surface_positions(world, body)
+        _, F = trusty.surface.mesh(world, body)
+        out.append((name, np.asarray(V), np.asarray(F),
+                    (0.25, 0.25, 0.28) if name in FINGER_LINKS else (0.92, 0.92, 0.94)))
+    return out
+
+
+def register_meshes(ps, world, robot):
+    """Show every body of the arm in polyscope; returns {body name: mesh}."""
+    out = {}
+    for body, name in {body: name for name, body in robot.bodies.items()}.items():
+        V = trusty.affine.surface_positions(world, body)
+        _, F = trusty.surface.mesh(world, body)
+        out[name] = ps.register_surface_mesh(name, np.asarray(V), np.asarray(F),
+                                             color=(0.92, 0.92, 0.94), smooth_shade=True)
+    return out
+
+
+def update_meshes(world, robot, meshes):
+    for body, name in {body: name for name, body in robot.bodies.items()}.items():
+        meshes[name].update_vertex_positions(np.asarray(trusty.affine.surface_positions(world, body)))
 
 
 def add_standard_args(p: argparse.ArgumentParser, *, steps: int | None, dt: float) -> None:

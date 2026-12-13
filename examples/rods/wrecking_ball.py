@@ -21,7 +21,7 @@ import numpy as np
 import trusty
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from utils import init_polyscope  # noqa: E402
+from utils import init_polyscope, make_sphere  # noqa: E402
 
 PIVOT_Z   = 3.0
 ARM_LEN   = 2.0     # horizontal rod length (pivot -> ball)
@@ -29,41 +29,6 @@ N_CHAIN   = 14      # rod vertices
 ROD_R     = 0.05
 BALL_R    = 0.35
 BALL_RHO  = 3000.0
-
-
-def icosphere(radius: float, center, subdiv: int = 1):
-    """A closed icosphere surface (outward-wound) for an affine ball body."""
-    t = (1.0 + 5.0 ** 0.5) / 2.0
-    V = np.array([
-        (-1, t, 0), (1, t, 0), (-1, -t, 0), (1, -t, 0),
-        (0, -1, t), (0, 1, t), (0, -1, -t), (0, 1, -t),
-        (t, 0, -1), (t, 0, 1), (-t, 0, -1), (-t, 0, 1),
-    ], dtype=np.float64)
-    F = np.array([
-        (0, 11, 5), (0, 5, 1), (0, 1, 7), (0, 7, 10), (0, 10, 11),
-        (1, 5, 9), (5, 11, 4), (11, 10, 2), (10, 7, 6), (7, 1, 8),
-        (3, 9, 4), (3, 4, 2), (3, 2, 6), (3, 6, 8), (3, 8, 9),
-        (4, 9, 5), (2, 4, 11), (6, 2, 10), (8, 6, 7), (9, 8, 1),
-    ], dtype=np.int32)
-    for _ in range(subdiv):
-        mid: dict[tuple[int, int], int] = {}
-        verts = list(V)
-        new_F = []
-
-        def midpoint(a: int, b: int) -> int:
-            key = (min(a, b), max(a, b))
-            if key not in mid:
-                mid[key] = len(verts)
-                verts.append((V[a] + V[b]) / 2.0)
-            return mid[key]
-
-        for a, b, c in F:
-            ab, bc, ca = midpoint(a, b), midpoint(b, c), midpoint(c, a)
-            new_F += [(a, ab, ca), (b, bc, ab), (c, ca, bc), (ab, bc, ca)]
-        V = np.array(verts, dtype=np.float64)
-        F = np.array(new_F, dtype=np.int32)
-    V = V / np.linalg.norm(V, axis=1, keepdims=True) * radius
-    return V + np.asarray(center, dtype=np.float64), F
 
 
 def build_world(backend: str = "auto"):
@@ -82,7 +47,7 @@ def build_world(backend: str = "auto"):
     trusty.constraints.add_pin(world, rod, [0])          # the pivot, held in place
 
     # Heavy affine sphere at the rod's far end.
-    ball_V, ball_F = icosphere(BALL_R, ball_c, subdiv=1)
+    ball_V, ball_F = make_sphere(BALL_R, ball_c, subdivisions=1)
     ball = trusty.affine.add_affine_body(world, ball_V, ball_F,
                                          density=BALL_RHO, stiffness=1e8)
 

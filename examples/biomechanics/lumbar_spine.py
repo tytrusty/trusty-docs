@@ -61,15 +61,15 @@ def element_materials(data):
     return trusty.fem.ElementMaterials(part, materials)
 
 
-def part_nodes(data, node_of, name):
+def part_nodes(data, node_index, name):
     """The body's nodes of one part: its tetrahedra's corners and, for a quadratic body, their edge midpoints.
 
-    `node_of` maps a rest position to the node there."""
+    `node_index` maps a rest position to the node there."""
     vertices = data["vertices"].astype(float)
     tets = data["tets"][data["element_part"] == part_index(data, name)]
     edges = np.unique(np.sort(tets[:, TET_EDGES].reshape(-1, 2), axis=1), axis=0)
     points = np.concatenate([vertices[np.unique(tets)], 0.5 * (vertices[edges[:, 0]] + vertices[edges[:, 1]])])
-    return np.array([node_of[tuple(p)] for p in points if tuple(p) in node_of])
+    return np.array([node_index[tuple(p)] for p in points if tuple(p) in node_index])
 
 
 def boundary_triangles(tets):
@@ -86,11 +86,11 @@ def build_world(data, backend: str = "auto", order: str = "linear"):
     body = trusty.fem.add_tet_solid(world, trusty.make_tet_mesh(vertices, tets), element_materials(data), density=DENSITY,
                                     order=ORDERS[order])
     rest = np.asarray(trusty.fem.positions(world, body))
-    node_of = {tuple(p): i for i, p in enumerate(rest)}
+    node_index = {tuple(p): i for i, p in enumerate(rest)}
 
     # L5 is fixed; L1's endplate follows a rigid body, which the moment turns.
-    trusty.constraints.add_pin(world, body, part_nodes(data, node_of, "fixed endplate").tolist())
-    driven = part_nodes(data, node_of, "driven endplate")
+    trusty.constraints.add_pin(world, body, part_nodes(data, node_index, "fixed endplate").tolist())
+    driven = part_nodes(data, node_index, "driven endplate")
     surface = boundary_triangles(data["tets"][data["element_part"] == part_index(data, "driven endplate")])
     used, local = np.unique(surface, return_inverse=True)
     rigid = trusty.affine.add_affine_body(world, vertices[used], local.reshape(-1, 3).astype(np.int32),
@@ -161,10 +161,10 @@ class MomentRamp:
 
 def run_viewer(data, ramp):
     ps = init_polyscope(headless=False)
-    node_of = {tuple(p): i for i, p in enumerate(ramp.rest)}
+    node_index = {tuple(p): i for i, p in enumerate(ramp.rest)}
     colors = np.zeros((len(ramp.rest), 3))
     for name, color in PART_COLORS.items():
-        colors[part_nodes(data, node_of, name)] = color
+        colors[part_nodes(data, node_index, name)] = color
     mesh = ps.register_surface_mesh("spine", ramp.rest, np.asarray(trusty.surface.mesh(ramp.world, ramp.body)[1]))
     mesh.add_color_quantity("part", colors, enabled=True)
     ps.reset_camera_to_home_view()

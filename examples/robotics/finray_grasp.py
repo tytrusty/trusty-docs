@@ -27,11 +27,12 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 
 import trusty
+from trusty.robots import franka
 
 import common
 import finray_finger as finray
-import franka as fr
-from pose_control import HandController, Trajectory, Waypoint, make_T, min_jerk
+from utils import make_sphere
+from pose_control import Trajectory, Waypoint, make_T, min_jerk
 
 TABLE_Z = -0.005
 BALL_CENTER = (0.45, 0.0)
@@ -56,8 +57,9 @@ LIFT = 0.12                 # m
 CARRY = 0.20                # m, sideways across the table
 
 
-def finray_mesh(franka, world, link):
-    """The Fin Ray profile posed under hand finger `link`: front flank vertical, facing the grip.
+def finray_mesh(world, tcp, finger):
+    """The Fin Ray profile posed under hand finger body `finger`, front flank vertical and facing
+    the grip, with the tool centre point at `tcp` (4, 4).
 
     @return dict of vertices V (n, 3), tets (m, 4), node indices `base`, `flank` (front flank)
             and `tip` (front flank's tip), `out` (3,) from the grip centre toward this finger,
@@ -72,12 +74,12 @@ def finray_mesh(franka, world, link):
     V[:, 1] -= 0.5 * finray.DEPTH
     V *= FINRAY_SCALE
 
-    tcp, down, slide = franka.tcp[:3, 3], franka.tcp[:3, 2], franka.tcp[:3, 1]
-    D = np.asarray(trusty.affine.surface_positions(world, franka.bodies[link])) - tcp
+    origin, down, slide = tcp[:3, 3], tcp[:3, 2], tcp[:3, 1]
+    D = np.asarray(trusty.affine.surface_positions(world, finger)) - origin
     out = slide if (D @ slide).mean() > 0 else -slide
     across = np.cross(down, out)
     bottom = (D @ down).max()
-    corner = (tcp + ((D @ out).min() - FLANK_INSET) * out + bottom * down
+    corner = (origin + ((D @ out).min() - FLANK_INSET) * out + bottom * down
               + 0.5 * ((D @ across).min() + (D @ across).max()) * across)
     lean = math.atan2(0.5 * finray.WIDTH, finray.LENGTH)
     R = np.c_[out, across, down] @ Rotation.from_rotvec([0.0, -lean, 0.0]).as_matrix()
@@ -87,7 +89,8 @@ def finray_mesh(franka, world, link):
 
 
 def pod_modes(mesh, material, g):
-    """(3n, MODES) leading displacement modes of the full finger, base clamped, under flank loads.
+    """(3n, MODES) leading displacement modes of the full finger, base clamped, under flank loads,
+    and the (snapshots, n, 3) snapshots.
 
     Each snapshot is the static shape under a band of pressure across the front flank, pushing
     it out, at one of SNAPSHOT_HEIGHTS heights and SNAPSHOT_TRACTIONS levels.
@@ -111,21 +114,24 @@ def pod_modes(mesh, material, g):
             world.step()
             snapshots.append((np.asarray(trusty.fem.positions(world, body)) - X0).ravel())
     U, _, _ = np.linalg.svd(np.array(snapshots).T, full_matrices=False)
-    return np.asfortranarray(U[:, :MODES])
+    return np.asfortranarray(U[:, :MODES]), np.array(snapshots).reshape(len(snapshots), -1, 3)
 
 
-def add_finray(world, franka, link):
-    """A reduced Fin Ray body bonded under hand finger `link`."""
-    g = finray_mesh(franka, world, link)
+def add_finray(world, tcp, finger):
+    """A reduced Fin Ray body bonded under hand finger body `finger`."""
+    g = finray_mesh(world, tcp, finger)
     mesh = trusty.make_tet_mesh(np.ascontiguousarray(g["V"]), g["tets"])
     material = trusty.StableNeoHookean(youngs_modulus=FINRAY_E, poisson_ratio=FINRAY_NU)
-    basis = trusty.subspace.Basis.corotated(pod_modes(mesh, material, g))
+    modes, snapshots = pod_modes(mesh, material, g)
+    basis = trusty.subspace.Basis.corotated(modes)
+    cubature_rule, _ = trusty.subspace.fit_cubature(mesh, material, density=FINRAY_RHO,
+                                                    basis=basis, displacement_poses=snapshots)
     body = trusty.subspace.add_tet_body(world, mesh, material, density=FINRAY_RHO, basis=basis,
-                                        friction_mu=FINRAY_MU)
-    trusty.constraints.add_pin(world, body, g["base"].tolist(), to=franka.bodies[link],
+                                        friction_mu=FINRAY_MU, cubature_rule=cubature_rule)
+    trusty.constraints.add_pin(world, body, g["base"].tolist(), to=finger,
                                stiffness=BOND_STIFFNESS)
     trusty.contact.set_self_contact(world, body, False)
-    trusty.contact.exclude_body_pair(world, body, franka.bodies[link])
+    trusty.contact.exclude_body_pair(world, body, finger)
     _, F = trusty.surface.mesh(world, body)
     return dict(g, body=body, faces=F)
 
@@ -139,26 +145,27 @@ def main():
 
     world = trusty.World(backend=args.backend, timestep=args.dt, time_stepping="bdf2",
                          newton=trusty.NewtonConfig(max_iters=50))
-    trusty.contact.enable(world, fr.grasp_contact_config(
+    trusty.contact.enable(world, common.grasp_contact_config(
         broadphase=trusty.contact.BroadphaseKind.TwoLevel))
     trusty.contact.add_plane(world, np.array([0.0, 0.0, TABLE_Z]), np.array([0.0, 0.0, 1.0]),
                              friction_mu=0.5)
-    franka = fr.build_franka(world)
-    fingers = [add_finray(world, franka, link) for link in fr.FINGER_LINKS]
+    robot = trusty.robots.add_robot(world, franka.model())
+    tcp = trusty.robots.link_poses(world, robot)[franka.TCP_LINK]
+    fingers = [add_finray(world, tcp, robot.bodies[link]) for link in franka.FINGER_LINKS]
     positions = lambda f: trusty.subspace.deformed_positions(world, f["body"])
 
-    center = np.array([*BALL_CENTER, TABLE_Z + BALL_RADIUS + fr.GRASP_DHAT])
-    Vb, Fb = finray.icosphere(BALL_RADIUS, center, subdiv=3)
+    center = np.array([*BALL_CENTER, TABLE_Z + BALL_RADIUS + common.GRASP_DHAT])
+    Vb, Fb = make_sphere(BALL_RADIUS, center, subdivisions=3)
     ball = trusty.affine.add_affine_body(
         world, Vb, Fb, density=BALL_MASS / (4.0 / 3.0 * math.pi * BALL_RADIUS**3),
-        stiffness=fr.BODY_STIFFNESS, friction_mu=0.8)
+        friction_mu=0.8)
     ball_center = lambda: np.asarray(trusty.affine.surface_positions(world, ball)).mean(axis=0)
 
     grasp_z = TABLE_Z + TIP_CLEAR + fingers[0]["length"] + fingers[0]["bottom"]
-    at = lambda dz, dy=0.0: make_T(franka.tcp[:3, :3],
+    at = lambda dz, dy=0.0: make_T(tcp[:3, :3],
                                    [BALL_CENTER[0], BALL_CENTER[1] + dy, grasp_z + dz])
     waypoints = [Waypoint(0.3, name="settle"),
-                 Waypoint(1.5, at(HOVER), fr.GRIPPER_OPEN, "approach"),
+                 Waypoint(1.5, at(HOVER), franka.GRIPPER_OPEN, "approach"),
                  Waypoint(1.0, at(0.0), name="descend"),
                  Waypoint(0.4, gripper=2.0 * (BALL_RADIUS + FLANK_INSET + PRE_GAP), name="close"),
                  Waypoint(SQUEEZE_TIME, name="squeeze"),
@@ -166,8 +173,8 @@ def main():
                  Waypoint(1.0, at(LIFT), name="lift"),
                  Waypoint(1.5, at(LIFT, CARRY), name="carry"),
                  Waypoint(0.8, name="hold")]
-    trajectory = Trajectory(franka.tcp, 2 * franka.finger0).add(waypoints)
-    controller = HandController(world, franka)
+    trajectory = Trajectory(tcp, franka.GRIPPER_OPEN).add(waypoints)
+    controller = trusty.robots.PoseController(world, robot, franka.ARM_JOINTS, franka.TCP_LINK)
     if args.steps is None:
         args.steps = int(np.ceil(sum(w.duration for w in waypoints) / args.dt)) + 1
 
@@ -183,8 +190,9 @@ def main():
         return d[f["flank"]].max(), d[f["tip"]].mean()
 
     def opening():
-        return 2.0 * sum(franka.finger0 + trusty.actuators.joint_position(world, a)
-                         for a in franka.finger_actuators) / len(franka.finger_actuators)
+        return sum(robot.model.joint_positions[n]
+                   + trusty.affine.joint_position(world, robot.joints[n])
+                   for n in franka.FINGER_JOINTS)
 
     def step():
         T, width = trajectory.step(args.dt)
@@ -195,8 +203,10 @@ def main():
         if phase in ("squeeze", "settle_grip", "lift", "carry", "hold"):
             ramp = min_jerk(state["t"] / SQUEEZE_TIME) if phase == "squeeze" else 1.0
             force = args.force * ramp
-            width = opening() - 2.0 * force / fr.FINGER_GAIN
-        franka.set_gripper(world, width)
+            width = opening() - 2.0 * force / franka.FINGER_STIFFNESS
+        for name in franka.FINGER_JOINTS:
+            trusty.actuators.set_joint_target(world, robot.actuators[name],
+                                              0.5 * width - robot.model.joint_positions[name])
         t0 = time.perf_counter()
         world.step()
         stats["wall"] += time.perf_counter() - t0
@@ -214,7 +224,7 @@ def main():
             stats["lift"] = max(stats["lift"], float(ball_center()[2] - center[2]))
 
     def meshes():
-        out = fr.meshes(world, franka)
+        out = common.meshes(world, robot)
         out += [(f"finray{i}", positions(f), f["faces"], (0.95, 0.55, 0.20))
                 for i, f in enumerate(fingers)]
         V = trusty.affine.surface_positions(world, ball)

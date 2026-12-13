@@ -78,13 +78,12 @@ def build(backend: str = "auto"):
                          newton=trusty.NewtonConfig(max_iters=100))
     V, F, tips = make_i_beam()
 
+    material = trusty.Koiter(youngs_modulus=YOUNGS, poisson_ratio=POISSON)
     config = trusty.shells.ShellConfig()
-    config.youngs_modulus = YOUNGS     # Pa
-    config.poisson_ratio = POISSON
     config.thickness = THICKNESS       # m
     config.density = DENSITY           # kg/m^3
     # One mesh: an edge shared by a flange and the web is a weld.
-    beam = trusty.shells.add_shell(world, V, F, config)
+    beam = trusty.shells.add_shell(world, V, F, material, config)
 
     # Clamp the x = 0 end: two rows of vertices hold rotation as well as position.
     trusty.constraints.add_pin(world, beam, np.flatnonzero(V[:, 0] < 1.5 * CELL).tolist())

@@ -68,12 +68,11 @@ def build_world(backend: str = "auto"):
 
     # -- Pinned body: a shell flag whose x = 0 edge lies on the pole's axis. --
     V, F = make_sheet(0.0, FLAG_LEN, POLE_HEIGHT - FLAG_HEIGHT, POLE_HEIGHT, *FLAG_RES)
+    flag_material = trusty.Koiter(youngs_modulus=5e5, poisson_ratio=0.3)
     cfg = trusty.shells.ShellConfig()
-    cfg.youngs_modulus = 5e5
-    cfg.poisson_ratio = 0.3
     cfg.thickness = 2e-3
     cfg.density = 400.0
-    flag = trusty.shells.add_shell(world, V, F, cfg)
+    flag = trusty.shells.add_shell(world, V, F, flag_material, cfg)
 
     root = np.flatnonzero(np.abs(V[:, 0]) < 1e-6).tolist()
     trusty.constraints.add_pin(world, flag, root, to=pole)

@@ -67,12 +67,11 @@ def build_world(backend: str = "auto"):
 
     V_sh, F_sh = make_square_sheet(SHEET_SIDE, SHEET_RES,
                                    *SHEET_ORIGIN_XY, SHEET_Z)
+    sh_material = trusty.Koiter(youngs_modulus=2.0e8, poisson_ratio=0.3)
     sh_cfg = trusty.shells.ShellConfig()
-    sh_cfg.youngs_modulus = 2.0e8
-    sh_cfg.poisson_ratio  = 0.3
     sh_cfg.thickness      = 5.0e-4
     sh_cfg.density        = 7.8e3
-    sheet = trusty.shells.add_shell(world, V_sh, F_sh, sh_cfg)
+    sheet = trusty.shells.add_shell(world, V_sh, F_sh, sh_material, sh_cfg)
     trusty.constraints.add_pin(
         world, sheet, np.flatnonzero(np.abs(V_sh[:, 0] - SHEET_ORIGIN_XY[0]) < 1e-6).tolist())
     return world, beam, sheet

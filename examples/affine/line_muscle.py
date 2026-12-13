@@ -3,7 +3,7 @@
 An upper arm welded to the world and a forearm hinged to it at the elbow, with
 one line muscle running from a point on the upper arm to a point on the
 forearm. Both points sit above the hinge axis, so the muscle has a lever arm.
-There is no joint drive and no gravity: the muscle is the only thing that can
+There is no joint actuator and no gravity: the muscle is the only thing that can
 move the arm. Joint limits give the elbow a range of motion, as a real one
 has.
 
@@ -101,37 +101,26 @@ def build(f_max, backend, model):
           f"rest path {rest_length:.3f} m (l_opt {l_opt:.3f}, "
           f"tendon {l_tendon_slack:.2f}). Elbow range "
           f"[{np.rad2deg(ELBOW_LO):.0f}, {np.rad2deg(ELBOW_HI):.0f}] deg.")
-    return world, muscle, upper, fore
+    return world, muscle, elbow, upper, fore
 
 
-def elbow_angle(world, fore):
-    """Forearm pitch about the hinge (rad), from its surface centroid.
-
-    The forearm's centroid starts on +x level with the hinge, so the angle it
-    subtends at the origin is the elbow flexion directly: 0 straight, rising as
-    the muscle curls it up."""
-    V = np.asarray(trusty.affine.surface_positions(world, fore))
-    c = V.mean(axis=0)
-    return float(np.arctan2(c[2], c[0]))
-
-
-def settle(world, muscle, fore, activation, steps):
+def settle(world, muscle, elbow, activation, steps):
     """Hold `activation` for `steps` steps and return the settled state."""
     trusty.actuators.set_muscle_activation(world, muscle, activation)
     for _ in range(steps):
         world.step()
-    return (elbow_angle(world, fore),
+    return (trusty.affine.joint_position(world, elbow),   # rad
             trusty.actuators.muscle_length(world, muscle),   # m
             trusty.actuators.muscle_tension(world, muscle))    # N
 
 
-def run_headless(world, muscle, fore, steps):
+def run_headless(world, muscle, elbow, steps):
     print(f"Settling {steps} steps per activation level...\n")
     print("  activation   elbow (deg)   length (m)   tension (N)")
     levels = [0.0, 0.25, 0.5, 0.75, 1.0]
     results = []
     for a in levels:
-        ang, length, force = settle(world, muscle, fore, a, steps)
+        ang, length, force = settle(world, muscle, elbow, a, steps)
         results.append((a, ang, length, force))
         print(f"  {a:9.2f}   {np.rad2deg(ang):10.2f}   {length:9.4f}   {force:9.2f}")
 
@@ -147,13 +136,13 @@ def run_headless(world, muscle, fore, steps):
           f"{forces[0]:.2f} -> {forces[-1]:.2f} N")
 
 
-def run_polyscope(world, muscle, upper, fore, steps):
+def run_polyscope(world, muscle, elbow, upper, fore, steps):
     try:
         import polyscope as ps
         import polyscope.imgui as psim
     except ImportError:
         print("polyscope not installed; falling back to headless.")
-        run_headless(world, muscle, fore, steps)
+        run_headless(world, muscle, elbow, steps)
         return
 
     ps.init()
@@ -188,7 +177,7 @@ def run_polyscope(world, muscle, upper, fore, steps):
                     np.asarray(trusty.affine.surface_positions(world, body)))
             muscle_curve.update_node_positions(
                 np.asarray(trusty.actuators.muscle_points(world, muscle)))
-        psim.Text(f"elbow    {np.rad2deg(elbow_angle(world, fore)):+7.2f} deg")
+        psim.Text(f"elbow    {np.rad2deg(trusty.affine.joint_position(world, elbow)):+7.2f} deg")
         psim.Text(f"length   {trusty.actuators.muscle_length(world, muscle):7.4f} m")
         psim.Text(f"tension  {trusty.actuators.muscle_tension(world, muscle):7.2f} N")
 
@@ -212,11 +201,11 @@ def main():
     model = {"hill": trusty.actuators.MuscleModel.Hill,
              "polynomial": trusty.actuators.MuscleModel.Polynomial}[args.muscle_model]
 
-    world, muscle, upper, fore = build(args.f_max, args.backend, model)
+    world, muscle, elbow, upper, fore = build(args.f_max, args.backend, model)
     if args.no_viewer:
-        run_headless(world, muscle, fore, args.steps)
+        run_headless(world, muscle, elbow, args.steps)
         return
-    run_polyscope(world, muscle, upper, fore, args.steps)
+    run_polyscope(world, muscle, elbow, upper, fore, args.steps)
 
 
 if __name__ == "__main__":

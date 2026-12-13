@@ -155,7 +155,7 @@ def build_world(backend: str = "auto"):
 
     # Shell bodies: a closed thin-shell CUBE sitting on the stack, plus the
     # flat cloth sheet draped over it, given as ONE shell body (one shared
-    # ShellConfig) with two disconnected components
+    # material and ShellConfig) with two disconnected components
     # (cube + sheet) -- cross-component contact lets the cloth drape over the
     # cube, and each component relaxes toward its own rest shape (the cube's
     # 90-degree edge dihedrals keep it boxy).
@@ -164,12 +164,11 @@ def build_world(backend: str = "auto"):
     Vsheet, Fsheet = square_sheet(4 * half, 7, (0.0, 0.0, z + 0.01))
     Vshell = np.vstack([Vcube, Vsheet])
     Fshell = np.vstack([Fcube, Fsheet + Vcube.shape[0]]).astype(np.int32)
+    sh_material = trusty.Koiter(youngs_modulus=5.0e5, poisson_ratio=0.3)
     sh_cfg = trusty.shells.ShellConfig()
-    sh_cfg.youngs_modulus = 5.0e5
-    sh_cfg.poisson_ratio  = 0.3
     sh_cfg.thickness      = 1.5e-3
     sh_cfg.density        = 1.0e3
-    bodies["shell"] = trusty.shells.add_shell(world, Vshell, Fshell, sh_cfg)
+    bodies["shell"] = trusty.shells.add_shell(world, Vshell, Fshell, sh_material, sh_cfg)
 
     # Friction keeps the stack standing. It is set per body (a contact uses
     # the average of the two sides' coefficients), and the floor carries its own.

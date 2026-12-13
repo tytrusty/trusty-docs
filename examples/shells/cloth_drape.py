@@ -92,8 +92,8 @@ def held_corners(res: int):
 
 BENDING = {"bac": trusty.shells.BendingModel.Bac,
            "qb": trusty.shells.BendingModel.QuadraticLagrange}
-MEMBRANE = {"koiter": trusty.shells.MembraneModel.Koiter,
-            "neohookean": trusty.shells.MembraneModel.NeoHookean}
+MEMBRANE = {"koiter": trusty.Koiter(youngs_modulus=1.0e4, poisson_ratio=0.3),  # Pa: soft, like cloth
+            "neohookean": trusty.NeoHookeanMembrane(youngs_modulus=1.0e4)}
 
 
 def build_world(backend: str = "auto", bending: str = "qb",
@@ -102,18 +102,16 @@ def build_world(backend: str = "auto", bending: str = "qb",
 
     world = trusty.World(backend=backend, timestep=1.0 / 60.0,
                          newton=trusty.NewtonConfig(max_iters=100))
+    material = MEMBRANE[membrane]      # Koiter by default
     config = trusty.shells.ShellConfig()
-    config.youngs_modulus = 1.0e4      # Pa: soft, like cloth
-    config.poisson_ratio = 0.3
     config.thickness = 5.0e-4          # m
     config.density = 500.0             # kg/m^3
     config.strain_limit = strain_limit
     config.strain_limit_ratio = 1.1    # stretch at most 10%
     config.bending_model = BENDING[bending]     # QB by default
-    config.membrane_model = MEMBRANE[membrane]  # Koiter by default
 
     # V (n, 3) and F (m, 3): the sheet's vertices and triangles.
-    body = trusty.shells.add_shell(world, V, F, config)
+    body = trusty.shells.add_shell(world, V, F, material, config)
     trusty.constraints.add_pin(world, body, held_corners(RES))  # top corners
     return world, body, V, F
 

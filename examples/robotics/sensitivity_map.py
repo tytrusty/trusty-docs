@@ -2,7 +2,7 @@
 each servo target, as the arm moves.
 
 Every vertex of every link's surface mesh is tracked with all three servos as
-inputs, so each step publishes ``trusty.control.sensitivity(world, body)``: for every vertex,
+inputs, so each step publishes ``trusty.sim.sensitivity(world, body)``: for every vertex,
 how its position after the step moves with each servo target. The viewer
 colours each link by the length of that response for one servo (``--input``, or
 cycling through them), while sinusoidal targets swing the arm.
@@ -47,7 +47,7 @@ class MappedArm:
         arm = add_servo_arm(w, spacing=spacing)
         self.bodies, self.acts, self.faces = arm.bodies, arm.acts, arm.faces
         for b in self.bodies:
-            trusty.control.track(w, b, arm.rest_vertices[b], inputs=self.acts if inputs else [])
+            trusty.sim.track(w, b, arm.rest_vertices[b], inputs=self.acts if inputs else [])
         self.time = 0.0
 
     def drive(self):
@@ -65,13 +65,13 @@ class MappedArm:
         self.time += DT
 
     def num_points(self):
-        return sum(len(trusty.control.tracked_points(self.world, b)) for b in self.bodies)
+        return sum(len(trusty.sim.tracked_points(self.world, b)) for b in self.bodies)
 
     def response(self, servo):
         """Per body, each point's |d(point)/d(target)| for `servo` (m/rad)."""
         out = []
         for b in self.bodies:
-            J = trusty.control.sensitivity(self.world, b)[:, servo]
+            J = trusty.sim.sensitivity(self.world, b)[:, servo]
             out.append(np.linalg.norm(J.reshape(-1, 3), axis=1))
         return out
 
@@ -116,14 +116,14 @@ def run_polyscope(steps, backend, choice):
     ps = init_polyscope(headless=False)
     arm = MappedArm(backend)
     arm.step()
-    meshes = [ps.register_surface_mesh(f"link{k}", trusty.control.tracked_points(arm.world, b), arm.faces[b])
+    meshes = [ps.register_surface_mesh(f"link{k}", trusty.sim.tracked_points(arm.world, b), arm.faces[b])
               for k, b in enumerate(arm.bodies)]
     state = {"i": 1, "playing": True}
 
     def show():
         servo = servo_at(state["i"], choice)
         for b, m, r in zip(arm.bodies, meshes, arm.response(servo)):
-            m.update_vertex_positions(trusty.control.tracked_points(arm.world, b))
+            m.update_vertex_positions(trusty.sim.tracked_points(arm.world, b))
             m.add_scalar_quantity("|dy/du| (m/rad)", r, enabled=True)
 
     def advance():

@@ -1,13 +1,7 @@
-"""Inverse reach: click a point and the Franka's tool tip goes there, steered through the
-sensitivity of its own steps.
+"""Franka FR3 moves its tool tip to a clicked point while keeping clear of a column.
 
-Every step the arm reads where its tool tip is, where the next step would take it, and how it
-moves with the seven joint servos (`trusty.control`), and solves for the servo targets that carry
-it to the target. A column stands in the middle of the table, and every link of the arm is kept
-clear of it as a constraint of the same solve. In the viewer, a click on the table (or on anything
-else drawn) sets the target, drawn as a red sphere 10 cm above the clicked point; the tip moves
-there with the hand pointing down. Headless, the tip circles the column and the run prints how far
-it stayed from the path and how close the arm came to the column.
+A column stands in the middle of the table. In the viewer, a click sets the target 10 cm above
+the clicked point; headless, the tip circles the column.
 
 Usage:
     python examples/robotics/inverse_reach.py                  # polyscope: click to aim
@@ -24,12 +18,12 @@ import math
 import numpy as np
 
 import trusty
+from trusty.robots import franka
 
 import common
-import franka as fr
-from pose_control import Driver, HandController, Trajectory, Waypoint, make_T, pose_error
+from pose_control import Driver, Trajectory, Waypoint, make_T, pose_error
 from servo_arm import make_box
-from utils import make_lathe
+from utils import make_cylinder
 
 SHOULDER = np.array([0.0, 0.0, 0.333])    # m; the arm's second joint
 REACH = 0.6                               # m; targets are kept this close to the shoulder
@@ -38,7 +32,6 @@ SPEED = 0.5                               # m/s; how fast the tip moves to a new
 CLICK_SLOP = 4.0                          # px; a press that moves farther is a camera drag
 HOVER = 0.1                               # m; the target sits this far above a clicked point
 COLUMN_CENTER, COLUMN_RADIUS, COLUMN_HEIGHT = np.array([0.45, 0.0]), 0.06, 0.3
-BARRIER_STIFFNESS = 1e8                   # Pa; the servos are stiff, so a soft barrier lets them squeeze a gap to nothing
 MARGIN = 0.06                             # m; links stay this far from the column
 CIRCLE_RADIUS, CIRCLE_HEIGHT, CIRCLE_PERIOD = 0.2, 0.25, 6.0
 
@@ -93,20 +86,19 @@ def main():
     column, column_mesh = not args.no_column, []
     if column:
         trusty.contact.enable(world, trusty.contact.Config(
-            dhat=1e-3, kappa=BARRIER_STIFFNESS,
-            broadphase=trusty.contact.BroadphaseKind.AffineRelative))
-        V, F = make_lathe([(0, 0), (COLUMN_RADIUS, 0), (COLUMN_RADIUS, COLUMN_HEIGHT),
-                           (0, COLUMN_HEIGHT)], 48)
-        V = V + [*COLUMN_CENTER, 0.0]
+            dhat=1e-3, broadphase=trusty.contact.BroadphaseKind.AffineRelative))
+        V, F = make_cylinder(COLUMN_RADIUS, COLUMN_HEIGHT, (*COLUMN_CENTER, COLUMN_HEIGHT / 2), 48)
         trusty.contact.add_wall(world, "column", V, F)
         column_mesh = [("column", V, F, (0.45, 0.5, 0.6))]
-    franka = fr.build_franka(world)
-    R_down = franka.tcp[:3, :3]
+    robot = trusty.robots.add_robot(world, franka.model())
+    tcp = trusty.robots.link_poses(world, robot)[franka.TCP_LINK]
+    R_down = tcp[:3, :3]
     scripted = args.no_viewer or args.record is not None
-    trajectory = Trajectory(franka.tcp, 2 * franka.finger0)
-    controller = HandController(world, franka, keep_out=column_distance if column else None,
-                                margin=MARGIN)
-    driver = Driver(world, franka, trajectory, args.dt, controller)
+    trajectory = Trajectory(tcp, franka.GRIPPER_OPEN)
+    controller = trusty.robots.PoseController(world, robot, franka.ARM_JOINTS, franka.TCP_LINK,
+                                              keep_out=column_distance if column else None,
+                                              margin=MARGIN)
+    driver = Driver(world, robot, trajectory, args.dt, controller)
     tip = controller.pose
     errors, closest = [], [math.inf]
 
@@ -118,7 +110,7 @@ def main():
         if args.steps is None:
             args.steps = int(1.0 / args.dt) + args.laps * steps_per_lap + 1
 
-    state = {"target": franka.tcp[:3, 3].copy(), "down": None}
+    state = {"target": tcp[:3, 3].copy(), "down": None}
 
     def aim(point):
         point = clamp_to_reach(point)
@@ -159,7 +151,7 @@ def main():
             marker.set_color((0.9, 0.1, 0.1))
             marker.set_radius(0.02, relative=False)
 
-    common.run(args, step=step, meshes=lambda: fr.meshes(world, franka) + column_mesh,
+    common.run(args, step=step, meshes=lambda: common.meshes(world, robot) + column_mesh,
                gui_text=lambda: [f"target {np.round(state['target'], 3)} m",
                                  f"tip {np.round(tip()[:3, 3], 3)} m"],
                camera=((1.5, -1.1, 0.9), (0.4, 0.0, 0.4)), setup_scene=setup_scene,

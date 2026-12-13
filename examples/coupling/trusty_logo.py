@@ -1,33 +1,8 @@
 """The word "Trusty", one body type per letter, squeezed by two rod loops.
 
-This is the scene on the TrustySim home page. Six letters float in a row,
-each simulated a different way:
-
-    T   tetrahedral solid
-    r   jointed affine bodies: the stem and the arm are two near-rigid
-        pieces on a hinge
-    u   thin shell: a hollow letter with an aluminium-foil skin, 15 um thick
-    s   MPM particles: a soft elastic solid
-    t   hexahedral solid
-    y   embedded solid: a voxel grid carrying the letter's smooth surface
-
-Two elastic rods are looped around all six, one low and one high. A muscle
-running the whole way round each loop contracts, like a drawstring, and
-pulls it tight: the letters slide together and press on each other, the r's
-arm folds up on its hinge, and contact is what holds the word together.
-Every pair of neighbours is a different pair of body types, all in one
-implicit solve.
-
-There is no gravity, so the letters float, and the squeeze is quasi-static:
-every step starts from rest, so nothing picks up speed and tumbles.
-
-The letters rub on each other with friction; the loops slide round the
-letters on half that friction.
-
-The letter meshes are in data/logo_*.npz. The headless run prints the
-solver iterations, contacts and deformation as it goes.
---export DIR also writes every frame's geometry to DIR (manifest.json,
-topology.npz, frame_NNNN.npz), for rendering offline.
+Six letters, each a different body type (tetrahedral solid, jointed affine
+bodies, shell, MPM, hexahedral solid, embedded solid), float without gravity
+inside two elastic rod loops whose muscles contract like drawstrings.
 
 Usage:
     python examples/coupling/trusty_logo.py                       # viewer (opens paused)
@@ -203,10 +178,10 @@ def build_world(backend: str = "auto", dt: float = 0.02):
     trusty.affine.add_joint_limit(world, b["r_hinge"], -0.1, np.radians(ARM_LIMIT))
 
     d = letters["u"]   # u: a hollow letter with an aluminium-foil skin
+    foil = trusty.Koiter(youngs_modulus=7e10, poisson_ratio=0.33)
     sc = trusty.shells.ShellConfig()
-    sc.youngs_modulus, sc.poisson_ratio = 7e10, 0.33
     sc.thickness, sc.density = 15e-6, 2700.0   # m (kitchen foil), kg/m^3
-    b["u"] = trusty.shells.add_shell(world, d["vertices"], d["triangles"], sc,
+    b["u"] = trusty.shells.add_shell(world, d["vertices"], d["triangles"], foil, sc,
                                      friction_mu=MU)
 
     d = letters["s"]   # s: an elastic MPM solid, one particle per lattice site;
@@ -521,7 +496,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("--steps", type=int, default=45)
     p.add_argument("--dt", type=float, default=0.02, help="timestep, s")
-    p.add_argument("--backend", choices=["auto", "cpu", "accelerate"], default="auto")
+    p.add_argument("--backend", choices=["auto", "cpu", "accelerate", "cuda"], default="auto")
     p.add_argument("--no-viewer", action="store_true",
                    help="run headless and print a summary instead of opening polyscope")
     p.add_argument("--export", type=Path, default=None, metavar="DIR",

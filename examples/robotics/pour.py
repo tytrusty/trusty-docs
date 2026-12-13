@@ -1,11 +1,7 @@
 """Franka FR3 picks up a cup of water and pours it into a second cup.
 
-The source cup is a thin-walled rigid body holding about 90 g of simulated water; the
-target is a fixed cup beside it. The hand grips the cup from the side, lifts it, carries it
-over the target, rolls its wrist to tip the water out in a thin stream, then rights the cup and
-sets it back down. Arm, cup, water and table share one simulation, and the arm follows the
-planned hand path through `trusty.control`. Headless, the run prints where the water ended up
-and how far the cup slipped in the grip.
+The source cup is a thin-walled rigid body holding about 90 g of water, and the target cup is
+fixed to the table beside it.
 
 Usage:
     python examples/robotics/pour.py                  # polyscope
@@ -17,14 +13,15 @@ from __future__ import annotations
 
 import argparse
 import math
+from dataclasses import replace
 
 import numpy as np
 from scipy.spatial.transform import Rotation
 
 import trusty
+from trusty.robots import franka
 
 import common
-import franka as fr
 from pose_control import Driver, Trajectory, Waypoint, frame_points, frame_pose, make_T
 from servo_arm import make_box
 from utils import make_lathe, signed_volume
@@ -68,14 +65,14 @@ def main():
     common.add_standard_args(p, steps=None, dt=0.01)
     p.add_argument("--spacing", type=float, default=0.005,
                    help="water particle spacing (m); smaller is finer and slower")
-    p.add_argument("--safety", type=float, default=fr.GRASP_SAFETY,
+    p.add_argument("--safety", type=float, default=common.GRASP_SAFETY,
                    help="grip force over the force that holds the cup and water; raising it squeezes harder")
     args = p.parse_args()
     spacing = args.spacing
 
     world = trusty.World(backend=args.backend, timestep=args.dt,
-                         newton=trusty.NewtonConfig(max_iters=50))
-    contact = fr.grasp_contact_config()
+                         newton=trusty.NewtonConfig(max_iters=100))
+    contact = common.grasp_contact_config()
     contact.broadphase = trusty.contact.BroadphaseKind.TwoLevel     # the water deforms
     trusty.contact.enable(world, contact)
     Vt, Ft = make_box((0.5 * (TABLE_LO[0] + TABLE_HI[0]), 0.5 * (TABLE_LO[1] + TABLE_HI[1]), TABLE_Z - 0.025),
@@ -83,14 +80,17 @@ def main():
     trusty.contact.add_wall(world, "table", np.asfortranarray(Vt), np.asfortranarray(Ft),
                             friction_mu=TABLE_MU)
 
-    franka = fr.build_franka(world, q0=Q_SIDE)
+    model = franka.model()
+    model = replace(model,
+                    joint_positions=model.joint_positions | dict(zip(franka.ARM_JOINTS, Q_SIDE)))
+    robot = trusty.robots.add_robot(world, model)
+    tcp = trusty.robots.link_poses(world, robot)[franka.TCP_LINK]
     Vc, Fc = cup_mesh()
-    source0 = np.array([SOURCE_XY[0], SOURCE_XY[1], TABLE_Z + 0.5 * fr.GRASP_DHAT])
+    source0 = np.array([SOURCE_XY[0], SOURCE_XY[1], TABLE_Z + 0.5 * common.GRASP_DHAT])
     target0 = np.array([TARGET_XY[0], TARGET_XY[1], TABLE_Z])
     cup = trusty.affine.add_affine_body(world, np.ascontiguousarray(Vc + source0), Fc,
-                                        density=CUP_DENSITY, stiffness=fr.BODY_STIFFNESS,
-                                        friction_mu=CUP_MU)
-    trusty.control.track(world, cup, frame_points(make_T(t=source0)))
+                                        density=CUP_DENSITY, friction_mu=CUP_MU)
+    trusty.sim.track(world, cup, frame_points(make_T(t=source0)))
     # Only the water touches the target cup, and water slides on glass.
     trusty.contact.add_wall(world, "target cup", np.asfortranarray(Vc + target0), np.asfortranarray(Fc))
 
@@ -104,21 +104,21 @@ def main():
                                  cell_size=2.0 * spacing, cdpi_domain_scale=0.5)
     cup_mass = CUP_DENSITY * signed_volume(Vc, Fc)
     water_mass = WATER_DENSITY * spacing**3 * len(water0)
-    grip_width, grip_force = fr.grasp_command_width(2 * CUP_R, cup_mass + water_mass, CUP_MU,
+    grip_width, grip_force = common.grasp_command_width(2 * CUP_R, cup_mass + water_mass, CUP_MU,
                                                     safety=args.safety)
     print(f"cup {1e3 * cup_mass:.0f} g holding {len(water0)} particles of water ({1e3 * water_mass:.0f} g); "
           f"grip command {1e3 * grip_width:.2f} mm gives {grip_force:.2f} N per pad")
 
-    R_side = franka.tcp[:3, :3]
+    R_side = tcp[:3, :3]
     roll = lambda deg: Rotation.from_rotvec([math.radians(deg), 0, 0]).as_matrix() @ R_side  # noqa: E731
     grasp = np.array([SOURCE_XY[0], SOURCE_XY[1], TABLE_Z + GRASP_Z])
     lifted = np.array([grasp[0], grasp[1], TABLE_Z + CARRY_Z])
     over_target = np.array([TARGET_XY[0], TARGET_XY[1] + POUR_LIP, TABLE_Z + CARRY_Z])
-    trajectory = Trajectory(franka.tcp, 2 * franka.finger0).add([
+    trajectory = Trajectory(tcp, franka.GRIPPER_OPEN).add([
         Waypoint(0.5, name="settle"),
-        Waypoint(1.0, make_T(R_side, grasp), fr.GRIPPER_OPEN, "reach"),
-        Waypoint(fr.GRASP_CLOSE_TIME, gripper=grip_width, name="close"),
-        Waypoint(fr.GRASP_SETTLE_TIME, name="settle grip"),
+        Waypoint(1.0, make_T(R_side, grasp), franka.GRIPPER_OPEN, "reach"),
+        Waypoint(common.GRASP_CLOSE_TIME, gripper=grip_width, name="close"),
+        Waypoint(common.GRASP_SETTLE_TIME, name="settle grip"),
         Waypoint(1.2, make_T(R_side, lifted), name="lift"),
         Waypoint(1.5, make_T(R_side, over_target), name="carry"),
         Waypoint(1.5, make_T(roll(TIP_DEG), over_target), name="tip"),
@@ -127,9 +127,9 @@ def main():
         Waypoint(1.5, make_T(R_side, over_target), name="right"),
         Waypoint(1.5, make_T(R_side, lifted), name="return"),
         Waypoint(1.2, make_T(R_side, grasp + [0, 0, 1e-3]), name="lower"),
-        Waypoint(0.5, gripper=fr.GRIPPER_OPEN, name="release"),
-        Waypoint(0.8, franka.tcp, name="retreat")])
-    driver = Driver(world, franka, trajectory, args.dt)
+        Waypoint(0.5, gripper=franka.GRIPPER_OPEN, name="release"),
+        Waypoint(0.8, tcp, name="retreat")])
+    driver = Driver(world, robot, trajectory, args.dt)
     if args.steps is None:
         args.steps = int(np.ceil(sum(w.duration for w in trajectory.queue) / args.dt)) + 5
     T_target = make_T(t=target0)
@@ -141,7 +141,7 @@ def main():
         driver.step()
         if phase not in ("lift", "carry", "tip", "pour", "drain"):
             return
-        in_hand = np.linalg.inv(driver.controller.pose()) @ frame_pose(trusty.control.tracked_points(world, cup))
+        in_hand = np.linalg.inv(driver.controller.pose()) @ frame_pose(trusty.sim.tracked_points(world, cup))
         if slip["hold"] is None:
             slip["hold"] = in_hand
         d = np.linalg.inv(slip["hold"]) @ in_hand
@@ -156,7 +156,7 @@ def main():
         _, F = trusty.surface.mesh(world, cup)
         if water["cloud"] is not None:       # the viewer registers the cloud in setup_scene
             water["cloud"].update_point_positions(particles())
-        return fr.meshes(world, franka) + [("cup", np.asarray(V), np.asarray(F), (0.85, 0.85, 0.9))]
+        return common.meshes(world, robot) + [("cup", np.asarray(V), np.asarray(F), (0.85, 0.85, 0.9))]
 
     def setup_scene(ps):
         ps.register_surface_mesh("table", Vt, Ft, color=(0.55, 0.45, 0.35))
@@ -170,7 +170,7 @@ def main():
 
     X = particles()
     in_target = int(in_cup(T_target, X).sum())
-    in_source = int(in_cup(frame_pose(trusty.control.tracked_points(world, cup)), X).sum())
+    in_source = int(in_cup(frame_pose(trusty.sim.tracked_points(world, cup)), X).sum())
     n = len(X)
     print(f"water after the pour: {100 * in_target / n:.1f}% in the target cup, "
           f"{100 * in_source / n:.1f}% back in the source cup, {100 * (n - in_target - in_source) / n:.1f}% elsewhere")

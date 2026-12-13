@@ -43,7 +43,7 @@ def make_box(center, half):
 
 def add_hinged_bar(world, center, lo, hi, with_limit):
     """A bar grounded by a y-axis hinge at its left end, with an actuator and
-    (optionally) a joint limit. Returns (body, actuator)."""
+    (optionally) a joint limit."""
     L, r = 1.0, 0.12
     V, F = make_box(center, (L / 2, r, r))
     body = trusty.affine.add_affine_body(world, V, F, density=300.0, stiffness=1e8)
@@ -51,11 +51,11 @@ def add_hinged_bar(world, center, lo, hi, with_limit):
     hinge = trusty.affine.add_revolute_joint(
         world, body, (cx - L / 2, cy - r, cz), (cx - L / 2, cy + r, cz),
         stiffness=1e8)
-    act = trusty.actuators.add_joint_drive(world, hinge, stiffness=1e5)
+    act = trusty.actuators.add_joint_actuator(world, hinge, stiffness=1e5)
     if with_limit:
         trusty.affine.add_joint_limit(world, hinge, lo, hi, margin=0.08,
                                       stiffness=1e4)
-    return body, act
+    return body, hinge, act
 
 
 def build(lo, hi, backend):
@@ -64,14 +64,13 @@ def build(lo, hi, backend):
                          timestep=0.01,
                          gravity=(0.0, 0.0, 0.0),  # actuator-only, so the contrast is clean
                          newton=trusty.NewtonConfig(max_iters=60))
-    free_bar, act_free = add_hinged_bar(
-        world, (0.0, -0.5, z0), lo, hi, with_limit=False)
-    limited_bar, act_limited = add_hinged_bar(
+    free = add_hinged_bar(world, (0.0, -0.5, z0), lo, hi, with_limit=False)
+    limited = add_hinged_bar(
         world, (0.0,  0.5, z0), lo, hi, with_limit=True)
 
     print(f"Two hinges, same command. One free, one limited to "
           f"[{lo:+.2f}, {hi:+.2f}] rad.")
-    return world, free_bar, act_free, limited_bar, act_limited
+    return world, free, limited
 
 
 def target(t: float, amp: float) -> float:
@@ -79,38 +78,37 @@ def target(t: float, amp: float) -> float:
     return amp * math.sin(0.7 * t)
 
 
-def run_headless(world, act_free, act_limited, lo, hi, steps, amp):
+def run_headless(world, free, limited, lo, hi, steps, amp):
     print(f"Running {steps} steps headless (command amplitude {amp:.2f} rad)...")
     for i in range(steps):
         cmd = target(i * 0.01, amp)
-        trusty.actuators.set_joint_target(world, act_free, cmd)
-        trusty.actuators.set_joint_target(world, act_limited, cmd)
+        for _, _, act in (free, limited):
+            trusty.actuators.set_joint_target(world, act, cmd)
         world.step()
         if (i + 1) % 50 == 0:
-            free = trusty.actuators.joint_position(world, act_free)
-            lim = trusty.actuators.joint_position(world, act_limited)
+            angle = trusty.affine.joint_position(world, free[1])
+            lim = trusty.affine.joint_position(world, limited[1])
             clamp = "  <-- CLAMPED" if (cmd > hi + 1e-3 and lim < hi) \
                     or (cmd < lo - 1e-3 and lim > lo) else ""
-            print(f"  step {i + 1:4d}  cmd={cmd:+.3f} | free={free:+.3f} "
+            print(f"  step {i + 1:4d}  cmd={cmd:+.3f} | free={angle:+.3f} "
                   f"limited={lim:+.3f}{clamp}")
 
 
-def run_polyscope(world, free_bar, act_free, limited_bar, act_limited,
-                  lo, hi, steps, amp):
+def run_polyscope(world, free, limited, lo, hi, steps, amp):
     try:
         import polyscope as ps
         import polyscope.imgui as psim
     except ImportError:
         print("polyscope not installed; falling back to headless.")
-        run_headless(world, act_free, act_limited, lo, hi, steps, amp)
+        run_headless(world, free, limited, lo, hi, steps, amp)
         return
 
     ps.init()
     ps.set_up_dir("z_up")
     ps.set_ground_plane_mode("shadow_only")
 
-    styled = [("free", free_bar, (0.85, 0.4, 0.3)),
-              ("limited", limited_bar, (0.3, 0.55, 0.85))]
+    styled = [("free", free[0], (0.85, 0.4, 0.3)),
+              ("limited", limited[0], (0.3, 0.55, 0.85))]
     meshes = []
     for name, body, color in styled:
         V = trusty.affine.surface_positions(world, body)
@@ -124,8 +122,8 @@ def run_polyscope(world, free_bar, act_free, limited_bar, act_limited,
     def advance():
         if state["i"] < steps:
             cmd = target(state["i"] * 0.01, amp)
-            trusty.actuators.set_joint_target(world, act_free, cmd)
-            trusty.actuators.set_joint_target(world, act_limited, cmd)
+            for _, _, act in (free, limited):
+                trusty.actuators.set_joint_target(world, act, cmd)
             world.step()
             state["i"] += 1
             for body, m in meshes:
@@ -141,8 +139,8 @@ def run_polyscope(world, free_bar, act_free, limited_bar, act_limited,
             advance()
         cmd = target(state["i"] * 0.01, amp)
         psim.Text(f"command angle:  {cmd:+.3f} rad")
-        psim.Text(f"free (red):     {trusty.actuators.joint_position(world, act_free):+.3f} rad")
-        psim.Text(f"limited (blue): {trusty.actuators.joint_position(world, act_limited):+.3f} "
+        psim.Text(f"free (red):     {trusty.affine.joint_position(world, free[1]):+.3f} rad")
+        psim.Text(f"limited (blue): {trusty.affine.joint_position(world, limited[1]):+.3f} "
                   f"rad   stops [{lo:+.2f}, {hi:+.2f}]")
 
     ps.set_user_callback(callback)
@@ -159,14 +157,11 @@ def main():
     p.add_argument("--no-viewer", action="store_true")
     args = p.parse_args()
 
-    world, free_bar, act_free, limited_bar, act_limited = build(
-        args.lo, args.hi, args.backend)
+    world, free, limited = build(args.lo, args.hi, args.backend)
     if args.no_viewer:
-        run_headless(world, act_free, act_limited, args.lo, args.hi,
-                     args.steps, args.amp)
+        run_headless(world, free, limited, args.lo, args.hi, args.steps, args.amp)
         return
-    run_polyscope(world, free_bar, act_free, limited_bar, act_limited,
-                  args.lo, args.hi, args.steps, args.amp)
+    run_polyscope(world, free, limited, args.lo, args.hi, args.steps, args.amp)
 
 
 if __name__ == "__main__":

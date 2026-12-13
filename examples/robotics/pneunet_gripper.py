@@ -66,7 +66,7 @@ def build_world(backend: str = "auto"):
     hub = trusty.affine.add_affine_body(world, Vh, Fh, density=1000.0, stiffness=1e8)
     axle = trusty.affine.add_revolute_joint(world, hub, (0.0, 0.0, 0.0), (0.0, 0.0, HUB),
                                             stiffness=1e8)
-    actuator = trusty.actuators.add_joint_drive(world, axle, stiffness=10.0)
+    actuator = trusty.actuators.add_joint_actuator(world, axle, stiffness=10.0)
 
     fingers, cavities = [], []
     for side in (1.0, -1.0):
@@ -79,7 +79,7 @@ def build_world(backend: str = "auto"):
         constraints.add_pin(world, body, np.flatnonzero(V[:, 0] == 0.0).tolist(), to=hub)
         fingers.append(body)
         cavities.append(loads.add_pressure_cavity(world, body, cavity_faces(world, body)))
-    return world, hub, actuator, fingers, cavities
+    return world, hub, axle, actuator, fingers, cavities
 
 
 def drive(world, actuator, cavities, step, steps, p_max):
@@ -93,7 +93,7 @@ def drive(world, actuator, cavities, step, steps, p_max):
     return p, angle
 
 
-def run_headless(world, actuator, fingers, cavities, steps, p_max):
+def run_headless(world, axle, actuator, fingers, cavities, steps, p_max):
     rest = [np.asarray(trusty.fem.positions(world, f)).copy() for f in fingers]
     tips = [np.abs(r[:, 0]) > np.abs(r[:, 0]).max() - 1e-9 for r in rest]
     for i in range(steps):
@@ -101,7 +101,7 @@ def run_headless(world, actuator, fingers, cavities, steps, p_max):
         world.step()
         print(f"step {i:3d}  newton {world.last_report().iterations:2d}  "
               f"p (kPa) {p[0] / 1e3:5.1f} {p[1] / 1e3:5.1f}  "
-              f"hub {np.degrees(trusty.actuators.joint_position(world, actuator)):5.1f} deg  "
+              f"hub {np.degrees(trusty.affine.joint_position(world, axle)):5.1f} deg  "
               "tip drop (mm) " + " ".join(
                   f"{1e3 * (r[t, 2].mean() - np.asarray(trusty.fem.positions(world, f))[t, 2].mean()):5.1f}"
                   for f, r, t in zip(fingers, rest, tips)))
@@ -148,9 +148,9 @@ def main():
     parser.add_argument("--no-viewer", action="store_true", help="run headless, print progress")
     args = parser.parse_args()
 
-    world, hub, actuator, fingers, cavities = build_world(args.backend)
+    world, hub, axle, actuator, fingers, cavities = build_world(args.backend)
     if args.no_viewer:
-        run_headless(world, actuator, fingers, cavities, args.steps, args.pressure)
+        run_headless(world, axle, actuator, fingers, cavities, args.steps, args.pressure)
     else:
         run_polyscope(world, hub, actuator, fingers, cavities, args.steps, args.pressure)
 

@@ -1,11 +1,7 @@
-"""Franka FR3 folds a towel in half along its diagonal, pinching one corner between its fingers.
+"""Franka FR3 folds a towel in half along its diagonal.
 
-A square towel lies on a table with one corner hanging a few centimetres over the edge. The
-hand slides its fingers over that corner, pinches the single layer, swings it in an arc over
-the fold line and lets go onto the opposite corner. The arm follows the planned hand path
-through `trusty.control`, steered by the sensitivity of its own steps. Headless, the run
-prints how far the folded corner landed from its target, how much of the flap lies over the
-fold line, and how much the corner slipped in the pinch.
+A square towel lies on a table with one corner hanging over the edge, and the arm pinches that
+corner and lays it on the opposite one.
 
 Usage:
     python examples/robotics/cloth_fold.py                  # polyscope
@@ -21,9 +17,9 @@ import math
 import numpy as np
 
 import trusty
+from trusty.robots import franka
 
 import common
-import franka as fr
 from pose_control import Driver, Trajectory, Waypoint, make_T
 from servo_arm import make_box
 
@@ -101,7 +97,9 @@ def main():
                          newton=trusty.NewtonConfig(max_iters=60))
     trusty.contact.enable(world, trusty.contact.Config(
         dhat=args.dhat, epsv=0.1, broadphase=trusty.contact.BroadphaseKind.TwoLevel))
-    franka = fr.build_franka(world, finger_margin=0.1 * args.thickness)
+    robot = trusty.robots.add_robot(world, franka.model(),
+                                    prismatic_limit_margin=0.1 * args.thickness)
+    tcp = trusty.robots.link_poses(world, robot)[franka.TCP_LINK]
 
     UV, F, (iA, iB, iC, iD) = towel_mesh(RES)
     half_diag = SIDE / math.sqrt(2.0)
@@ -112,8 +110,8 @@ def main():
     trusty.contact.add_wall(world, "table", np.asfortranarray(table_V),
                             np.asfortranarray(table_F.astype(np.int32)), friction_mu=0.4)
 
+    material = trusty.Koiter(youngs_modulus=args.youngs, poisson_ratio=0.3)
     cfg = trusty.shells.ShellConfig()
-    cfg.youngs_modulus, cfg.poisson_ratio = args.youngs, 0.3
     cfg.thickness, cfg.density = args.thickness, 400.0
     cfg.bending_model = trusty.shells.BendingModel.QuadraticLagrange
     e_u = np.array([1.0, 1.0]) / math.sqrt(2.0)
@@ -121,12 +119,12 @@ def main():
     xy = CENTER + np.outer(SIDE * (UV[:, 0] - 0.5), e_u) + np.outer(SIDE * (UV[:, 1] - 0.5), e_v)
     z0 = 0.5 * args.thickness + args.dhat
     X0 = np.c_[xy, np.full(len(xy), z0)]
-    towel = trusty.shells.add_shell(world, X0, F, cfg, friction_mu=0.5)
+    towel = trusty.shells.add_shell(world, X0, F, material, cfg, friction_mu=0.5)
 
     flap = np.flatnonzero(X0[:, 1] < 0.5 * (X0[iB, 1] + X0[iD, 1]) - 1e-9)
     waypoints = fold_waypoints(X0[iA], X0[iC] + [0, 0, -z0])
-    trajectory = Trajectory(franka.tcp, 2 * franka.finger0).add(waypoints)
-    driver = Driver(world, franka, trajectory, args.dt)
+    trajectory = Trajectory(tcp, franka.GRIPPER_OPEN).add(waypoints)
+    driver = Driver(world, robot, trajectory, args.dt)
     if args.steps is None:
         args.steps = int(np.ceil(sum(w.duration for w in waypoints) / args.dt)) + 1
     slip = {"hold": None, "mm": 0.0}
@@ -145,7 +143,7 @@ def main():
             slip["mm"] = max(slip["mm"], 1e3 * np.linalg.norm(in_hand - slip["hold"]))
 
     common.run(args, step=step,
-               meshes=lambda: fr.meshes(world, franka) + [("towel", cloth(), F, (0.30, 0.55, 0.85))],
+               meshes=lambda: common.meshes(world, robot) + [("towel", cloth(), F, (0.30, 0.55, 0.85))],
                gui_text=lambda: [f"phase {trajectory.name}"],
                camera=((1.0, -0.35, 0.55), (0.45, 0.0, 0.10)),
                setup_scene=lambda ps: ps.register_surface_mesh(

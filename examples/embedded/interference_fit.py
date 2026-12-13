@@ -37,7 +37,7 @@ import numpy as np
 import trusty
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from utils import init_polyscope  # noqa: E402
+from utils import init_polyscope, make_cylinder  # noqa: E402
 
 # Geometry (meters). The core is a capsule-ish cylinder; the sleeve is an
 # open-ended tube whose bore is `interference` smaller than the core radius.
@@ -69,33 +69,6 @@ GLUE_THICKNESS = 0.01 * CORE_HEIGHT
 DHAT  = 2.0e-4
 KAPPA = 1.0e6
 MU    = 0.2
-
-
-def cylinder_trimesh(radius, height, n_theta=N_THETA, n_z=8, z0=0.0):
-    """Closed cylinder (side + both caps) as a triangle soup, axis = +z."""
-    th = np.linspace(0.0, 2.0 * np.pi, n_theta, endpoint=False)
-    zs = np.linspace(z0, z0 + height, n_z + 1)
-    ring = np.stack([radius * np.cos(th), radius * np.sin(th)], axis=1)
-
-    V = [np.column_stack([np.tile(ring, (len(zs), 1)),
-                          np.repeat(zs, n_theta)])]
-    V.append(np.array([[0.0, 0.0, zs[0]], [0.0, 0.0, zs[-1]]]))
-    V = np.vstack(V)
-    bot_c, top_c = len(V) - 2, len(V) - 1
-
-    F = []
-    for k in range(len(zs) - 1):          # side quads -> 2 tris
-        a, b = k * n_theta, (k + 1) * n_theta
-        for i in range(n_theta):
-            j = (i + 1) % n_theta
-            F.append([a + i, a + j, b + j])
-            F.append([a + i, b + j, b + i])
-    for i in range(n_theta):              # caps (outward winding)
-        j = (i + 1) % n_theta
-        F.append([bot_c, j, i])
-        F.append([top_c, (len(zs) - 1) * n_theta + i,
-                  (len(zs) - 1) * n_theta + j])
-    return V, np.asarray(F, dtype=np.int32)
 
 
 def tube_trimesh(r_inner, wall, length, n_theta=N_THETA, n_z=4, z0=0.0):
@@ -136,7 +109,8 @@ def tube_trimesh(r_inner, wall, length, n_theta=N_THETA, n_z=4, z0=0.0):
 
 def build_world(args):
 
-    V_core, F_core = cylinder_trimesh(CORE_RADIUS, CORE_HEIGHT)
+    V_core, F_core = make_cylinder(CORE_RADIUS, CORE_HEIGHT, (0.0, 0.0, CORE_HEIGHT / 2),
+                                   N_THETA, 8)
     # Bore is undersized by `interference` (a fraction of the core radius), so
     # at rest the sleeve cannot be placed around the core without overlap.
     r_bore = CORE_RADIUS * (1.0 - args.interference)

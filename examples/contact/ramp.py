@@ -138,7 +138,7 @@ def run_polyscope(world, blocks, steps: int):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    p.add_argument("--backend", choices=["auto", "cpu", "accelerate"], default="auto")
+    p.add_argument("--backend", choices=["auto", "cpu", "accelerate", "cuda"], default="auto")
     p.add_argument("--steps", type=int, default=200)
     p.add_argument("--mu", type=float, default=0.4,
                    help="friction coefficient of the ramp and the middle block")

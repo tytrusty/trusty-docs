@@ -63,12 +63,11 @@ def build_plate(thickness: float, y0: float = 0.0, backend: str = "auto"):
                          newton=trusty.NewtonConfig(max_iters=100))
 
     V, F = make_square_sheet(SIDE, RES, y0)
+    material = trusty.Koiter(youngs_modulus=YOUNGS, poisson_ratio=POISSON)
     config = trusty.shells.ShellConfig()
-    config.youngs_modulus = YOUNGS     # Pa
-    config.poisson_ratio = POISSON
     config.thickness = thickness       # m
     config.density = DENSITY           # kg/m^3
-    plate = trusty.shells.add_shell(world, V, F, config)
+    plate = trusty.shells.add_shell(world, V, F, material, config)
 
     # Clamp the x = 0 edge: hold the first two rows of vertices. Holding
     # one row only would make a hinge, and the plate would swing down.

@@ -1,9 +1,7 @@
 """A four-story steel building on a shake table, shaken until it collapses.
 
-A steel moment frame of square-tube columns and wide-flange girders carries concrete floors. Its columns stand on
-base plates welded to a 15 x 20 m shake table, which follows the 1995 Kobe (JR Takatori) ground motion in all
-three directions. Every member is a solid; the joints are welds, and every body touches every body it is not
-welded to through frictional contact. It models the 2007 E-Defense full-scale collapse test.
+A steel frame of solid members, welded together and to a shake table, carries
+concrete floors while the table replays the 1995 Kobe (JR Takatori) ground motion.
 
 Usage:
     python examples/structures/shake_table_collapse.py              # live polyscope

@@ -1,7 +1,7 @@
 """Servo damping: two identical grounded hinges given the same step command, one
 servo undamped and one critically damped.
 
-A joint drive is a spring toward its target. Without damping, a step command
+A joint actuator is a spring toward its target. Without damping, a step command
 sets the bar ringing about the target; the only decay is what the time
 integrator itself dissipates. The damped servo adds a torque `-damping * rate`
 on the hinge rate. At `damping = 2 sqrt(stiffness * I)`, with `I` the bar's
@@ -64,9 +64,9 @@ def add_servoed_bar(world, center, damping):
     hinge = trusty.affine.add_revolute_joint(
         world, body, (cx - LENGTH / 2, cy - HALF_WIDTH, cz),
         (cx - LENGTH / 2, cy + HALF_WIDTH, cz), stiffness=1e8)
-    drive = trusty.actuators.add_joint_drive(world, hinge, stiffness=STIFFNESS,
+    drive = trusty.actuators.add_joint_actuator(world, hinge, stiffness=STIFFNESS,
                                              damping=damping)
-    return body, drive
+    return body, hinge, drive
 
 
 def build(damping_ratio, backend, dt):
@@ -78,7 +78,7 @@ def build(damping_ratio, backend, dt):
     damping = damping_ratio * critical
     undamped = add_servoed_bar(world, (0.0, -0.5, 2.0), damping=0.0)
     damped = add_servoed_bar(world, (0.0, 0.5, 2.0), damping=damping)
-    for _, drive in (undamped, damped):
+    for _, _, drive in (undamped, damped):
         trusty.actuators.set_joint_target(world, drive, TARGET)
     print(f"Two hinges stepped to {TARGET:.2f} rad: undamped, and damping "
           f"{damping:.2f} N*m*s/rad ({damping_ratio:.2f} of critical {critical:.2f}).")
@@ -89,8 +89,8 @@ def run_headless(world, undamped, damped, steps, dt):
     peaks = [0.0, 0.0]
     for i in range(steps):
         world.step()
-        angles = [trusty.actuators.joint_position(world, drive)
-                  for _, drive in (undamped, damped)]
+        angles = [trusty.affine.joint_position(world, hinge)
+                  for _, hinge, _ in (undamped, damped)]
         peaks = [max(p, a) for p, a in zip(peaks, angles)]
         if (i + 1) % 25 == 0:
             print(f"  t={(i + 1) * dt:5.2f} s  undamped {angles[0]:+.3f}  "
@@ -112,13 +112,13 @@ def run_polyscope(world, undamped, damped, steps, dt):
     ps.set_up_dir("z_up")
     ps.set_ground_plane_mode("shadow_only")
     meshes = []
-    for name, (body, drive), color in (("undamped", undamped, (0.85, 0.4, 0.3)),
-                                       ("damped", damped, (0.3, 0.55, 0.85))):
+    for name, (body, hinge, _), color in (("undamped", undamped, (0.85, 0.4, 0.3)),
+                                          ("damped", damped, (0.3, 0.55, 0.85))):
         V = trusty.affine.surface_positions(world, body)
         _, F = trusty.surface.mesh(world, body)
         m = ps.register_surface_mesh(name, np.asarray(V), np.asarray(F))
         m.set_color(color)
-        meshes.append((body, drive, m))
+        meshes.append((body, hinge, m))
 
     state = {"i": 0, "playing": False}
 
@@ -137,8 +137,8 @@ def run_polyscope(world, undamped, damped, steps, dt):
         elif state["playing"]:
             advance()
         psim.Text(f"target: {TARGET:+.2f} rad")
-        for name, (_, drive, _) in zip(("undamped (red)", "damped (blue)"), meshes):
-            psim.Text(f"{name}: {trusty.actuators.joint_position(world, drive):+.3f} rad")
+        for name, (_, hinge, _) in zip(("undamped (red)", "damped (blue)"), meshes):
+            psim.Text(f"{name}: {trusty.affine.joint_position(world, hinge):+.3f} rad")
 
     ps.set_user_callback(callback)
     ps.show()

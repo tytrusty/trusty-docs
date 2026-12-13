@@ -29,7 +29,7 @@ import numpy as np
 import trusty
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from utils import init_polyscope   # noqa: E402
+from utils import init_polyscope, make_sphere   # noqa: E402
 
 
 RADIUS = 0.1          # m
@@ -39,40 +39,6 @@ HOLD_STEPS = 5        # steps at zero pressure before the ramp starts
 
 BENDING = {"discrete_shell": trusty.shells.BendingModel.DiscreteShell,
            "bac": trusty.shells.BendingModel.Bac}
-
-
-def icosphere(radius: float, subdiv: int):
-    """A closed icosphere surface, outward-wound, centred at the origin."""
-    t = (1.0 + 5.0 ** 0.5) / 2.0
-    V = np.array([
-        (-1, t, 0), (1, t, 0), (-1, -t, 0), (1, -t, 0),
-        (0, -1, t), (0, 1, t), (0, -1, -t), (0, 1, -t),
-        (t, 0, -1), (t, 0, 1), (-t, 0, -1), (-t, 0, 1),
-    ], dtype=np.float64)
-    F = np.array([
-        (0, 11, 5), (0, 5, 1), (0, 1, 7), (0, 7, 10), (0, 10, 11),
-        (1, 5, 9), (5, 11, 4), (11, 10, 2), (10, 7, 6), (7, 1, 8),
-        (3, 9, 4), (3, 4, 2), (3, 2, 6), (3, 6, 8), (3, 8, 9),
-        (4, 9, 5), (2, 4, 11), (6, 2, 10), (8, 6, 7), (9, 8, 1),
-    ], dtype=np.int32)
-    for _ in range(subdiv):
-        mid: dict[tuple[int, int], int] = {}
-        verts = list(V)
-        new_F = []
-
-        def midpoint(a: int, b: int) -> int:
-            key = (min(a, b), max(a, b))
-            if key not in mid:
-                mid[key] = len(verts)
-                verts.append((V[a] + V[b]) / 2.0)
-            return mid[key]
-
-        for a, b, c in F:
-            ab, bc, ca = midpoint(a, b), midpoint(b, c), midpoint(c, a)
-            new_F += [(a, ab, ca), (b, bc, ab), (c, ca, bc), (ab, bc, ca)]
-        V = np.array(verts, dtype=np.float64)
-        F = np.array(new_F, dtype=np.int32)
-    return V / np.linalg.norm(V, axis=1, keepdims=True) * radius, F
 
 
 def equator_ring(V, F):
@@ -90,7 +56,7 @@ def equator_ring(V, F):
 
 
 def build_world(backend: str = "auto", bending: str = "discrete_shell", subdiv: int = SUBDIV):
-    V, F = icosphere(RADIUS, subdiv)
+    V, F = make_sphere(RADIUS, subdivisions=subdiv)
     # Quasi-static: each step relaxes to equilibrium at that step's pressure. No
     # gravity, so with no pressure the ball has nothing to respond to.
     world = trusty.World(backend=backend,
@@ -98,13 +64,13 @@ def build_world(backend: str = "auto", bending: str = "discrete_shell", subdiv: 
                          gravity=(0.0, 0.0, 0.0),
                          time_stepping="quasi_static",
                          newton=trusty.NewtonConfig(max_iters=100, tolerance=1e-4))
+    material = trusty.Koiter(youngs_modulus=1.0e6,  # Pa, a soft rubber
+                             poisson_ratio=0.4)
     config = trusty.shells.ShellConfig()
-    config.youngs_modulus = 1.0e6       # Pa, a soft rubber
-    config.poisson_ratio = 0.4
     config.thickness = 2.0e-3           # m
     config.density = 1.1e3              # kg/m^3
     config.bending_model = BENDING[bending]
-    body = trusty.shells.add_shell(world, V, F, config)
+    body = trusty.shells.add_shell(world, V, F, material, config)
 
     ring = equator_ring(V, F)
     trusty.constraints.add_pin(world, body, ring)

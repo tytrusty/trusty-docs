@@ -1,12 +1,7 @@
-"""Franka FR3 picks up a compliant snap-fit clip and presses it into a slot until its barbs latch.
+"""Franka FR3 presses a snap-fit clip into a slot until its barbs latch.
 
-The clip is one FEM solid: a stem the fingers grip, a base the fingertips press on, and
-two barbed cantilever arms. The hand carries it over a housing, pushes the arms down
-through the slot, where they bend inward, and the barbs spring back out under the lip. A
-short tug then pulls up on the latched clip. The arm follows the planned hand path through
-`trusty.control`, steered by the sensitivity of its own steps. Headless, the run prints
-how far the arms bent, where the barbs ended up under the lip and how the clip answered
-the tug.
+The clip is one soft solid with a stem the fingers grip and two barbed arms, and the slot is in a
+fixed housing.
 
 Usage:
     python examples/robotics/snap_fit.py                  # polyscope
@@ -23,9 +18,9 @@ import math
 import numpy as np
 
 import trusty
+from trusty.robots import franka
 
 import common
-import franka as fr
 from pose_control import Driver, Trajectory, Waypoint, make_T
 from servo_arm import make_box
 from utils import signed_volume
@@ -63,8 +58,8 @@ SHOULDER_GAP = 1.5e-3        # fingertips above the base top when grasping
 INSERT_LOAD = 5.0            # N, pull the grip is sized for (the press itself goes through the base)
 PRESS_TIP = 0.5e-3           # arm-tip height above the table at full press: the latch face clears the lip
 TUG = 3e-3                   # TCP lift while still holding the latched clip (m)
-DURATION = dict(settle=0.5, approach=2.0, hover=0.3, descend=1.0, close=fr.GRASP_CLOSE_TIME,
-                settle_grip=fr.GRASP_SETTLE_TIME, lift=1.0, carry=2.0, align=1.0, steady=0.3,
+DURATION = dict(settle=0.5, approach=2.0, hover=0.3, descend=1.0, close=common.GRASP_CLOSE_TIME,
+                settle_grip=common.GRASP_SETTLE_TIME, lift=1.0, carry=2.0, align=1.0, steady=0.3,
                 press=2.5, dwell=0.3, tug=0.8, release=0.6, retreat=1.0, observe=0.5)
 
 
@@ -190,18 +185,19 @@ def main():
 
     world = trusty.World(backend=args.backend, timestep=args.dt, time_stepping="bdf2",
                          newton=trusty.NewtonConfig(max_iters=50))
-    trusty.contact.enable(world, fr.grasp_contact_config(
+    trusty.contact.enable(world, common.grasp_contact_config(
         broadphase=trusty.contact.BroadphaseKind.TwoLevel))
     # Two contact widths below the housing's base, so the housing is not in contact with the plane.
-    trusty.contact.add_plane(world, np.array([0.0, 0.0, TABLE_Z - 2.0 * fr.GRASP_DHAT]),
+    trusty.contact.add_plane(world, np.array([0.0, 0.0, TABLE_Z - 2.0 * common.GRASP_DHAT]),
                              np.array([0.0, 0.0, 1.0]), friction_mu=0.5)
     housing = housing_parts()
     for k, (V, F) in enumerate(housing):
         trusty.contact.add_wall(world, f"housing{k}", np.asfortranarray(V),
                                 np.asfortranarray(F, dtype=np.int32), friction_mu=WALL_MU)
-    franka = fr.build_franka(world)
+    robot = trusty.robots.add_robot(world, franka.model())
+    tcp = trusty.robots.link_poses(world, robot)[franka.TCP_LINK]
 
-    V, H, tip_l, tip_r = clip_mesh(args.res, (CLIP_XY[0], CLIP_XY[1], TABLE_Z + 0.5 * fr.GRASP_DHAT))
+    V, H, tip_l, tip_r = clip_mesh(args.res, (CLIP_XY[0], CLIP_XY[1], TABLE_Z + 0.5 * common.GRASP_DHAT))
     clip = trusty.fem.add_hex_solid(
         world, trusty.make_hex_mesh(V, H),
         trusty.StableNeoHookean(youngs_modulus=args.youngs, poisson_ratio=CLIP_NU),
@@ -211,7 +207,7 @@ def main():
     bottom = np.flatnonzero(V[:, 2] < V[:, 2].min() + 1e-9)          # arm-tip nodes
     rest_spread = float(np.mean(V[tip_r, 0]) - np.mean(V[tip_l, 0]))
 
-    grip_width, grip_force = fr.grasp_command_width(THICK, mass + INSERT_LOAD / 9.81, CLIP_MU, safety=2.0)
+    grip_width, grip_force = common.grasp_command_width(THICK, mass + INSERT_LOAD / 9.81, CLIP_MU, safety=2.0)
     print(f"clip: {len(V)} nodes, {len(H)} hexes (res {args.res}), {1e3 * mass:.1f} g, "
           f"E {args.youngs / 1e6:g} MPa; grip command {1e3 * grip_width:.2f} mm gives "
           f"{grip_force:.2f} N per pad")
@@ -225,16 +221,16 @@ def main():
     def spread(X):
         return float(np.linalg.norm((X[tip_r].mean(axis=0) - X[tip_l].mean(axis=0))[:2]))
 
-    R = franka.tcp[:3, :3]
-    finger_below = franka.tcp[2, 3] - min(
-        float(np.asarray(trusty.affine.surface_positions(world, franka.bodies[n]))[:, 2].min())
-        for n in fr.FINGER_LINKS)
+    R = tcp[:3, :3]
+    finger_below = tcp[2, 3] - min(
+        float(np.asarray(trusty.affine.surface_positions(world, robot.bodies[n]))[:, 2].min())
+        for n in franka.FINGER_LINKS)
     shoulder = ARM_LEN + BASE_H + finger_below   # arm tips to TCP, fingertips just above the base
     clip0 = np.array([CLIP_XY[0], CLIP_XY[1], TABLE_Z])
     D = DURATION
 
-    trajectory = Trajectory(franka.tcp, 2 * franka.finger0)
-    driver = Driver(world, franka, trajectory, args.dt)
+    trajectory = Trajectory(tcp, franka.GRIPPER_OPEN)
+    driver = Driver(world, robot, trajectory, args.dt)
     hand = driver.controller
 
     def tip_in_hand():
@@ -260,13 +256,13 @@ def main():
         return [Waypoint(D["press"], at(0.0), name="press"),
                 Waypoint(D["dwell"], name="dwell"),
                 Waypoint(D["tug"], at(TUG), name="tug"),
-                Waypoint(D["release"], gripper=fr.GRIPPER_OPEN, name="release"),
+                Waypoint(D["release"], gripper=franka.GRIPPER_OPEN, name="release"),
                 Waypoint(D["retreat"], at(0.06), name="retreat"),
                 Waypoint(D["observe"], name="observe")]
 
     above = clip0 + [0.0, 0.0, shoulder + SHOULDER_GAP + 0.06]
     trajectory.add([Waypoint(D["settle"], name="settle"),
-                    Waypoint(D["approach"], make_T(R, above), fr.GRIPPER_OPEN, "approach"),
+                    Waypoint(D["approach"], make_T(R, above), franka.GRIPPER_OPEN, "approach"),
                     Waypoint(D["hover"], name="hover")])
     stages = [grasp, carry, insert]
     if args.steps is None:
@@ -295,7 +291,7 @@ def main():
             seen["tug_hand"] = max(seen["tug_hand"], z_hand - seen["tug_z0"][1])
 
     def meshes():
-        return fr.meshes(world, franka) + [("clip", positions(), clip_F, (0.95, 0.55, 0.15))]
+        return common.meshes(world, robot) + [("clip", positions(), clip_F, (0.95, 0.55, 0.15))]
 
     def setup_scene(ps):
         V, F = make_box((0.4, 0.0, TABLE_Z - 0.01), (0.4, 0.4, 0.01))

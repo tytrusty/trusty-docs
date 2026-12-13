@@ -5,7 +5,7 @@ revolute joint. A subspace muscle beam (a "bicep") spans above the hinge, its
 two ends pinned to the two bones with compliant pins. Contracting the
 muscle pulls the forearm's attachment toward the base -- and because that point
 sits off the hinge axis, the forearm flexes about the joint. The muscle replaces
-a joint drive, and the affine bones and the reduced muscle are solved
+a joint actuator, and the affine bones and the reduced muscle are solved
 together in one implicit step.
 
 Usage:

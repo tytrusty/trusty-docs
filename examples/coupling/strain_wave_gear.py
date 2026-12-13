@@ -1,24 +1,7 @@
 """A strain-wave (harmonic drive) gear lifting a weight: a flexible cup, an elliptical cam and a fixed ring.
 
-A thin steel cup (the flexspline) carries external teeth at its open end. An
-elliptical cam (the wave generator) is pushed into it, which spreads the cup
-into an ellipse and presses its teeth into the internal teeth of a fixed ring
-(the circular spline) at the two ends of the long axis. Turning the cam then
-carries those two meshing zones around the ring; because the ring has two
-more teeth than the cup, each cam revolution turns the cup back by two teeth.
-The cup is the output, with a reduction of -teeth / 2 (30:1 for 60 teeth).
-
-The gear lies on its side, like a robot joint, with a steel rod bolted to its
-output and a cast-iron weight plate hanging from a hook at the rod's end.
-A brake holds the output while the cam slides in, then lets go, and the motor
-turning the cam lifts the weight a thirtieth as fast. The plate is hung pulled
-aside and let go, so it swings on its hook as it rises.
-
-The cup is a reduced-order body: a floating frame that carries its turn
-plus a few of its vibration modes in that frame, which describe the
-rotating elliptical wave and the cup's flexing. The cam, the ring and the
-output flange, rod and weight are near-rigid affine bodies, and all of the meshing is
-intersection-free contact. Meshes are generated in the script.
+An elliptical cam turns inside a flexible toothed cup that meshes with a fixed
+ring, and the cup's output lifts a weight plate hanging from a rod.
 
 Usage:
     python examples/coupling/strain_wave_gear.py
@@ -353,7 +336,8 @@ class Scene(NamedTuple):
     rod: int
     weight: int
     slide: int        # the cam's push-in drive
-    turn: int         # the motor: the cam's turn drive
+    spindle: int      # the cam's hinge on the carriage
+    turn: int         # the motor: the spindle's drive
     brake: int        # holds the output until the cam is in
 
 
@@ -364,9 +348,10 @@ def build_world(args, gear: Gear, mesh, hub) -> Scene:
 
     material = trusty.StableNeoHookean(youngs_modulus=YOUNGS, poisson_ratio=POISSON)
     basis = cup_basis(mesh, hub, args.modes)
+    cubature_rule, _ = trusty.subspace.fit_cubature(mesh, material, density=DENSITY, basis=basis)
     cup = trusty.subspace.add_hex_body(world, mesh, material, density=DENSITY, basis=basis,
-                                       surface_proxy=trusty.subspace.SurfaceProxy(*gear.contact_surface(mesh)))
-    trusty.subspace.set_cubature(world, cup, trusty.subspace.fit_cubature(world, cup))
+                                       surface_proxy=trusty.subspace.SurfaceProxy(*gear.contact_surface(mesh)),
+                                       cubature_rule=cubature_rule)
     trusty.contact.set_self_contact(world, cup, False)
 
     ring = trusty.affine.add_affine_body(world, *gear.circular_spline(), density=DENSITY,
@@ -385,15 +370,15 @@ def build_world(args, gear: Gear, mesh, hub) -> Scene:
                                              stiffness=RIGID)
     spindle = trusty.affine.add_revolute_joint(world, cam, (0, 0, 0), (0, 0, 1), body_j=carriage,
                                                stiffness=RIGID)
-    slide = trusty.actuators.add_joint_drive(world, rail, stiffness=SLIDE_DRIVE)
-    turn = trusty.actuators.add_joint_drive(world, spindle, stiffness=TURN_DRIVE)
+    slide = trusty.actuators.add_joint_actuator(world, rail, stiffness=SLIDE_DRIVE)
+    turn = trusty.actuators.add_joint_actuator(world, spindle, stiffness=TURN_DRIVE)
     trusty.contact.exclude_body_from_contact(world, carriage)
 
     flange = trusty.affine.add_affine_body(world, *gear.output_flange(), density=DENSITY,
                                            stiffness=RIGID)
     bearing = trusty.affine.add_revolute_joint(world, flange, (0, 0, 0), (0, 0, 1),
                                                stiffness=RIGID)
-    brake = trusty.actuators.add_joint_drive(world, bearing, stiffness=BRAKE)
+    brake = trusty.actuators.add_joint_actuator(world, bearing, stiffness=BRAKE)
     spokes = hub.reshape(-1, 3)[::len(hub) // 3 // HUB_PIN_SPOKES].ravel()
     trusty.constraints.add_pin(world, cup, spokes.tolist(), to=flange,
                                stiffness=HUB_PIN * len(hub) / len(spokes))
@@ -418,7 +403,7 @@ def build_world(args, gear: Gear, mesh, hub) -> Scene:
     trusty.affine.add_spherical_joint(world, weight, tuple(hook), body_j=rod, stiffness=RIGID)
     for body in (rod, weight):
         trusty.contact.exclude_body_from_contact(world, body)
-    return Scene(world, cup, ring, cam, rod, weight, slide, turn, brake)
+    return Scene(world, cup, ring, cam, rod, weight, slide, spindle, turn, brake)
 
 
 # ----------------------------------------------------------------------
@@ -527,7 +512,7 @@ def run_viewer(s: Scene, mesh, args, gear: Gear):
             for mesh_, body in ((ps_cam, s.cam), (ps_rod, s.rod), (ps_weight, s.weight)):
                 mesh_.update_vertex_positions(trusty.affine.surface_positions(world, body))
         psim.Text(f"step {state['i']} / {args.steps}   "
-                  f"cam {np.degrees(trusty.actuators.joint_position(world, s.turn)):.1f} deg   "
+                  f"cam {np.degrees(trusty.affine.joint_position(world, s.spindle)):.1f} deg   "
                   f"rod {np.degrees(arm_angle(s)):.2f} deg")
 
     ps.set_user_callback(callback)

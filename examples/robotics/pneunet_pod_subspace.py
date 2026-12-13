@@ -68,12 +68,14 @@ def pod_modes(mesh, backend: str, p_max: float, snapshots: int, modes: int) -> n
 
 
 def reduced_finger(world, mesh, modes: np.ndarray, cubature: bool):
-    body = subspace.add_hex_body(world, mesh, trusty.StableNeoHookean(**MATERIAL),
-                                 density=DENSITY, basis=subspace.Basis.modal(modes))
+    material = trusty.StableNeoHookean(**MATERIAL)
+    basis = subspace.Basis.modal(modes)
+    cubature_rule = None
     if cubature:
-        rule = subspace.fit_cubature(world, body)
-        subspace.set_cubature(world, body, rule)
-        print(f"cubature: {len(rule.elements)} of {len(np.asarray(mesh.elements))} elements")
+        cubature_rule, _ = subspace.fit_cubature(mesh, material, density=DENSITY, basis=basis)
+        print(f"cubature: {len(cubature_rule.elements)} of {mesh.num_elems} elements")
+    body = subspace.add_hex_body(world, mesh, material, density=DENSITY, basis=basis,
+                                 cubature_rule=cubature_rule)
     return body, loads.add_pressure_cavity(world, body, cavity_faces(world, body))
 
 
@@ -177,7 +179,7 @@ def main():
     parser.add_argument("--snapshots", type=int, default=40,
                         help="full-solid inflation steps recorded as snapshots")
     parser.add_argument("--no-cubature", dest="cubature", action="store_false",
-                        help="evaluate elasticity on every element instead of a fitted rule")
+                        help="evaluate elasticity on every element instead of a fitted cubature rule")
     parser.add_argument("--reduced-only", action="store_true",
                         help="simulate only the reduced finger, so its time per step is alone")
     parser.add_argument("--steps", type=int, default=80)

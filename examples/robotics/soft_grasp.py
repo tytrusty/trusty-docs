@@ -20,15 +20,14 @@ from __future__ import annotations
 
 import argparse
 import math
-import time
 
 import numpy as np
 
 import trusty
+from trusty.robots import franka
 from trusty.subspace.precompute import build_basis
 
 import common
-import franka as fr
 from pose_control import Driver, Trajectory, Waypoint, make_T
 
 TABLE_Z = -0.005
@@ -55,13 +54,14 @@ def simulate(args, body):
     """Run the grasp with the toy as `body` ("fem" or "subspace"); returns what it measured."""
     world = trusty.World(backend=args.backend, timestep=args.dt, time_stepping="bdf2",
                          newton=trusty.NewtonConfig(max_iters=50))
-    trusty.contact.enable(world, fr.grasp_contact_config(
+    trusty.contact.enable(world, common.grasp_contact_config(
         broadphase=trusty.contact.BroadphaseKind.TwoLevel))
     trusty.contact.add_plane(world, np.array([0.0, 0.0, TABLE_Z]), np.array([0.0, 0.0, 1.0]),
                              friction_mu=0.5)
-    franka = fr.build_franka(world)
+    robot = trusty.robots.add_robot(world, franka.model())
+    tcp = trusty.robots.link_poses(world, robot)[franka.TCP_LINK]
 
-    rest_center = np.array([*TOY_CENTER, TABLE_Z + TOY_AXES[2] + fr.GRASP_DHAT])
+    rest_center = np.array([*TOY_CENTER, TABLE_Z + TOY_AXES[2] + common.GRASP_DHAT])
     mesh = plush_mesh(rest_center, TOY_AXES, TOY_RES)
     material = trusty.StableNeoHookean(youngs_modulus=TOY_E, poisson_ratio=TOY_NU)
     if body == "fem":
@@ -80,24 +80,24 @@ def simulate(args, body):
     X0 = positions()
     width = 2.0 * TOY_AXES[1]
     mass = TOY_RHO * 4.0 / 3.0 * math.pi * float(np.prod(TOY_AXES))
-    grip_width, grip_force = fr.grasp_command_width(width, mass, TOY_MU, safety=args.safety)
+    grip_width, grip_force = common.grasp_command_width(width, mass, TOY_MU, safety=args.safety)
     print(f"[{body}] toy: {len(X0)} nodes, {1e3 * width:.0f} mm wide, {1e3 * mass:.0f} g; "
           f"grip command {1e3 * grip_width:.2f} mm gives {grip_force:.2f} N per pad")
 
-    R = franka.tcp[:3, :3]
+    R = tcp[:3, :3]
     at = lambda dz: make_T(R, rest_center + [0.0, 0.0, dz])    # noqa: E731
     waypoints = [Waypoint(0.5, name="settle"),
-                 Waypoint(2.0, at(HOVER), fr.GRIPPER_OPEN, "approach"),
+                 Waypoint(2.0, at(HOVER), franka.GRIPPER_OPEN, "approach"),
                  Waypoint(1.5, at(0.0), name="descend"),
                  Waypoint(1.0, gripper=grip_width, name="squeeze"),
-                 Waypoint(fr.GRASP_SETTLE_TIME, name="settle_grip"),
+                 Waypoint(common.GRASP_SETTLE_TIME, name="settle_grip"),
                  Waypoint(2.0, at(args.lift), name="lift"),
                  Waypoint(1.5, name="hold"),
                  Waypoint(2.0, at(0.0), name="lower"),
-                 Waypoint(0.8, gripper=fr.GRIPPER_OPEN, name="release"),
+                 Waypoint(0.8, gripper=franka.GRIPPER_OPEN, name="release"),
                  Waypoint(1.0, at(HOVER), name="retreat")]
-    trajectory = Trajectory(franka.tcp, 2 * franka.finger0).add(waypoints)
-    driver = Driver(world, franka, trajectory, args.dt)
+    trajectory = Trajectory(tcp, franka.GRIPPER_OPEN).add(waypoints)
+    driver = Driver(world, robot, trajectory, args.dt)
     if args.steps is None:
         args.steps = int(np.ceil(sum(w.duration for w in waypoints) / args.dt)) + 1
     result = {"squeezed": width, "slip": 0.0, "lift": 0.0}
@@ -119,7 +119,7 @@ def simulate(args, body):
         result["final_dz"] = c[2] - X0[:, 2].mean()
 
     def meshes():
-        return fr.meshes(world, franka) + [("toy", positions(), surface, (0.95, 0.75, 0.25))]
+        return common.meshes(world, robot) + [("toy", positions(), surface, (0.95, 0.75, 0.25))]
 
     def setup_scene(ps):
         V = np.array([[0.1, -0.35, TABLE_Z], [0.8, -0.35, TABLE_Z],
@@ -143,7 +143,7 @@ def main():
     p.add_argument("--compare", action="store_true",
                    help="run both bodies headless and print their step times")
     p.add_argument("--lift", type=float, default=0.10, help="lift height (m)")
-    p.add_argument("--safety", type=float, default=fr.GRASP_SAFETY,
+    p.add_argument("--safety", type=float, default=common.GRASP_SAFETY,
                    help="grip force over the force that holds the toy's weight; raising it squeezes harder")
     args = p.parse_args()
 

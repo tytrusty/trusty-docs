@@ -1,10 +1,6 @@
-"""Franka FR3 tracing a square with its tool tip, steered through the sensitivity of its own steps.
+"""Franka FR3 traces a square with its tool tip.
 
-The hand points straight down and traces a 20 cm square 25 cm above a table
-plane. Every step the controller reads where the tool tip is, where the next
-step would take it, and how it moves with the seven joint servos, and solves
-for the servo targets that put it on the path. Headless, the run prints how far
-the tip stayed from the path.
+The hand points straight down and traces a 20 cm square 25 cm above a table.
 
 Usage:
     python examples/robotics/reach.py                  # polyscope
@@ -19,9 +15,9 @@ import argparse
 import numpy as np
 
 import trusty
+from trusty.robots import franka
 
 import common
-import franka as fr
 from pose_control import Driver, Trajectory, Waypoint, make_T, pose_error
 
 
@@ -46,12 +42,12 @@ def main():
     trusty.contact.enable(world, trusty.contact.Config(
         dhat=1e-3, broadphase=trusty.contact.BroadphaseKind.AffineRelative))
     trusty.contact.add_plane(world, np.array([0.0, 0.0, -0.005]), np.array([0.0, 0.0, 1.0]))
-    franka = fr.build_franka(world)
+    robot = trusty.robots.add_robot(world, franka.model())
+    tcp = trusty.robots.link_poses(world, robot)[franka.TCP_LINK]
 
-    waypoints, corners = square_waypoints(
-        franka.tcp, (0.45, 0.0, 0.25), args.side, args.edge_time)
-    trajectory = Trajectory(franka.tcp, 2 * franka.finger0).add(waypoints)
-    driver = Driver(world, franka, trajectory, args.dt)
+    waypoints, corners = square_waypoints(tcp, (0.45, 0.0, 0.25), args.side, args.edge_time)
+    trajectory = Trajectory(tcp, franka.GRIPPER_OPEN).add(waypoints)
+    driver = Driver(world, robot, trajectory, args.dt)
     if args.steps is None:
         args.steps = int(np.ceil(sum(w.duration for w in waypoints) / args.dt)) + 1
     errors = []
@@ -62,7 +58,7 @@ def main():
         if phase.startswith("edge"):
             errors.append(pose_error(driver.controller.pose(), T))
 
-    common.run(args, step=step, meshes=lambda: fr.meshes(world, franka),
+    common.run(args, step=step, meshes=lambda: common.meshes(world, robot),
                gui_text=lambda: [f"phase {trajectory.name}"],
                camera=((0.95, -0.80, 0.65), (0.22, 0.0, 0.45)),
                setup_scene=lambda ps: ps.register_curve_network(

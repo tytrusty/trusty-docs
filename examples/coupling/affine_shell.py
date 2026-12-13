@@ -64,12 +64,11 @@ def build_world(backend: str):
     # Thin shell sheet dropped from just above the cube top.
     cube_top = 2 * cube_half + 0.005
     Vs, Fs   = square_sheet(0.5, 7, cube_top + 0.06)
+    sh_material = trusty.Koiter(youngs_modulus=5.0e5, poisson_ratio=0.3)
     sh_cfg = trusty.shells.ShellConfig()
-    sh_cfg.youngs_modulus = 5.0e5
-    sh_cfg.poisson_ratio  = 0.3
     sh_cfg.thickness      = 1.0e-3
     sh_cfg.density        = 1.0e3
-    sheet = trusty.shells.add_shell(world, Vs, Fs, sh_cfg)
+    sheet = trusty.shells.add_shell(world, Vs, Fs, sh_material, sh_cfg)
 
     trusty.add_floor_plane(world, 0.0)
     return world, sheet, cube

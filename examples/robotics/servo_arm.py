@@ -68,5 +68,6 @@ def add_servo_arm(w, spacing=None):
     shoulder = aff.add_revolute_joint(w, upper, (0, -HALF, Z_BASE), (0, HALF, Z_BASE), base)
     elbow = aff.add_revolute_joint(w, fore, (L1, -HALF, Z_BASE), (L1, HALF, Z_BASE), upper)
     aff.add_fixed_joint(w, payload, (L1 + L2, 0, Z_BASE), (0, 0.03, 0), (0, 0, 0.03), fore, 1e8)
-    acts = [trusty.actuators.add_joint_drive(w, j, stiffness=k) for j, k in zip((yaw, shoulder, elbow), GAINS)]
+    acts = [trusty.actuators.add_joint_actuator(w, j, stiffness=k)
+            for j, k in zip((yaw, shoulder, elbow), GAINS)]
     return ServoArm([base, upper, fore, payload], acts, payload, rest, faces)

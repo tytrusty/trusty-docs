@@ -29,7 +29,7 @@ import numpy as np
 import trusty
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from utils import init_polyscope  # noqa: E402
+from utils import init_polyscope, make_sphere  # noqa: E402
 
 LENGTH = 0.070             # m, base to tip
 WIDTH = 0.030              # m, front flank to back flank at the base
@@ -235,41 +235,6 @@ def extrude_tets(V2, T2):
     return V, tets.astype(np.int32)
 
 
-def icosphere(radius: float, center, subdiv: int = 2):
-    """A closed icosphere surface (outward-wound)."""
-    t = (1.0 + 5.0 ** 0.5) / 2.0
-    V = np.array([
-        (-1, t, 0), (1, t, 0), (-1, -t, 0), (1, -t, 0),
-        (0, -1, t), (0, 1, t), (0, -1, -t), (0, 1, -t),
-        (t, 0, -1), (t, 0, 1), (-t, 0, -1), (-t, 0, 1),
-    ], dtype=np.float64)
-    F = np.array([
-        (0, 11, 5), (0, 5, 1), (0, 1, 7), (0, 7, 10), (0, 10, 11),
-        (1, 5, 9), (5, 11, 4), (11, 10, 2), (10, 7, 6), (7, 1, 8),
-        (3, 9, 4), (3, 4, 2), (3, 2, 6), (3, 6, 8), (3, 8, 9),
-        (4, 9, 5), (2, 4, 11), (6, 2, 10), (8, 6, 7), (9, 8, 1),
-    ], dtype=np.int32)
-    for _ in range(subdiv):
-        mid: dict[tuple[int, int], int] = {}
-        verts = list(V)
-        new_F = []
-
-        def midpoint(a: int, b: int) -> int:
-            key = (min(a, b), max(a, b))
-            if key not in mid:
-                mid[key] = len(verts)
-                verts.append((V[a] + V[b]) / 2.0)
-            return mid[key]
-
-        for a, b, c in F:
-            ab, bc, ca = midpoint(a, b), midpoint(b, c), midpoint(c, a)
-            new_F += [(a, ab, ca), (b, bc, ab), (c, ca, bc), (ab, bc, ca)]
-        V = np.array(verts, dtype=np.float64)
-        F = np.array(new_F, dtype=np.int32)
-    V = V / np.linalg.norm(V, axis=1, keepdims=True) * radius
-    return V + np.asarray(center, dtype=np.float64), F
-
-
 def build_world(backend: str = "auto"):
     world = trusty.World(backend=backend, time_stepping="quasi_static",
                          newton=trusty.NewtonConfig(max_iters=100))
@@ -283,16 +248,16 @@ def build_world(backend: str = "auto"):
     # The sphere slides along x on a rail, driven by an actuator.
     height = 0.5 * LENGTH
     center = (front_flank_x(height) - GAP - SPHERE_RADIUS, 0.5 * DEPTH, height)
-    Vs, Fs = icosphere(SPHERE_RADIUS, center)
+    Vs, Fs = make_sphere(SPHERE_RADIUS, center)
     sphere = trusty.affine.add_affine_body(world, Vs, Fs, density=1200.0, stiffness=1e8,
                                            friction_mu=0.5)
     rail = trusty.affine.add_prismatic_joint(world, sphere, center, (1.0, 0.0, 0.0),
                                              stiffness=1e8)
-    actuator = trusty.actuators.add_joint_drive(world, rail, stiffness=1e5)
+    actuator = trusty.actuators.add_joint_actuator(world, rail, stiffness=1e5)
 
     trusty.contact.set_self_contact(world, finger, False)
     trusty.contact.enable(world, trusty.contact.Config(dhat=2e-4))
-    return world, finger, sphere, actuator
+    return world, finger, sphere, rail, actuator
 
 
 def push(step: int) -> float:
@@ -311,12 +276,12 @@ def tip_toward_sphere(world, finger, rest):
     return float(rest[tip, 0].mean() - x[tip, 0].mean())
 
 
-def run_headless(world, finger, actuator, steps):
+def run_headless(world, finger, rail, actuator, steps):
     rest = np.asarray(trusty.fem.positions(world, finger)).copy()
     for i in range(steps):
         advance(world, actuator, i)
         print(f"step {i:3d}  newton {world.last_report().iterations:3d}  "
-              f"sphere {1e3 * trusty.actuators.joint_position(world, actuator):5.2f} mm  "
+              f"sphere {1e3 * trusty.affine.joint_position(world, rail):5.2f} mm  "
               f"tip toward sphere {1e3 * tip_toward_sphere(world, finger, rest):+5.2f} mm")
 
 
@@ -355,9 +320,9 @@ def main():
     parser.add_argument("--no-viewer", action="store_true", help="run headless, print progress")
     args = parser.parse_args()
 
-    world, finger, sphere, actuator = build_world(args.backend)
+    world, finger, sphere, rail, actuator = build_world(args.backend)
     if args.no_viewer:
-        run_headless(world, finger, actuator, args.steps)
+        run_headless(world, finger, rail, actuator, args.steps)
     else:
         run_polyscope(world, finger, sphere, actuator, args.steps)
 

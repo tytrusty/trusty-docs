@@ -108,7 +108,7 @@ def main():
                         help="also write error/runtime plots vs #nodes and vs runtime to PNG")
     args = parser.parse_args()
     consistent = not args.lumped
-    levels_for = lambda family: args.linear_levels if family in LINEAR else args.levels
+    family_levels = lambda family: args.linear_levels if family in LINEAR else args.levels
 
     # Ground truth: a single high-resolution, higher-order (Q2 Lagrange) static
     # solve, finer than any swept level. Error is the ABSOLUTE tip-deflection
@@ -120,7 +120,7 @@ def main():
 
     results = {f: {} for f in FAMILIES}
     for family in FAMILIES:
-        for nx in levels_for(family):
+        for nx in family_levels(family):
             results[family][nx] = run_one(family, nx, args.backend, consistent, args.timing_steps)
 
     mass = "consistent" if consistent else "lumped"
@@ -131,7 +131,7 @@ def main():
     print(f"{'family':<20} {'nx':>4} {'nodes':>7} {'deflection':>13} "
           f"{'abs.err (m)':>12} {'ms/step':>9}")
     for family in FAMILIES:
-        for nx in levels_for(family):
+        for nx in family_levels(family):
             r = results[family][nx]
             print(f"{family:<20} {nx:>4} {r['nodes']:>7} "
                   f"{r['deflection']:>13.5e} {abs(r['deflection'] - ref_defl):>12.3e} "
@@ -139,10 +139,10 @@ def main():
         print()
 
     if args.plot:
-        make_plot(results, ref_defl, args, consistent, levels_for)
+        make_plot(results, ref_defl, args, consistent, family_levels)
 
 
-def make_plot(results, ref_defl, args, consistent, levels_for):
+def make_plot(results, ref_defl, args, consistent, family_levels):
     import os
     import matplotlib
     matplotlib.use("Agg")  # headless
@@ -151,7 +151,7 @@ def make_plot(results, ref_defl, args, consistent, levels_for):
     fig, (ax_err, ax_time, ax_pareto) = plt.subplots(1, 3, figsize=(18, 5.2))
     for family in FAMILIES:
         nodes, errs, times = [], [], []
-        for nx in levels_for(family):
+        for nx in family_levels(family):
             r = results[family][nx]
             nodes.append(r["nodes"])
             errs.append(abs(r["deflection"] - ref_defl))

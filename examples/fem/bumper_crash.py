@@ -1,14 +1,7 @@
 """A car's front crash-management system crushed against an angled barrier at 15 km/h.
 
-A curved bumper beam and two crash boxes (quadratic hexes, one element through the wall,
-von Mises plasticity) are welded to the front of a near-rigid vehicle body. The vehicle
-drives into a fixed rigid barrier that covers 40% of its width and is turned 10 degrees,
-as in the RCAR low-speed structural test, so one crash box takes the blow and folds up.
-
-The crash boxes are DP600 dual-phase steel and the beam is press-hardened 22MnB5. The
-struck box's crush force is compared with the superfolding estimate of Wierzbicki and
-Abramowicz, "On the crushing mechanics of thin-walled structures", J. Appl. Mech. 50 (1983)
-727-734, doi:10.1115/1.3167137.
+A bumper beam and two plastic crash boxes, welded to a near-rigid car, drive into
+a fixed barrier that covers 40% of the car's width and is turned 10 degrees.
 
 Usage:
     python examples/fem/bumper_crash.py              # live polyscope
@@ -326,7 +319,10 @@ def advance(s: Scene, run: Run) -> None:
 
 def summarise(s: Scene, run: Run, mass: float) -> None:
     """Print the barrier force against crush, the energy balance, the struck box's mean crush
-    force against the superfolding estimate, and the deepest overlap of the welded parts."""
+    force against the superfolding estimate, and the deepest overlap of the welded parts.
+
+    Superfolding: Wierzbicki and Abramowicz, "On the crushing mechanics of thin-walled
+    structures", J. Appl. Mech. 50 (1983) 727-734, doi:10.1115/1.3167137."""
     X = np.array(run.car)
     t = np.arange(len(X)) * DT
     points, m = s.car_points

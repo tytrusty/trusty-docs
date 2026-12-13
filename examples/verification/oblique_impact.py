@@ -119,7 +119,7 @@ def run_polyscope(caps, backend: str, steps: int, time_stepping: str):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--backend", default="auto", choices=["auto", "cpu", "accelerate"])
+    ap.add_argument("--backend", default="auto", choices=["auto", "cpu", "accelerate", "cuda"])
     ap.add_argument("--lagged-iterations", type=int, nargs="+", default=list(LAGGED_ITERATIONS),
                     help="most solves per step, one block each")
     ap.add_argument("--steps", type=int, default=60, help="steps the viewer runs")

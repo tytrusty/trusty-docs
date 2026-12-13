@@ -61,12 +61,11 @@ def build_world(backend: str = "auto"):
     world = trusty.World(backend=backend, timestep=0.01)
     trusty.contact.enable(world, trusty.contact.Config(kappa=1e4, dhat=2e-3))
     V, F = make_curtain()
+    material = trusty.Koiter(youngs_modulus=5e5, poisson_ratio=0.3)
     cfg = trusty.shells.ShellConfig()
-    cfg.youngs_modulus = 5e5
-    cfg.poisson_ratio = 0.3
     cfg.thickness = 1e-3
     cfg.density = 300.0
-    curtain = trusty.shells.add_shell(world, V, F, cfg)
+    curtain = trusty.shells.add_shell(world, V, F, material, cfg)
     trusty.constraints.add_pin(world, curtain, np.flatnonzero(V[:, 2] > HEIGHT - 1e-9).tolist())
 
     # The drawstring: the bottom-hem vertices, corner to corner. Any points on

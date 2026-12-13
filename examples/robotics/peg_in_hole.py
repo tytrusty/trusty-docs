@@ -23,9 +23,9 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 
 import trusty
+from trusty.robots import franka
 
 import common
-import franka as fr
 from pose_control import Driver, Trajectory, Waypoint, frame_points, frame_pose, make_T
 from servo_arm import make_box
 from utils import make_lathe, signed_volume
@@ -60,11 +60,11 @@ class Peg:
         self.world = world
         self.body = trusty.affine.add_affine_body(
             world, np.ascontiguousarray(V + bottom), np.ascontiguousarray(F),
-            density=PEG_MASS / volume, stiffness=fr.BODY_STIFFNESS, friction_mu=MU)
-        trusty.control.track(world, self.body, frame_points(make_T(t=bottom)))
+            density=PEG_MASS / volume, friction_mu=MU)
+        trusty.sim.track(world, self.body, frame_points(make_T(t=bottom)))
 
     def pose(self):
-        return frame_pose(trusty.control.tracked_points(self.world, self.body))
+        return frame_pose(trusty.sim.tracked_points(self.world, self.body))
 
     def surface(self):
         V = trusty.affine.surface_positions(self.world, self.body)
@@ -87,7 +87,7 @@ def main():
 
     world = trusty.World(backend=args.backend, timestep=args.dt, time_stepping="bdf2",
                          newton=trusty.NewtonConfig(max_iters=50))
-    trusty.contact.enable(world, fr.grasp_contact_config(dhat=dhat))
+    trusty.contact.enable(world, common.grasp_contact_config(dhat=dhat))
     # Two contact widths below the fixture's base, so the fixture is not in contact with the plane.
     trusty.contact.add_plane(world, np.array([0.0, 0.0, TABLE_Z - 2.0 * dhat]),
                              np.array([0.0, 0.0, 1.0]), friction_mu=MU)
@@ -102,28 +102,29 @@ def main():
     trusty.contact.add_wall(world, "fixture", np.asfortranarray(Vf), np.asfortranarray(Ff),
                             friction_mu=MU)
 
-    franka = fr.build_franka(world)
+    robot = trusty.robots.add_robot(world, franka.model())
+    tcp = trusty.robots.link_poses(world, robot)[franka.TCP_LINK]
     peg = Peg(world, (PEG_XY[0], PEG_XY[1], TABLE_Z + dhat))
-    grip_width, grip_force = fr.grasp_command_width(2 * PEG_R, PEG_MASS, MU)
+    grip_width, grip_force = common.grasp_command_width(2 * PEG_R, PEG_MASS, MU)
     print(f"peg {2e3 * PEG_R:.0f} mm x {1e3 * PEG_L:.0f} mm, hole {1e3 * HOLE_DEPTH:.0f} mm deep, "
           f"{1e6 * clearance_gap(hole_r, SIDES):.0f} um clearance, approach offset "
           f"{1e3 * args.misalign:.2f} mm; grip command {1e3 * grip_width:.2f} mm gives "
           f"{grip_force:.2f} N per pad")
 
-    R0 = franka.tcp[:3, :3]
+    R0 = tcp[:3, :3]
     peg_top = peg.pose()[:3, 3] + [0, 0, PEG_L]
     grasp = make_T(R0, peg_top - [0, 0, GRASP_BELOW_TOP])
     hover = make_T(R0, grasp[:3, 3] + [0, 0, 0.08])
     lifted = make_T(R0, grasp[:3, 3] + [0, 0, top_z + 0.03 - TABLE_Z])   # peg bottom 3 cm over the fixture
 
-    trajectory = Trajectory(franka.tcp, 2 * franka.finger0).add([
+    trajectory = Trajectory(tcp, franka.GRIPPER_OPEN).add([
         Waypoint(0.5, name="settle"),
-        Waypoint(2.0, hover, fr.GRIPPER_OPEN, "approach"),
+        Waypoint(2.0, hover, franka.GRIPPER_OPEN, "approach"),
         Waypoint(1.0, grasp, name="descend"),
-        Waypoint(fr.GRASP_CLOSE_TIME, gripper=grip_width, name="close"),
-        Waypoint(fr.GRASP_SETTLE_TIME, name="settle grip"),
+        Waypoint(common.GRASP_CLOSE_TIME, gripper=grip_width, name="close"),
+        Waypoint(common.GRASP_SETTLE_TIME, name="settle grip"),
         Waypoint(1.0, lifted, name="lift")])
-    driver = Driver(world, franka, trajectory, args.dt)
+    driver = Driver(world, robot, trajectory, args.dt)
     hand = driver.controller
     state = {"insert": False, "depth": 0.0, "tilt": 0.0, "grip_tilt": 0.0}
 
@@ -146,7 +147,7 @@ def main():
                 Waypoint(0.8, above, name="align"),
                 Waypoint(args.insert_time, down, name="insert"),
                 Waypoint(0.6, name="seated"),
-                Waypoint(0.5, gripper=fr.GRIPPER_OPEN, name="release"),
+                Waypoint(0.5, gripper=franka.GRIPPER_OPEN, name="release"),
                 Waypoint(0.8, retreat, name="retreat")]
 
     if args.steps is None:
@@ -168,7 +169,7 @@ def main():
 
     def meshes():
         V, F = peg.surface()
-        return fr.meshes(world, franka) + [("peg", V, F, (0.85, 0.55, 0.20))]
+        return common.meshes(world, robot) + [("peg", V, F, (0.85, 0.55, 0.20))]
 
     def setup_scene(ps):
         V, F = make_box((0.4, 0.0, TABLE_Z - 0.01), (0.6, 0.6, 0.01))

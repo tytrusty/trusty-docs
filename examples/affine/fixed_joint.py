@@ -29,10 +29,15 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import sys
+from pathlib import Path
 
 import numpy as np
 
 import trusty
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from utils import make_sphere  # noqa: E402
 
 
 def make_box(center, half):
@@ -53,37 +58,6 @@ def make_box(center, half):
     return V, F
 
 
-def icosphere(r, center=(0.0, 0.0, 0.0), subdiv=1):
-    """Geodesic sphere (subdivided icosahedron): faceted ball, no UV poles."""
-    t = (1.0 + 5.0 ** 0.5) / 2.0
-    V = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0],
-         [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t],
-         [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]]
-    F = [(0, 11, 5), (0, 5, 1), (0, 1, 7), (0, 7, 10), (0, 10, 11),
-         (1, 5, 9), (5, 11, 4), (11, 10, 2), (10, 7, 6), (7, 1, 8),
-         (3, 9, 4), (3, 4, 2), (3, 2, 6), (3, 6, 8), (3, 8, 9),
-         (4, 9, 5), (2, 4, 11), (6, 2, 10), (8, 6, 7), (9, 8, 1)]
-    for _ in range(subdiv):
-        mid = {}
-
-        def midpoint(a, b):
-            key = (min(a, b), max(a, b))
-            if key not in mid:
-                mid[key] = len(V)
-                V.append([(V[a][k] + V[b][k]) * 0.5 for k in range(3)])
-            return mid[key]
-
-        F2 = []
-        for a, b, c in F:
-            ab, bc, ca = midpoint(a, b), midpoint(b, c), midpoint(c, a)
-            F2 += [(a, ab, ca), (b, bc, ab), (c, ca, bc), (ab, bc, ca)]
-        F = F2
-    Vn = np.asarray(V, float)
-    Vn = Vn / np.linalg.norm(Vn, axis=1, keepdims=True) * r + np.asarray(center, float)
-    return Vn, np.asarray(F, dtype=np.int32)
-
-
-# Geometry: a stiff shin box with a soft icosphere foot welded under its tip.
 SHIN_HALF = (0.06, 0.06, 0.22)          # upright shin, long axis +z
 FOOT_R    = 0.07                         # soft foot radius
 DROP_Z    = 0.30                         # clearance of the foot bottom above the floor
@@ -98,7 +72,7 @@ def build(backend):
     foot_center = shin_tip - np.array([0.0, 0.0, FOOT_R * 0.4])      # overlaps the shin tip
 
     Vs, Fs = make_box(shin_center, SHIN_HALF)
-    Vf, Ff = icosphere(FOOT_R, center=tuple(foot_center), subdiv=1)
+    Vf, Ff = make_sphere(FOOT_R, foot_center, subdivisions=1)
 
     shin = trusty.affine.add_affine_body(world, Vs, Fs, density=1000.0, stiffness=1e7)
     foot = trusty.affine.add_affine_body(world, Vf, Ff, density=400.0,  stiffness=1e5)

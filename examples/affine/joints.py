@@ -1,7 +1,7 @@
 """One of each moving joint: a door hinge, a slider, a ball joint and a universal joint.
 
 Four mechanisms stand in a row, each built around one joint and moved through
-it by a joint drive. A door leaf swings on a hinge (revolute joint) between two
+it by a joint actuator. A door leaf swings on a hinge (revolute joint) between two
 knuckles fixed in place. A slider knob runs back and forth along the slot of a
 fixed panel (prismatic joint). A rod hangs from a ball (spherical joint) under a
 fixed mount and circles around. Two shafts, each turning in a bearing fixed in
@@ -25,7 +25,7 @@ import numpy as np
 import trusty
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from utils import make_lathe  # noqa: E402
+from utils import make_cylinder, make_sphere  # noqa: E402
 
 DT = 0.01
 EX, EY, EZ = np.eye(3)
@@ -60,19 +60,6 @@ def frame_along(d):
     return np.column_stack([u, np.cross(d, u), d])
 
 
-def cylinder(p0, p1, r, n=24):
-    V, F = make_lathe([(0.0, 0.0), (r, 0.0), (r, 1.0), (0.0, 1.0)], n)
-    V[:, 2] *= np.linalg.norm(np.subtract(p1, p0))
-    return V @ frame_along(np.subtract(p1, p0)).T + p0, F
-
-
-def sphere(center, r, n=24):
-    a = np.linspace(0.0, math.pi, n // 2 + 1)[1:-1]
-    ring = [(r * math.sin(t), -r * math.cos(t)) for t in a]
-    V, F = make_lathe([(0.0, -r)] + ring + [(0.0, r)], n)
-    return V + center, F
-
-
 def merge(*parts):
     offsets = np.cumsum([0] + [len(V) for V, _ in parts[:-1]])
     return (np.vstack([V for V, _ in parts]),
@@ -89,15 +76,15 @@ def add_body(world, scene, name, mesh):
 
 def hinge(world, scene, o):
     """A door leaf swinging on a vertical hinge through `o`."""
-    r, z0, z1 = 0.025, o[2] - 0.3, o[2] + 0.3
-    knuckles = [cylinder(o + (z0 - o[2]) * EZ, o - 0.1 * EZ, r),
-                cylinder(o + 0.1 * EZ, o + (z1 - o[2]) * EZ, r)]
+    r = 0.025
+    knuckles = [make_cylinder(r, 0.2, o - 0.2 * EZ), make_cylinder(r, 0.2, o + 0.2 * EZ)]
     scene["fixed"]["hinge frame"] = merge(*knuckles, box(o - 0.13 * EX, (0.1, 0.008, 0.3)))
-    leaf = merge(cylinder(o - 0.098 * EZ, o + 0.098 * EZ, r),
+    leaf = merge(make_cylinder(r, 0.196, o),
                  box(o + 0.25 * EX, (0.23, 0.008, 0.28)))
     door = add_body(world, scene, "hinge", leaf)
     joint = trusty.affine.add_revolute_joint(world, door, o - 0.1 * EZ, o + 0.1 * EZ)
-    drive = trusty.actuators.add_joint_drive(world, joint, stiffness=200.0, damping=10.0)
+    scene["joints"]["hinge"] = joint
+    drive = trusty.actuators.add_joint_actuator(world, joint, stiffness=200.0, damping=10.0)
     scene["drives"]["hinge"] = lambda t: trusty.actuators.set_joint_target(
         world, drive, 1.1 * math.sin(2.0 * math.pi * 0.4 * t))
 
@@ -110,7 +97,8 @@ def slider(world, scene, o):
                  box(o - 0.065 * EY, (0.04, 0.025, 0.065)))
     knob = add_body(world, scene, "slider", knob)
     joint = trusty.affine.add_prismatic_joint(world, knob, o, EX)
-    drive = trusty.actuators.add_joint_drive(world, joint, stiffness=100.0, damping=5.0)
+    scene["joints"]["slider"] = joint
+    drive = trusty.actuators.add_joint_actuator(world, joint, stiffness=100.0, damping=5.0)
     scene["drives"]["slider"] = lambda t: trusty.actuators.set_joint_target(
         world, drive, 0.25 * math.sin(2.0 * math.pi * 0.4 * t))
 
@@ -118,11 +106,11 @@ def slider(world, scene, o):
 def ball(world, scene, o):
     """A rod hanging from a ball under a fixed mount, swept around a cone."""
     scene["fixed"]["ball mount"] = merge(box(o + 0.09 * EZ, (0.09, 0.09, 0.02)),
-                                         cylinder(o + 0.03 * EZ, o + 0.08 * EZ, 0.02))
-    rod = merge(sphere(o, 0.045), cylinder(o, o - 0.5 * EZ, 0.014))
+                                         make_cylinder(0.02, 0.05, o + 0.055 * EZ))
+    rod = merge(make_sphere(0.045, o), make_cylinder(0.014, 0.5, o - 0.25 * EZ))
     rod = add_body(world, scene, "ball", rod)
     joint = trusty.affine.add_spherical_joint(world, rod, o)
-    drive = trusty.actuators.add_joint_drive(world, joint, stiffness=50.0, damping=2.0)
+    drive = trusty.actuators.add_joint_actuator(world, joint, stiffness=50.0, damping=2.0)
 
     def target(t):
         # Tilt the rod by `tilt` toward a direction that turns about the vertical.
@@ -161,7 +149,7 @@ def universal(world, scene, o, bend=math.radians(30.0)):
     # Each shaft turns in a bearing fixed in space along its own axis.
     bearing = trusty.affine.add_revolute_joint(
         world, shaft_in, o - length * d_in, o - 0.5 * length * d_in)
-    trusty.affine.add_revolute_joint(
+    bearing_out = trusty.affine.add_revolute_joint(
         world, shaft_out, o + 0.5 * length * d_out, o + length * d_out)
     # The universal joint pins the yokes together and keeps their pins perpendicular.
     trusty.affine.add_universal_joint(
@@ -169,20 +157,18 @@ def universal(world, scene, o, bend=math.radians(30.0)):
     scene["fixed"]["bearings"] = merge(
         box(o - 0.8 * length * d_in, (0.03, 0.07, 0.07)),
         box(o + 0.8 * length * d_out, (0.03, 0.07, 0.07), frame_along(d_out)[:, [2, 1, 0]]))
-    drive = trusty.actuators.add_joint_drive(world, bearing, stiffness=2e3, damping=20.0)
+    drive = trusty.actuators.add_joint_actuator(world, bearing, stiffness=2e3, damping=20.0)
     scene["drives"]["universal"] = lambda t: trusty.actuators.set_joint_target(
         world, drive, 2.0 * math.pi * 0.5 * t)
     scene["cross"] = dict(anchor=o, fork=fork, shafts=(shaft_in, shaft_out),
-                          axes=(d_in, d_out), pins=(pin_in, pin_out))
+                          bearings=(bearing, bearing_out), pins=(pin_in, pin_out))
 
 
 def build(backend):
     world = trusty.World(backend=backend, timestep=DT)
-    scene = dict(world=world, bodies={}, fixed={}, drives={})
+    scene = dict(world=world, bodies={}, joints={}, fixed={}, drives={})
     for x, add in zip((0.0, 1.2, 2.4, 3.75), (hinge, slider, ball, universal)):
         add(world, scene, np.array([x, 0.0, 1.0]))
-    scene["rest"] = {b: np.asarray(trusty.affine.surface_positions(world, b))
-                     for b in scene["bodies"].values()}
     print("Left to right: hinge (revolute), slider (prismatic), ball (spherical), "
           "drive shafts (universal).")
     return scene
@@ -196,27 +182,15 @@ def advance(scene, step):
     scene["world"].step()
 
 
-def rotation(scene, body):
-    """The body's current linear map, fitted from its rest to current surface."""
-    rest = scene["rest"][body]
-    now = np.asarray(trusty.affine.surface_positions(scene["world"], body))
-    M, *_ = np.linalg.lstsq(np.hstack([rest, np.ones((len(rest), 1))]), now, rcond=None)
-    return M[:3].T
-
-
 def readout(scene):
     """Hinge angle, slide, ball tilt and the two shafts' turns (deg, m)."""
-    b = scene["bodies"]
-    door = rotation(scene, b["hinge"]) @ EX
-    hinge = math.degrees(math.atan2(door[1], door[0]))
-    slide = float(np.mean(np.asarray(trusty.affine.surface_positions(scene["world"], b["slider"]))
-                          - scene["rest"][b["slider"]], axis=0)[0])
-    tilt = math.degrees(math.acos(np.clip(rotation(scene, b["ball"])[2, 2], -1.0, 1.0)))
-    c = scene["cross"]
-    turns = []
-    for body, d, p in zip(c["shafts"], c["axes"], c["pins"]):
-        q = rotation(scene, body) @ p
-        turns.append(math.degrees(math.atan2(np.dot(np.cross(p, q), d), np.dot(p, q))))
+    world, joints = scene["world"], scene["joints"]
+    hinge = math.degrees(trusty.affine.joint_position(world, joints["hinge"]))
+    slide = trusty.affine.joint_position(world, joints["slider"])
+    rod = trusty.affine.body_rotation(world, scene["bodies"]["ball"])
+    tilt = math.degrees(math.acos(np.clip(rod[2, 2], -1.0, 1.0)))
+    turns = [math.degrees(trusty.affine.joint_position(world, bearing))
+             for bearing in scene["cross"]["bearings"]]
     return hinge, slide, tilt, *turns
 
 
@@ -225,7 +199,7 @@ def cross_points(scene):
     c = scene["cross"]
     ends = []
     for body, p in zip(c["shafts"], c["pins"]):
-        q = rotation(scene, body) @ p
+        q = trusty.affine.body_rotation(scene["world"], body) @ p
         ends += [c["anchor"] - c["fork"] * q, c["anchor"] + c["fork"] * q]
     return np.array(ends)
 

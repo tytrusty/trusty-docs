@@ -21,7 +21,7 @@ import numpy as np
 import trusty
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from utils import init_polyscope   # noqa: E402
+from utils import init_polyscope, make_sphere   # noqa: E402
 
 
 SIDE = 1.0
@@ -49,48 +49,6 @@ def make_square_sheet(side: float, res: int, z0: float):
     return V, np.asarray(tris, dtype=np.int32)
 
 
-def make_uv_sphere(center, radius: float, n_lat: int = 12, n_lon: int = 24):
-    """Closed UV sphere triangle mesh. Outward winding."""
-    cx, cy, cz = center
-    verts = [(cx, cy, cz + radius)]                                     # north
-    for j in range(1, n_lat):
-        theta = np.pi * j / n_lat
-        sin_t, cos_t = np.sin(theta), np.cos(theta)
-        for i in range(n_lon):
-            phi = 2.0 * np.pi * i / n_lon
-            verts.append((cx + radius * sin_t * np.cos(phi),
-                          cy + radius * sin_t * np.sin(phi),
-                          cz + radius * cos_t))
-    verts.append((cx, cy, cz - radius))                                 # south
-    V = np.asarray(verts, dtype=np.float64)
-
-    south = len(V) - 1
-    tris = []
-    # North cap.
-    for i in range(n_lon):
-        a = 1 + i
-        b = 1 + (i + 1) % n_lon
-        tris.append((0, a, b))
-    # Middle rings.
-    for j in range(n_lat - 2):
-        base0 = 1 + j * n_lon
-        base1 = 1 + (j + 1) * n_lon
-        for i in range(n_lon):
-            a = base0 + i
-            b = base0 + (i + 1) % n_lon
-            c = base1 + (i + 1) % n_lon
-            d = base1 + i
-            tris.append((a, b, c))
-            tris.append((a, c, d))
-    # South cap.
-    base = 1 + (n_lat - 2) * n_lon
-    for i in range(n_lon):
-        a = base + i
-        b = base + (i + 1) % n_lon
-        tris.append((a, south, b))
-    return V, np.asarray(tris, dtype=np.int32)
-
-
 def build_world(backend: str = "auto"):
 
     V_sh, F_sh = make_square_sheet(SIDE, RES, DROP_Z)
@@ -99,14 +57,13 @@ def build_world(backend: str = "auto"):
                           newton=trusty.NewtonConfig(max_iters=50),
                           time_stepping="bdf2")
     trusty.contact.enable(world, trusty.contact.Config(kappa=1.0e4))
+    sh_material = trusty.Koiter(youngs_modulus=1.0e5, poisson_ratio=0.3)
     sh_cfg = trusty.shells.ShellConfig()
-    sh_cfg.youngs_modulus = 1.0e5
-    sh_cfg.poisson_ratio  = 0.3
     sh_cfg.thickness      = 1.0e-3
     sh_cfg.density        = 1.0e3
-    body = trusty.shells.add_shell(world, V_sh, F_sh, sh_cfg)
+    body = trusty.shells.add_shell(world, V_sh, F_sh, sh_material, sh_cfg)
 
-    V_sp, F_sp = make_uv_sphere(SPHERE_CENTER, SPHERE_RADIUS)
+    V_sp, F_sp = make_sphere(SPHERE_RADIUS, SPHERE_CENTER, subdivisions=3)
     trusty.contact.add_wall(world, "sphere", V_sp, F_sp)
     return world, body, (V_sp, F_sp)
 

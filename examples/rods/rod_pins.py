@@ -96,7 +96,7 @@ def run_viewer(world, rods, steps: int):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--steps", type=int, default=10)
-    ap.add_argument("--backend", default="auto", choices=["auto", "cpu", "accelerate"])
+    ap.add_argument("--backend", default="auto", choices=["auto", "cpu", "accelerate", "cuda"])
     ap.add_argument("--no-viewer", action="store_true",
                     help="headless: print where each rod comes to rest")
     args = ap.parse_args()

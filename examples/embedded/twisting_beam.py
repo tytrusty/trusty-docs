@@ -64,7 +64,7 @@ def select_end_faces(
     return left, right
 
 
-def vertices_of(F: np.ndarray, face_ids: list[int]) -> list[int]:
+def face_vertices(F: np.ndarray, face_ids: list[int]) -> list[int]:
     return sorted({int(v) for fid in face_ids for v in F[fid]})
 
 
@@ -90,8 +90,8 @@ def run(
     Ly, Lz = BAR_SIZE[1], BAR_SIZE[2]
     voxel_size = min(Ly, Lz) / max(voxel_factor, 1e-9)
     left_faces, right_faces = select_end_faces(V, F)
-    left_verts  = vertices_of(F, left_faces)
-    right_verts = vertices_of(F, right_faces)
+    left_verts  = face_vertices(F, left_faces)
+    right_verts = face_vertices(F, right_faces)
     if not left_verts or not right_verts:
         raise SystemExit("twisting_beam: end-face selection produced empty sets")
 

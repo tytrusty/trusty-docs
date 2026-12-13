@@ -1,11 +1,6 @@
-"""Franka FR3 presses a cable into three snap-in clips, one after another.
+"""Franka FR3 presses a cable into three snap-in clips.
 
-A 50 cm cable is held at one end and lies across a table beside three spring-jawed clips. The
-hand grips the cable beside each clip, carries it over the clip and presses it down; the cable
-forces the clip's two jaws apart, drops into the slot, and the jaws close behind it. The arm
-follows the planned hand path through `trusty.control`, steered by the sensitivity of its own
-steps. Headless, the run prints for each clip whether the cable ended up in its slot and how
-far the jaws opened to let it in.
+A 50 cm cable, held at one end, lies on a table beside three clips with spring jaws.
 
 Usage:
     python examples/robotics/cable_route.py                  # polyscope
@@ -22,9 +17,9 @@ from dataclasses import dataclass
 import numpy as np
 
 import trusty
+from trusty.robots import franka
 
 import common
-import franka as fr
 from pose_control import Driver, Trajectory, Waypoint, make_T, rot_z
 from servo_arm import make_box
 
@@ -131,11 +126,10 @@ def add_clip(world, center_xy, heading, index):
         V, F, (hy, hz) = jaw_mesh(side)
         body = trusty.affine.add_affine_body(
             world, np.ascontiguousarray(V @ R.T + c), np.ascontiguousarray(F), density=JAW_RHO,
-            stiffness=fr.BODY_STIFFNESS, friction_mu=CLIP_MU)
+            friction_mu=CLIP_MU)
         hinge = trusty.affine.add_revolute_joint(
-            world, body, tuple(R @ [-CLIP_HALF_L, hy, hz] + c), tuple(R @ [CLIP_HALF_L, hy, hz] + c),
-            stiffness=fr.JOINT_STIFFNESS)
-        trusty.actuators.add_joint_drive(world, hinge, stiffness=JAW_K)
+            world, body, tuple(R @ [-CLIP_HALF_L, hy, hz] + c), tuple(R @ [CLIP_HALF_L, hy, hz] + c))
+        trusty.actuators.add_joint_actuator(world, hinge, stiffness=JAW_K)
         jaws.append(body)
     return Clip(center=c, heading=heading, jaws=jaws, base=(Vb, Fb))
 
@@ -225,7 +219,8 @@ def main():
     # Two contact widths below the clips' bases, so they are not in contact with the plane.
     trusty.contact.add_plane(world, np.array([0.0, 0.0, TABLE_Z - 2.0 * DHAT]),
                              np.array([0.0, 0.0, 1.0]), friction_mu=TABLE_MU)
-    franka = fr.build_franka(world)
+    robot = trusty.robots.add_robot(world, franka.model())
+    tcp = trusty.robots.link_poses(world, robot)[franka.TCP_LINK]
 
     route = [CONNECTOR]
     for a in ROUTE_HEADINGS:
@@ -248,8 +243,8 @@ def main():
     def cable_points():
         return np.asarray(trusty.rods.positions(world, cable))
 
-    trajectory = Trajectory(franka.tcp, 2 * franka.finger0).add([Waypoint(0.5, name="settle")])
-    driver = Driver(world, franka, trajectory, args.dt)
+    trajectory = Trajectory(tcp, franka.GRIPPER_OPEN).add([Waypoint(0.5, name="settle")])
+    driver = Driver(world, robot, trajectory, args.dt)
     cycle = grasp_cycle(X0, grip_vertex[0], route[0], clips[0], arcs[0], 0)
     if args.steps is None:
         args.steps = int(np.ceil((0.5 + 3 * sum(w.duration for w in cycle) + 3.0) / args.dt))
@@ -264,13 +259,13 @@ def main():
                                            arcs[k], k))
                 state["k"] += 1
             else:
-                trajectory.add([Waypoint(2.0, franka.tcp, name="home")])
+                trajectory.add([Waypoint(2.0, tcp, name="home")])
         driver.step()
         for i, clip in enumerate(clips):
             spread[i] = max(spread[i], clip.lip_gap(world))
 
     def meshes():
-        out = fr.meshes(world, franka)
+        out = common.meshes(world, robot)
         for i, clip in enumerate(clips):
             for side, body in enumerate(clip.jaws):
                 V = trusty.affine.surface_positions(world, body)

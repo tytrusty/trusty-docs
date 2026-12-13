@@ -64,12 +64,12 @@ def build_world(backend: str = "auto", res: int = 64):
     world = trusty.World(backend=backend, timestep=1.0 / 60.0,
                          newton=trusty.NewtonConfig(max_iters=50))
     trusty.contact.enable(world, trusty.contact.Config(dhat=DHAT, kappa=1.0e4))
+    material = trusty.Koiter(youngs_modulus=1.0e5,  # Pa: soft cloth
+                             poisson_ratio=0.3)
     config = trusty.shells.ShellConfig()
-    config.youngs_modulus = 1.0e5      # Pa: soft cloth
-    config.poisson_ratio = 0.3
     config.thickness = 1.0e-3          # m
     config.density = 300.0             # kg/m^3
-    body = trusty.shells.add_shell(world, V, F, config)
+    body = trusty.shells.add_shell(world, V, F, material, config)
 
     # The left edge is clamped; the right edge is pulled toward targets that
     # turn and slide each step, stiffly against the cloth's own stiffness.

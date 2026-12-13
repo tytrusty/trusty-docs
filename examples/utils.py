@@ -147,6 +147,43 @@ def make_lathe(profile, n: int) -> Tuple[np.ndarray, np.ndarray]:
     return np.array(V), np.array(F, dtype=np.int32)
 
 
+def make_cylinder(radius: float, height: float, center=(0.0, 0.0, 0.0), segments: int = 24,
+                  rings: int = 1) -> Tuple[np.ndarray, np.ndarray]:
+    """Closed cylinder along z, its side split into ``rings`` bands of ``segments`` sides."""
+    side = [(radius, height * (k / rings - 0.5)) for k in range(rings + 1)]
+    V, F = make_lathe([(0.0, -height / 2)] + side + [(0.0, height / 2)], segments)
+    return V + np.asarray(center, float), F
+
+
+def make_sphere(radius: float, center=(0.0, 0.0, 0.0),
+                subdivisions: int = 2) -> Tuple[np.ndarray, np.ndarray]:
+    """Closed, outward-wound icosphere: an icosahedron whose triangles are split in four
+    ``subdivisions`` times (12, 42, 162, 642, ... vertices)."""
+    t = (1.0 + 5.0 ** 0.5) / 2.0
+    V = np.array([(-1, t, 0), (1, t, 0), (-1, -t, 0), (1, -t, 0),
+                  (0, -1, t), (0, 1, t), (0, -1, -t), (0, 1, -t),
+                  (t, 0, -1), (t, 0, 1), (-t, 0, -1), (-t, 0, 1)], dtype=np.float64)
+    F = np.array([(0, 11, 5), (0, 5, 1), (0, 1, 7), (0, 7, 10), (0, 10, 11),
+                  (1, 5, 9), (5, 11, 4), (11, 10, 2), (10, 7, 6), (7, 1, 8),
+                  (3, 9, 4), (3, 4, 2), (3, 2, 6), (3, 6, 8), (3, 8, 9),
+                  (4, 9, 5), (2, 4, 11), (6, 2, 10), (8, 6, 7), (9, 8, 1)], dtype=np.int32)
+    for _ in range(subdivisions):
+        verts, mid, new_F = list(V), {}, []
+
+        def midpoint(a, b):
+            key = (min(a, b), max(a, b))
+            if key not in mid:
+                mid[key] = len(verts)
+                verts.append((V[a] + V[b]) / 2.0)
+            return mid[key]
+
+        for a, b, c in F:
+            ab, bc, ca = midpoint(a, b), midpoint(b, c), midpoint(c, a)
+            new_F += [(a, ab, ca), (b, bc, ab), (c, ca, bc), (ab, bc, ca)]
+        V, F = np.array(verts, dtype=np.float64), np.array(new_F, dtype=np.int32)
+    return V / np.linalg.norm(V, axis=1, keepdims=True) * radius + np.asarray(center, float), F
+
+
 def make_column(
     nx: int,
     ny: int,
